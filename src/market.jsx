@@ -300,3 +300,19 @@ export function Market() {
     </>
   );
 }
+
+// Marketplace is planned for future activation: an admin switch (app_settings.marketplace_enabled) controls it. Default OFF.
+export function MarketGate() {
+  const s = useStore();
+  const [on, setOn] = useState(null);
+  const cloudMode = !!me(s)?.cloud;
+  useEffect(() => {
+    if (!cloudMode) { setOn(false); return undefined; }
+    let dead = false;
+    import('./supabase.js').then(({ rest }) => rest('app_settings?key=eq.marketplace_enabled&select=value')).then((r) => { if (!dead) setOn(r?.[0]?.value === 'true'); }).catch(() => { if (!dead) setOn(false); });
+    return () => { dead = true; };
+  }, [cloudMode]);
+  if (on === null) return <Head title="Marketplace" />;
+  if (!on) return (<><Head title="Marketplace" /><Empty title="Marketplace is coming soon" text="Buying and selling on FYNZA will open in a future update. Nothing is charged and no payments are taken." /></>);
+  return <Market />;
+}

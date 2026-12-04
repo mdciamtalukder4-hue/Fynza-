@@ -197,14 +197,14 @@ export async function loadMedia() {
   const shn = {}; rsh.forEach((x) => { shn[x.reel_id] = (shn[x.reel_id] || 0) + 1; });
   return {
     profiles,
-    stories: stories.map((x) => ({ id: x.id, author: x.author_id, text: x.body, img: x.media_url ? sUrls[x.media_url] || '' : '', bg: x.bg, time: T(x.created_at), cloud: true, mediaPath: x.media_url })),
+    stories: stories.map((x) => ({ id: x.id, author: x.author_id, text: x.body, img: x.media_url ? sUrls[x.media_url] || '' : '', bg: x.bg, time: T(x.created_at), cloud: true, mediaPath: x.media_url, poll: x.poll && Array.isArray(x.poll.options) ? x.poll : null, question: x.question || '' })),
     reels: reels.map((x) => ({ id: x.id, author: x.author_id, videoUrl: rUrls[x.video_url] || '', videoPath: x.video_url, caption: x.caption, time: T(x.created_at), reactions: rxm[x.id] || {}, likes: Object.keys(rxm[x.id] || {}), comments: cm[x.id] || [], shares: shn[x.id] || 0, cloud: true })),
   };
 }
-export async function createStory(meId, { text, imgDataUrl, bg }) {
+export async function createStory(meId, { text, imgDataUrl, bg, poll, question }) {
   let media_url = '';
   if (imgDataUrl) { const b = await dataUrlToBlob(imgDataUrl); media_url = `${meId}/${rid()}.${ext(b.type)}`; await uploadFile('stories', media_url, b); }
-  try { await rest('stories', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { author_id: meId, body: text || '', media_url, bg: imgDataUrl ? '' : bg || '' } }); }
+  try { await rest('stories', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { author_id: meId, body: text || '', media_url, bg: imgDataUrl ? '' : bg || '', ...(poll ? { poll } : {}), ...(question ? { question } : {}) } }); }
   catch (e) { if (media_url) removeFiles('stories', [media_url]); throw e; }
 }
 export const deleteStoryOnline = async (st) => { await rest('stories?id=eq.' + st.id, { method: 'DELETE' }); if (st.mediaPath) removeFiles('stories', [st.mediaPath]); };
@@ -387,3 +387,9 @@ export const setProfileLock = (lock) => rest('rpc/set_profile_lock', { method: '
 
 export const markStorySeen = (id) => rpcP('mark_story_seen', { p_story: id });
 export const storyViewers = (id) => rpcP('story_viewers', { p_story: id });
+
+// ---------- interactive stories (poll / question) ----------
+export const voteStoryPoll = (id, opt) => rpcP('vote_story_poll', { p_story: id, p_option: opt });
+export const storyPollCounts = (id) => rpcP('story_poll_counts', { p_story: id });
+export const answerStoryQuestion = (id, answer) => rpcP('answer_story_question', { p_story: id, p_answer: answer });
+export const storyAnswersList = (id) => rpcP('story_answers_list', { p_story: id });

@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import { IoImage, IoVideocam, IoEllipsisHorizontal, IoThumbsUp, IoThumbsUpOutline, IoChatbubbleOutline, IoShareSocialOutline, IoBookmark, IoBookmarkOutline, IoGlobeOutline, IoPeopleOutline, IoLockClosedOutline, IoAdd, IoSend, IoAlbumsOutline, IoTimeOutline, IoLinkOutline, IoPaperPlaneOutline } from 'react-icons/io5';
 import {
   useStore, me, uid, timeAgo, addPost, addPostOnline, refreshFeed, sameWorld, deletePost, react, addComment, sharePost, toggleSave, addStory, addStoryOnline, deleteStory, liveStories,
@@ -6,10 +6,100 @@ import {
   fullTime, loadMoreFeed, openPostOnline, ensureUsers, deleteComment, toggleCommentLike, publishNow, openChatOnline, openChat, sendMessage,
 } from './store.js';
 import { askReport, SponsoredSlot } from './monet.jsx';
-import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash } from './ui.jsx';
-import { markStorySeen, storyViewers } from './cloud.js';
+import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote } from './ui.jsx';
+import { markStorySeen, storyViewers, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
-export const REACTIONS = { like: '👍', love: '❤️', haha: '😂', wow: '😮', sad: '😢', angry: '😡' };
+// ---------- FYNZA reactions (single shared definition; emoji are Unicode <= 11 so they render on old Android) ----------
+export const RX_DEF = [
+  { k: 'like', e: '👍', label: 'Like', color: '#1F4FE0' }, { k: 'love', e: '❤️', label: 'Love', color: '#E11D48' },
+  { k: 'care', e: '🤗', label: 'Care', color: '#D97706' }, { k: 'haha', e: '😂', label: 'Haha', color: '#CA8A04' },
+  { k: 'wow', e: '😮', label: 'Wow', color: '#CA8A04' }, { k: 'sad', e: '😢', label: 'Sad', color: '#CA8A04' },
+  { k: 'angry', e: '😡', label: 'Angry', color: '#EA580C' },
+  { k: 'spark', e: '✨', label: 'Brilliant', color: '#7C3AED', special: true }, { k: 'respect', e: '🙌', label: 'Respect', color: '#0D9488', special: true },
+  { k: 'rocket', e: '🚀', label: 'Boost', color: '#F97316', special: true },
+];
+export const REACTIONS = Object.fromEntries(RX_DEF.map((r) => [r.k, r.e]));
+export const RX_INFO = Object.fromEntries(RX_DEF.map((r) => [r.k, r]));
+export const rxEmoji = (t) => REACTIONS[t] || '👍';
+
+export function ReactionPicker({ onPick, onClose, className = '' }) {
+  const btn = (r, i) => <button key={r.k} role="menuitem" className={'rxp-b rxp-' + r.k} style={{ '--i': i }} aria-label={r.label} onClick={() => onPick(r.k)}><span>{r.e}</span><em>{r.label}</em></button>;
+  return (
+    <div className={'rxp ' + className} role="menu" aria-label="Choose a reaction" onMouseLeave={onClose}>
+      <div className="rxp-row">{RX_DEF.filter((r) => !r.special).map((r, i) => btn(r, i))}</div>
+      <div className="rxp-lab">FYNZA Specials</div>
+      <div className="rxp-row sp">{RX_DEF.filter((r) => r.special).map((r, i) => btn(r, i + 7))}</div>
+    </div>
+  );
+}
+
+// ---------- Translate (MyMemory, free) ----------
+const LANGS = [['en', 'English'], ['bn', 'Bengali'], ['hi', 'Hindi'], ['ar', 'Arabic'], ['es', 'Spanish'], ['fr', 'French'], ['pt', 'Portuguese'], ['id', 'Indonesian'], ['tr', 'Turkish'], ['ru', 'Russian'], ['ur', 'Urdu'], ['zh-CN', 'Chinese'], ['ja', 'Japanese']];
+const trCache = new Map();
+const getLang = () => { try { const l = localStorage.getItem('fynza_tr_lang'); if (LANGS.some((x) => x[0] === l)) return l; } catch (e) { /* ignore */ } return 'en'; };
+async function translateText(text, lang) {
+  const q = text.slice(0, 450); const key = lang + '|' + q;
+  if (trCache.has(key)) return trCache.get(key);
+  const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q) + '&langpair=autodetect|' + encodeURIComponent(lang));
+  if (!r.ok) throw new Error('http');
+  const j = await r.json();
+  const out = j && j.responseData && j.responseData.translatedText;
+  if (!out || (j.responseStatus && Number(j.responseStatus) !== 200) || /MYMEMORY WARNING|INVALID|PLEASE SELECT/i.test(out)) throw new Error('api');
+  trCache.set(key, out); return out;
+}
+function TranslateSheet({ text, onClose }) {
+  const [lang, setLang] = useState(getLang);
+  const [res, setRes] = useState(null); // null = loading, '' = failed
+  const [showOrig, setShowOrig] = useState(false);
+  useEffect(() => {
+    let on = true; setRes(null); setShowOrig(false);
+    translateText(text, lang).then((x) => on && setRes(x)).catch(() => on && setRes(''));
+    return () => { on = false; };
+  }, [lang, text]);
+  const pick = (l) => { setLang(l); try { localStorage.setItem('fynza_tr_lang', l); } catch (e) { /* ignore */ } };
+  return (
+    <Sheet title="Translate" onClose={onClose}>
+      <label className="tr-lang">Translate to <select className="aud" value={lang} onChange={(e) => pick(e.target.value)} aria-label="Target language">{LANGS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></label>
+      {res === null && <p className="muted">Translating…</p>}
+      {res === '' && <p className="muted" role="alert">Translation is temporarily unavailable.</p>}
+      {res && <>
+        <div className="seg" role="tablist"><button role="tab" aria-selected={!showOrig} className={!showOrig ? 'on' : ''} onClick={() => setShowOrig(false)}>Translated</button><button role="tab" aria-selected={showOrig} className={showOrig ? 'on' : ''} onClick={() => setShowOrig(true)}>Original</button></div>
+        <p className="tr-text">{showOrig ? text : res}</p>
+        <small className="muted">Translated by MyMemory{text.length > 450 ? ' (first 450 characters)' : ''}</small>
+      </>}
+    </Sheet>
+  );
+}
+
+// ---------- Smart feed ranking (client-side, deterministic, never hides posts) ----------
+const firstName = (u) => (u?.name || 'them').split(' ')[0];
+function rankPosts(s, posts) {
+  const meId = s.me; const now = Date.now();
+  const inter = {};
+  s.posts.forEach((p) => {
+    const bump = (n) => { if (p.author !== meId) inter[p.author] = (inter[p.author] || 0) + n; };
+    if (p.reactions && p.reactions[meId]) bump(1);
+    (p.comments || []).forEach((c) => { if (c.author === meId) bump(1); (c.replies || []).forEach((r) => { if (r.author === meId) bump(1); }); });
+  });
+  const scored = posts.map((p) => {
+    const age = Math.max(0, now - p.time) / 3600000;
+    const recency = 50 * Math.pow(0.5, age / 12);
+    let aff = 0; let label = '';
+    if (p.author === meId) { aff = 14; label = 'New'; }
+    else if (areFriends(s, meId, p.author)) { aff = 20; label = 'Friend'; }
+    else if (s.follows.some(([a, b]) => a === meId && b === p.author)) { aff = 16; label = 'Friend'; }
+    const n = inter[p.author] || 0;
+    const ia = Math.min(20, 6 * Math.log2(1 + n));
+    const engN = Object.keys(p.reactions || {}).length + 2 * (p.comments || []).reduce((m, c) => m + 1 + (c.replies || []).length, 0);
+    const eng = 10 * Math.log10(1 + engN);
+    const media = p.img || p.videoKey || p.videoUrl ? 3 : 0;
+    const parts = [[aff, label === 'Friend' ? 'Friend' : ''], [ia, n > 0 ? 'You interact with ' + firstName(s.users[p.author]) : ''], [eng, engN >= 3 ? 'Popular' : ''], [recency, 'New']].filter((x) => x[1] && x[0] > 0);
+    parts.sort((x, y) => y[0] - x[0]);
+    return { p, score: recency + aff + ia + eng + media, why: parts.length ? parts[0][1] : 'New' };
+  });
+  scored.sort((x, y) => y.score - x.score || y.p.time - x.p.time || (x.p.id < y.p.id ? -1 : 1));
+  return scored;
+}
 const AUD = { public: ['Public', IoGlobeOutline], friends: ['Friends', IoPeopleOutline], me: ['Only me', IoLockClosedOutline] };
 
 export const canSee = (s, p) => {
@@ -69,11 +159,24 @@ function StoryCreate({ onClose }) {
   const [img, setImg] = useState('');
   const file = useRef();
   const [busy, setBusy] = useState(false);
+  const [stk, setStk] = useState(null); // null | 'poll' | 'question'
+  const [pq, setPq] = useState('');
+  const [opts, setOpts] = useState(['', '']);
+  const [qp, setQp] = useState('Ask me anything');
   const cloudMe = () => me(s0).cloud;
   const post = async () => {
-    if (!text.trim() && !img) return toast('Add some text or a photo.');
+    if (!text.trim() && !img && !stk) return toast('Add some text or a photo.');
+    let poll = null; let question = '';
+    if (stk === 'poll') {
+      const o = opts.map((x) => x.trim()).filter(Boolean);
+      if (!pq.trim() || o.length < 2) return toast('A poll needs a question and at least 2 options.');
+      poll = { q: pq.trim(), options: o };
+    } else if (stk === 'question') {
+      if (!qp.trim()) return toast('Write a prompt for your question.');
+      question = qp.trim();
+    }
     setBusy(true);
-    const err = cloudMe() ? await addStoryOnline({ text: text.trim(), img, bg }) : (addStory({ text: text.trim(), img, bg }), null);
+    const err = cloudMe() ? await addStoryOnline({ text: text.trim(), img, bg, poll, question }) : (addStory({ text: text.trim(), img, bg }), null);
     setBusy(false);
     if (err) return toast('Story failed: ' + err);
     toast('Story posted — it will stay for 24 hours.'); onClose();
@@ -87,6 +190,18 @@ function StoryCreate({ onClose }) {
         <button className="btn ghost sm" onClick={() => file.current.click()}><IoImage /> Photo</button>
         <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) setImg(await compressImage(f, 800)); }} />
       </div>
+      {cloudMe() ? (
+        <div className="stk-box">
+          <div className="row gap"><b className="grow">Stickers</b>
+            <button className={'btn ghost sm' + (stk === 'poll' ? ' on' : '')} aria-pressed={stk === 'poll'} onClick={() => setStk(stk === 'poll' ? null : 'poll')}>Poll</button>
+            <button className={'btn ghost sm' + (stk === 'question' ? ' on' : '')} aria-pressed={stk === 'question'} onClick={() => setStk(stk === 'question' ? null : 'question')}>Question</button></div>
+          {stk === 'poll' && <>
+            <input className="input" maxLength={80} placeholder="Poll question" aria-label="Poll question" value={pq} onChange={(e) => setPq(e.target.value)} />
+            {opts.map((o, n) => <input key={n} className="input" maxLength={40} placeholder={'Option ' + (n + 1)} aria-label={'Poll option ' + (n + 1)} value={o} onChange={(e) => setOpts(opts.map((x, k) => (k === n ? e.target.value : x)))} />)}
+            <div className="row gap">{opts.length < 4 && <button className="btn ghost sm" onClick={() => setOpts([...opts, ''])}>+ Add option</button>}{opts.length > 2 && <button className="btn ghost sm" onClick={() => setOpts(opts.slice(0, -1))}>Remove option</button>}</div></>}
+          {stk === 'question' && <input className="input" maxLength={80} placeholder="Your prompt, e.g. Ask me anything" aria-label="Question prompt" value={qp} onChange={(e) => setQp(e.target.value)} />}
+        </div>
+      ) : <LocalNote what="Story stickers (polls and questions)" phase={7} />}
       <button className="btn primary big" disabled={busy} onClick={post}>{busy ? 'Uploading…' : 'Share to Story'}</button>
     </Sheet>
   );
@@ -128,9 +243,43 @@ function StoryView({ list, start, onClose }) {
       <div className="story-who"><Avatar user={a} size={36} /><b>{a?.name}</b><small>{timeAgo(st.time)}</small></div>
       <button className="icon-btn story-x" aria-label="Close story" onClick={onClose}>✕</button>
       {st.text && <p className="story-text">{st.text}</p>}
+      {online && st.cloud && (st.poll || st.question) && <StorySticker key={st.id} st={st} owner={st.author === s.me} pause={(v) => { paused.current = v; }} />}
       {st.author === s.me && online && <button className="btn ghost sm story-views" onClick={showViewers}>👁 Viewers</button>}
       {vw && <Sheet title={'Seen by ' + vw.length} onClose={() => { setVw(null); paused.current = false; }}>{vw.length ? vw.map((v) => <a key={v.id} className="menu-item" href={'#/profile/' + v.id}><Avatar user={{ name: v.name, avatar: v.avatar_url }} size={32} /> <span>{v.name}</span> <small className="muted">{timeAgo(new Date(v.viewed_at).getTime())}</small></a>) : <p className="muted pad">No one has seen this story yet.</p>}</Sheet>}
       {st.author === s.me && <button className="btn ghost sm story-del" onClick={() => { deleteStory(st.id); onClose(); toast('Story deleted.'); }}>Delete</button>}
+    </div>
+  );
+}
+
+function StorySticker({ st, owner, pause }) {
+  const [cnt, setCnt] = useState(null); // { counts, mine }
+  const [ans, setAns] = useState('');
+  const [sent, setSent] = useState(false);
+  const [list, setList] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const norm = (r) => { const x = Array.isArray(r) ? r[0] : r; return x && Array.isArray(x.counts) ? x : null; };
+  useEffect(() => { if (st.poll) storyPollCounts(st.id).then((r) => setCnt(norm(r))).catch(() => {}); }, [st.id]); // eslint-disable-line
+  const vote = async (n) => { if (busy) return; setBusy(true); try { setCnt(norm(await voteStoryPoll(st.id, n))); } catch (e) { toast('Could not save your vote.'); } setBusy(false); };
+  const send = async () => { if (!ans.trim()) return; setBusy(true); try { await answerStoryQuestion(st.id, ans.trim()); setSent(true); setAns(''); toast('Answer sent.'); } catch (e) { toast('Could not send your answer.'); } setBusy(false); };
+  const openAnswers = async () => { pause(true); try { setList(await storyAnswersList(st.id) || []); } catch (e) { toast('Could not load answers.'); pause(false); } };
+  const total = cnt ? cnt.counts.reduce((a, b) => a + b, 0) : 0;
+  const showBars = cnt && (cnt.mine !== null && cnt.mine !== undefined || owner);
+  return (
+    <div className="stk" onPointerDown={(e) => e.stopPropagation()}>
+      {st.poll && <div className="stk-poll"><b>{st.poll.q}</b>
+        {st.poll.options.map((o, n) => {
+          const pc = total ? Math.round(((cnt.counts[n] || 0) / total) * 100) : 0;
+          return <button key={n} className={'stk-opt' + (showBars ? ' voted' : '') + (cnt && cnt.mine === n ? ' mine' : '')} disabled={busy || owner || showBars} onClick={() => vote(n)}>
+            {showBars && <i style={{ width: pc + '%' }} />}<span>{o}</span>{showBars && <small>{pc}%</small>}</button>;
+        })}
+        {owner && cnt && <small>{total} {total === 1 ? 'vote' : 'votes'}</small>}
+      </div>}
+      {st.question && <div className="stk-q"><b>{st.question}</b>
+        {owner ? <button className="btn ghost sm" onClick={openAnswers}>Answers</button>
+          : sent ? <small>Thanks! Your answer was sent.</small>
+            : <div className="row gap"><input className="input" maxLength={300} placeholder="Type your answer…" aria-label="Your answer" value={ans} onFocus={() => pause(true)} onBlur={() => pause(false)} onChange={(e) => setAns(e.target.value)} /><button className="btn primary sm" disabled={busy || !ans.trim()} onClick={send}>Send</button></div>}
+      </div>}
+      {list && <Sheet title={'Answers (' + list.length + ')'} onClose={() => { setList(null); pause(false); }}>{list.length ? list.map((a) => <div key={a.id} className="menu-item stk-ans"><b>{a.name}</b><span>{a.answer}</span><small className="muted">{timeAgo(new Date(a.at).getTime())}</small></div>) : <p className="muted pad">No answers yet.</p>}</Sheet>}
     </div>
   );
 }
@@ -235,6 +384,7 @@ function Comments({ post }) {
   const [reply, setReply] = useState(null); // top-level comment id
   const [showAll, setShowAll] = useState(false);
   const [openReplies, setOpenReplies] = useState({});
+  const [trText, setTrText] = useState('');
   const send = (e) => { e.preventDefault(); if (!t.trim()) return; addComment(post.id, t.trim(), reply); if (reply) setOpenReplies((o) => ({ ...o, [reply]: true })); setT(''); setReply(null); };
   const one = (c, top, sub) => {
     const a = s.users[c.author];
@@ -244,7 +394,7 @@ function Comments({ post }) {
       <div key={c.id} className={'comment' + (sub ? ' sub' : '')}>
         <Avatar user={a} size={sub ? 28 : 34} />
         <div><div className="bubble"><b>{a?.name || 'Unknown'}</b><p>{c.text}</p>{likes.length > 0 && <span className="c-likes" aria-label={likes.length + ' likes'}>👍 {likes.length}</span>}</div>
-          <small>{timeAgo(c.time)} · <button className={'link-btn' + (liked ? ' on' : '')} onClick={() => toggleCommentLike(post.id, c.id)}>{liked ? 'Liked' : 'Like'}</button> · <button className="link-btn" onClick={() => setReply(top.id)}>Reply</button>
+          <small>{timeAgo(c.time)} · <button className={'link-btn' + (liked ? ' on' : '')} onClick={() => toggleCommentLike(post.id, c.id)}>{liked ? 'Liked' : 'Like'}</button> · <button className="link-btn" onClick={() => setReply(top.id)}>Reply</button> · <button className="link-btn" onClick={() => setTrText(c.text)}>Translate</button>
             {c.author === s.me && <> · <button className="link-btn danger" onClick={() => { deleteComment(post.id, c.id); toast('Comment deleted.'); }}>Delete</button></>}</small></div>
       </div>
     );
@@ -265,6 +415,7 @@ function Comments({ post }) {
         <input className="input" aria-label="Write a comment" placeholder={reply ? 'Write a reply…' : 'Write a comment…'} value={t} onChange={(e) => setT(e.target.value)} />
         <button className="icon-btn send" aria-label="Send comment"><IoSend size={20} /></button>
       </form>
+      {trText && <TranslateSheet text={trText} onClose={() => setTrText('')} />}
       {reply && <small className="muted">Replying to {s.users[target?.author]?.name || 'comment'} · <button className="link-btn" onClick={() => setReply(null)}>Cancel</button></small>}
     </div>
   );
@@ -276,23 +427,23 @@ function ReactorsSheet({ post, onClose }) {
   const [tab, setTab] = useState('all');
   const ids = Object.keys(post.reactions);
   useEffect(() => { ensureUsers(ids); }, []); // eslint-disable-line
-  const types = Object.keys(REACTIONS).filter((k) => ids.some((u) => post.reactions[u] === k));
+  const types = [...Object.keys(REACTIONS), ...new Set(ids.map((u) => post.reactions[u]))].filter((k, i, a) => a.indexOf(k) === i && ids.some((u) => post.reactions[u] === k));
   const rows = ids.filter((u) => tab === 'all' || post.reactions[u] === tab);
   return (
     <Sheet title="People who reacted" onClose={onClose}>
       <div className="rx-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'all'} className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>All {ids.length}</button>
-        {types.map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{REACTIONS[k]} {ids.filter((u) => post.reactions[u] === k).length}</button>)}
+        {types.map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{rxEmoji(k)} {ids.filter((u) => post.reactions[u] === k).length}</button>)}
       </div>
       {rows.map((u) => { const x = s.users[u]; return (
-        <div className="person" key={u}><Avatar user={x} size={40} /><div className="grow"><a className="name" href={'#/profile/' + u} onClick={onClose}>{x?.name || 'FYNZA user'}<Badge on={x?.verified} /></a></div><span className="rx-emoji">{REACTIONS[post.reactions[u]]}</span></div>
+        <div className="person" key={u}><Avatar user={x} size={40} /><div className="grow"><a className="name" href={'#/profile/' + u} onClick={onClose}>{x?.name || 'FYNZA user'}<Badge on={x?.verified} /></a></div><span className="rx-emoji">{rxEmoji(post.reactions[u])}</span></div>
       ); })}
     </Sheet>
   );
 }
 
 // ---------- Post ----------
-export function PostCard({ post, embedded }) {
+export function PostCard({ post, embedded, why }) {
   const s = useStore();
   const user = me(s);
   const a = s.users[post.author];
@@ -301,16 +452,19 @@ export function PostCard({ post, embedded }) {
   const [menu, setMenu] = useState(false);
   const [share, setShare] = useState(false);
   const [rxList, setRxList] = useState(false);
-  const timer = useRef();
+  const [tr, setTr] = useState(false);
+  const [burst, setBurst] = useState('');
+  const timer = useRef(); const longp = useRef(false);
   const mine = post.reactions[user.id];
   const counts = Object.values(post.reactions);
-  const top = Object.entries(counts.reduce((m, t) => ({ ...m, [t]: (m[t] || 0) + 1 }), {})).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t]) => REACTIONS[t]).join('');
+  const top = Object.entries(counts.reduce((m, t) => ({ ...m, [t]: (m[t] || 0) + 1 }), {})).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t]) => rxEmoji(t)).join('');
   const saved = (s.saved[user.id] || []).includes(post.id);
   const orig = post.shareOf && s.posts.find((p) => p.id === post.shareOf);
   const commentsN = post.comments.reduce((n, c) => n + 1 + c.replies.length, 0);
   const sharesN = Math.max(post.shares || 0, s.posts.filter((p) => p.shareOf === post.id).length);
   const [audLabel, AudIcon] = AUD[post.aud] || AUD.public;
-  const press = () => { timer.current = setTimeout(() => setPicker(true), 450); };
+  const press = () => { longp.current = false; timer.current = setTimeout(() => { longp.current = true; setPicker(true); }, 450); };
+  const pick = (k) => { react(post.id, k); setPicker(false); setBurst(k); setTimeout(() => setBurst(''), 900); };
   const release = () => clearTimeout(timer.current);
   const own = post.author === user.id;
 
@@ -341,13 +495,9 @@ export function PostCard({ post, embedded }) {
           </div>
           <div className="post-actions">
             <div className="react-wrap">
-              {picker && (
-                <div className="picker" onMouseLeave={() => setPicker(false)}>
-                  {Object.entries(REACTIONS).map(([k, e]) => <button key={k} aria-label={k} onClick={() => { react(post.id, k); setPicker(false); }}>{e}</button>)}
-                </div>
-              )}
-              <button className={mine ? 'on' : ''} onClick={() => react(post.id, mine ? null : 'like')} onMouseEnter={() => setPicker(true)} onPointerDown={press} onPointerUp={release} onPointerLeave={release}>
-                {mine ? <span>{REACTIONS[mine]}</span> : <IoThumbsUpOutline size={20} />} {mine ? mine[0].toUpperCase() + mine.slice(1) : 'Like'}
+              {picker && <ReactionPicker onPick={pick} onClose={() => setPicker(false)} />}
+              <button className={mine ? 'on' : ''} style={mine ? { color: (RX_INFO[mine] || RX_INFO.like).color } : undefined} onClick={() => { if (longp.current) { longp.current = false; return; } if (mine) react(post.id, null); else pick('like'); }} onContextMenu={(e) => e.preventDefault()} onMouseEnter={() => setPicker(true)} onPointerDown={press} onPointerUp={release} onPointerLeave={release}>
+                {mine ? <span key={burst || mine} className={'rxe' + (burst === mine ? ' rxe-' + mine : '')}>{rxEmoji(mine)}</span> : <IoThumbsUpOutline size={20} />} {mine ? (RX_INFO[mine] || { label: mine }).label : 'Like'}
               </button>
             </div>
             <button onClick={() => setOpen(!open)}><IoChatbubbleOutline size={20} /> Comment</button>
@@ -360,6 +510,8 @@ export function PostCard({ post, embedded }) {
       {menu && (
         <Sheet title="Post options" onClose={() => setMenu(false)}>
           <button className="menu-item" onClick={async () => { setMenu(false); toast((await copyText(postLink(post.id))) ? 'Link copied.' : postLink(post.id)); }}>Copy link</button>
+          {post.text && <button className="menu-item" onClick={() => { setMenu(false); setTr(true); }}>Translate</button>}
+          {why && <p className="why-line muted">Why am I seeing this? <b>{why}</b> · Smart feed</p>}
           {own ? (
             <button className="menu-item danger" onClick={() => { deletePost(post.id); setMenu(false); toast('Post deleted.'); }}>Delete post</button>
           ) : (
@@ -370,6 +522,7 @@ export function PostCard({ post, embedded }) {
           )}
         </Sheet>
       )}
+      {tr && <TranslateSheet text={post.text} onClose={() => setTr(false)} />}
       {share && <ShareSheet post={post} onClose={() => setShare(false)} />}
       {rxList && <ReactorsSheet post={post} onClose={() => setRxList(false)} />}
     </article>
@@ -430,16 +583,25 @@ export function Feed() {
   const user = me(s);
   const [creating, setCreating] = useState(false);
   const [more, setMore] = useState(false);
-  const posts = s.posts.filter((p) => canSee(s, p) && !p.groupId && !p.extra);
+  const base = s.posts.filter((p) => canSee(s, p) && !p.groupId && !p.extra);
+  const [mode, setModeS] = useState(() => { try { return localStorage.getItem('fynza_feed_mode') === 'latest' ? 'latest' : 'smart'; } catch (e) { return 'smart'; } });
+  const setMode = (m) => { setModeS(m); try { localStorage.setItem('fynza_feed_mode', m); } catch (e) { /* ignore */ } };
+  // order is recomputed only when the set of posts or the mode changes, so posts do not jump around while you react
+  const idKey = base.map((p) => p.id).join(',');
+  const ranked = useMemo(() => (mode === 'smart' ? rankPosts(s, base) : null), [mode, idKey]); // eslint-disable-line
+  const byId = Object.fromEntries(base.map((p) => [p.id, p]));
+  const rows = ranked ? ranked.filter((x) => byId[x.p.id]).map((x) => ({ p: byId[x.p.id], why: x.why })) : base.map((p) => ({ p, why: '' }));
+  const posts = rows;
   return (
     <div className="stack">
       {user.cloud ? <div className="local-note">☁️ Online mode: posts, likes, comments, saves and stories are all stored in the database.<button className="btn ghost sm" onClick={() => refreshFeed()}>↻ Refresh</button></div> : null}
       <WelcomeCard />
       <Composer onStory={() => setCreating(true)} />
       <Stories creating={creating} setCreating={setCreating} />
+      <div className="seg feed-seg" role="tablist" aria-label="Feed order"><button role="tab" aria-selected={mode === 'smart'} className={mode === 'smart' ? 'on' : ''} onClick={() => setMode('smart')}>Smart</button><button role="tab" aria-selected={mode === 'latest'} className={mode === 'latest' ? 'on' : ''} onClick={() => setMode('latest')}>Latest</button></div>
       {posts.length === 0 && <Empty title="Your feed is empty" text="Write your first post above, or find friends."><a className="btn primary sm" href="#/friends">Find friends</a></Empty>}
       {user.cloud && <SponsoredSlot country={user.country} />}
-      {posts.map((p) => <PostCard key={p.id} post={p} />)}
+      {posts.map((x) => <PostCard key={x.p.id} post={x.p} why={x.why} />)}
       {user.cloud && s.feedMore && <button className="btn ghost big" disabled={more} onClick={async () => { setMore(true); await loadMoreFeed(); setMore(false); }}>{more ? 'Loading…' : 'Load more'}</button>}
     </div>
   );

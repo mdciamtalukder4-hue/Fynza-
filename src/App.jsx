@@ -14,6 +14,8 @@ import { Groups, GroupPage, Pages, PagePage } from './groups.jsx';
 import { Admin } from './admin.jsx';
 import { Market } from './market.jsx';
 import { UpdateBanner } from './update.jsx';
+import { Events, EventPage, Memories, ActivityLog } from './extras.jsx';
+import { MarketGate } from './market.jsx';
 
 const TABS = [
   ['feed', 'Home', IoHomeOutline, IoHome],
@@ -56,7 +58,11 @@ export default function App() {
     case 'visitors': page = <Visitors />; break;
     case 'saved': page = <Saved />; break;
     case 'admin': page = <Admin />; break;
-    case 'market': page = <Market />; break;
+    case 'market': page = <MarketGate />; break;
+    case 'events': page = <Events />; break;
+    case 'event': page = <EventPage id={arg} />; break;
+    case 'memories': page = <Memories />; break;
+    case 'activity': page = <ActivityLog />; break;
     case 'post': page = <PostPage id={arg} />; break;
     case 'privacy-checkup': page = <PrivacyCheckup />; break;
     case 'pages': page = <Pages />; break;

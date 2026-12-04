@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  IoPeople, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
+  IoPeople, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoCalendar, IoTime, IoList, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
   IoHeart, IoHeartOutline, IoArrowBack, IoEyeOff, IoTrash, IoBan, IoSearch, IoVideocam, IoShieldCheckmark, IoPlay, IoVolumeHigh, IoVolumeMute, IoChatbubbleOutline, IoShareSocialOutline,
 } from 'react-icons/io5';
 import {
@@ -8,11 +8,12 @@ import {
   createGroup, toggleGroup, createPage, togglePage, addReel, reactReel, addReelComment, deleteReelComment, countReelShare, saveVideo, openChat, createGroupChat, sendMessage, markNotifsRead,
   visitsOfMe, removeVisit, clearVisits, mySettings, updateSettings, blockUser, unblockUser, compressImage,
 } from './store.js';
-import { Avatar, Sheet, toast, go, back, Empty, Toggle, Video, LocalNote } from './ui.jsx';
+import { Avatar, Sheet, toast, go, back, Empty, Toggle, Video, LocalNote, Badge } from './ui.jsx';
 import { sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, deleteReel, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
-import { PostCard, canSee } from './feed.jsx';
+import { PostCard, canSee, ReactionPicker, rxEmoji } from './feed.jsx';
 import { ConnectSheet } from './auth.jsx';
 import { isOnline } from './supabase.js';
+import { smartSearch } from './extrasApi.js';
 
 export const Head = ({ title, right, noBack }) => (
   <div className="page-head">
@@ -53,7 +54,6 @@ export function Friends() {
 }
 
 // ---------- Reels ----------
-const RX = { like: '👍', love: '❤️', haha: '😂', wow: '😮', sad: '😢', angry: '😡' };
 let reelSound = true; // sound preference for all reels (the video itself is NOT forced muted any more)
 function ReelComments({ r, onClose }) {
   const s = useStore(); const user = me(s);
@@ -94,6 +94,7 @@ function ReelItem({ r }) {
   const [paused, setPaused] = useState(false);
   const [prog, setProg] = useState(0);
   const [picker, setPicker] = useState(false);
+  const [burst, setBurst] = useState('');
   const [cm, setCm] = useState(false);
   const [sh, setSh] = useState(false);
   const timer = useRef();
@@ -130,9 +131,9 @@ function ReelItem({ r }) {
       <div className="reel-side">
         {r.author === user.id && <button aria-label="Delete reel" onClick={() => { deleteReel(r.id); toast('Reel deleted.'); }}><IoTrash size={26} /></button>}
         <div className="reel-rx">
-          {picker && <div className="reel-picker" onMouseLeave={() => setPicker(false)}>{Object.entries(RX).map(([k, e]) => <button key={k} aria-label={k} onClick={() => { reactReel(r.id, k); setPicker(false); }}>{e}</button>)}</div>}
+          {picker && <ReactionPicker className="reel-rxp" onClose={() => setPicker(false)} onPick={(k) => { reactReel(r.id, k); setPicker(false); setBurst(k); setTimeout(() => setBurst(''), 900); }} />}
           <button aria-label="React" onClick={() => (picker ? setPicker(false) : reactReel(r.id, mine || 'like'))} onContextMenu={(e) => { e.preventDefault(); setPicker(true); }} onTouchStart={press} onTouchEnd={rel} onMouseDown={press} onMouseUp={rel}>
-            {mine ? <span className="reel-emoji">{RX[mine]}</span> : <IoHeartOutline size={32} />}<small>{total}</small></button>
+            {mine ? <span key={burst || mine} className={'reel-emoji rxe' + (burst === mine ? ' rxe-' + mine : '')}>{rxEmoji(mine)}</span> : <IoHeartOutline size={32} />}<small>{total}</small></button>
         </div>
         <button aria-label="Comments" onClick={() => setCm(true)}><IoChatbubbleOutline size={29} /><small>{ncm}</small></button>
         <button aria-label="Share" onClick={() => setSh(true)}><IoShareSocialOutline size={29} /><small>{r.shares || 0}</small></button>
@@ -199,6 +200,9 @@ export function MenuPage() {
     ['Marketplace', '#/market', IoStorefront, '#0891B2'],
     ['Saved', '#/saved', IoBookmark, '#4F46E5'],
     ['Privacy Checkup', '#/privacy-checkup', IoShieldCheckmark, '#16A34A'],
+    ['Events', '#/events', IoCalendar, '#F59E0B'],
+    ['Memories', '#/memories', IoTime, '#8B5CF6'],
+    ['Activity Log', '#/activity', IoList, '#64748B'],
     ['Who viewed my profile', '#/visitors', IoEye, '#0EA5E9'],
     ...(user.cloud && user.role === 'admin' ? [['Admin dashboard', '#/admin', IoShieldCheckmark, '#7C3AED']] : []),
     ['Verified, Ads & Creators', '#/earn', IoShieldCheckmark, '#1D4ED8'],
@@ -347,12 +351,52 @@ export function Help() {
 }
 
 // ---------- Search ----------
+const RECENT_KEY = 'fynza_recent_searches';
+const readRecent = () => { try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(r) ? r.slice(0, 8) : []; } catch { return []; } };
+const writeRecent = (r) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(r)); } catch { /* ignore */ } };
 export function SearchPage() {
   const s = useStore();
   const user = me(s);
   const [q, setQ] = useState('');
+  const [res, setRes] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [recent, setRecent] = useState(readRecent);
   const k = q.trim().toLowerCase();
-  useEffect(() => { if (user.cloud && k.length >= 2) { const t = setTimeout(() => searchPeopleOnline(k).catch(() => {}), 350); return () => clearTimeout(t); } return undefined; }, [k]); // eslint-disable-line
+  const cloud = !!user.cloud;
+  useEffect(() => {
+    if (!cloud) return undefined;
+    if (k.length < 2) { setRes(null); setBusy(false); return undefined; }
+    let dead = false; setBusy(true);
+    const t = setTimeout(() => {
+      smartSearch(k).then((r) => { if (!dead) { setRes(r || {}); setBusy(false); } }).catch(() => { if (!dead) { setRes({}); setBusy(false); } });
+    }, 300);
+    return () => { dead = true; clearTimeout(t); };
+  }, [k, cloud]);
+  const remember = () => { if (k.length < 2) return; const r = [k, ...readRecent().filter((x) => x !== k)].slice(0, 8); writeRecent(r); setRecent(r); };
+  const clearRecent = () => { writeRecent([]); setRecent([]); };
+  const box = (
+    <div className="search-box"><IoSearch size={20} /><input autoFocus className="input" type="search" placeholder="Search people, posts, groups, pages" value={q} onChange={(e) => setQ(e.target.value)} onBlur={remember} onKeyDown={(e) => e.key === 'Enter' && remember()} aria-label="Search" /></div>
+  );
+  if (cloud) {
+    const people = res?.people || []; const posts = res?.posts || []; const groups = res?.groups || []; const pages = res?.pages || []; const events = res?.events || [];
+    const none = res && !busy && !people.length && !posts.length && !groups.length && !pages.length && !events.length;
+    return (
+      <div className="stack">
+        <Head title="Search" />
+        {box}
+        {k.length < 2 && (recent.length > 0
+          ? <section className="card pad"><div className="rs-head"><b>Recent searches</b><button className="btn sm link" onClick={clearRecent}>Clear</button></div><div className="ev-chips">{recent.map((r) => <button key={r} className="chip" onClick={() => setQ(r)}>{r}</button>)}</div></section>
+          : <p className="muted pad">Type at least 2 characters to search.</p>)}
+        {busy && <p className="muted pad">Searching…</p>}
+        {none && <Empty title="Nothing found" text={`No results for "${q}".`} />}
+        {people.length > 0 && <section className="card pad"><b>People</b>{people.map((u) => <a key={u.id} className="person" href={'#/profile/' + u.id}><Avatar user={{ id: u.id, name: u.name, avatar: u.avatar_url }} size={44} /><div><b>{u.name}</b><small className="muted">@{u.username}</small></div></a>)}</section>}
+        {posts.length > 0 && <section className="card pad"><b>Posts</b>{posts.map((p) => <a key={p.id} className="person" href={'#/post/' + p.id}><div><span>{(p.body || '').slice(0, 140) || 'Post'}</span><small className="muted">{timeAgo(p.created_at)}</small></div></a>)}</section>}
+        {groups.length > 0 && <section className="card pad"><b>Groups</b>{groups.map((g) => <a key={g.id} className="person" href={'#/group/' + g.id}><span className="g-icon"><IoPeopleCircle size={28} /></span><div><b>{g.name}</b><small className="muted">{g.privacy}</small></div></a>)}</section>}
+        {pages.length > 0 && <section className="card pad"><b>Pages</b>{pages.map((p) => <a key={p.id} className="person" href={'#/page/' + p.id}><span className="g-icon"><IoFlag size={24} /></span><b>{p.name}</b>{p.verified && <Badge on size={14} />}</a>)}</section>}
+        {events.length > 0 && <section className="card pad"><b>Events</b>{events.map((e) => <a key={e.id} className="person" href={'#/event/' + e.id}><div><b>{e.title}</b><small className="muted">{fullTime(e.starts_at)}</small></div></a>)}</section>}
+      </div>
+    );
+  }
   const people = k ? Object.values(s.users).filter((u) => sameWorld(s, u) && u.id !== user.id && !isBlocked(s, user.id, u.id) && (u.name.toLowerCase().includes(k) || u.username.includes(k))) : [];
   const posts = k ? s.posts.filter((p) => canSee(s, p) && p.text.toLowerCase().includes(k)) : [];
   const groups = k ? s.groups.filter((g) => g.name.toLowerCase().includes(k) && (g.privacy === 'public' || g.members.includes(user.id))) : [];
@@ -361,7 +405,7 @@ export function SearchPage() {
   return (
     <div className="stack">
       <Head title="Search" />
-      <div className="search-box"><IoSearch size={20} /><input autoFocus className="input" type="search" placeholder="Search people, posts, groups, pages" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" /></div>
+      {box}
       {none && <Empty title="Nothing found" text={`No results for "${q}".`} />}
       {people.length > 0 && <section className="card pad"><b>People</b>{people.map((u) => <a key={u.id} className="person" href={'#/profile/' + u.id}><Avatar user={u} size={44} /><div><b>{u.name}</b><small className="muted">@{u.username}</small></div></a>)}</section>}
       {groups.length > 0 && <section className="card pad"><b>Groups</b>{groups.map((g) => <a key={g.id} className="person" href="#/groups"><span className="g-icon"><IoPeopleCircle size={28} /></span><b>{g.name}</b></a>)}</section>}
