@@ -10,7 +10,8 @@ import {
 } from './store.js';
 import { Avatar, Sheet, toast, go, back, Empty, Toggle, Video, LocalNote, Badge } from './ui.jsx';
 import { sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, deleteReel, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
-import { PostCard, canSee, ReactionPicker, rxEmoji } from './feed.jsx';
+import { PostCard, canSee, ReactionPicker, RxBurst } from './feed.jsx';
+import { RxIcon } from './reactionIcons.jsx';
 import { ConnectSheet } from './auth.jsx';
 import { isOnline } from './supabase.js';
 import { smartSearch } from './extrasApi.js';
@@ -131,9 +132,10 @@ function ReelItem({ r }) {
       <div className="reel-side">
         {r.author === user.id && <button aria-label="Delete reel" onClick={() => { deleteReel(r.id); toast('Reel deleted.'); }}><IoTrash size={26} /></button>}
         <div className="reel-rx">
+          {burst && <RxBurst key={burst} type={burst} />}
           {picker && <ReactionPicker className="reel-rxp" onClose={() => setPicker(false)} onPick={(k) => { reactReel(r.id, k); setPicker(false); setBurst(k); setTimeout(() => setBurst(''), 900); }} />}
           <button aria-label="React" onClick={() => (picker ? setPicker(false) : reactReel(r.id, mine || 'like'))} onContextMenu={(e) => { e.preventDefault(); setPicker(true); }} onTouchStart={press} onTouchEnd={rel} onMouseDown={press} onMouseUp={rel}>
-            {mine ? <span key={burst || mine} className={'reel-emoji rxe' + (burst === mine ? ' rxe-' + mine : '')}>{rxEmoji(mine)}</span> : <IoHeartOutline size={32} />}<small>{total}</small></button>
+            {mine ? <span key={burst || mine} className={'reel-emoji rxe' + (burst === mine ? ' rxe-' + mine : '')}><RxIcon type={mine} size={32} animate /></span> : <IoHeartOutline size={32} />}<small>{total}</small></button>
         </div>
         <button aria-label="Comments" onClick={() => setCm(true)}><IoChatbubbleOutline size={29} /><small>{ncm}</small></button>
         <button aria-label="Share" onClick={() => setSh(true)}><IoShareSocialOutline size={29} /><small>{r.shares || 0}</small></button>

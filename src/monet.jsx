@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { IoShieldCheckmark, IoLockClosed, IoMegaphone, IoCash, IoRibbon, IoTime } from 'react-icons/io5';
 import { useStore, me, timeAgo, logout, report } from './store.js';
 import * as cloud from './cloud.js';
-import { isOnline, uploadFile, passwordProblems, changePassword, logoutAllDevices, mfaFactors, mfaStartEnroll, mfaFinishEnroll, mfaDisable, sessionAal } from './supabase.js';
+import { isOnline, uploadFile, passwordProblems, changePassword, logoutAllDevices, mfaFactors, mfaStartEnroll, mfaFinishEnroll, mfaSendCode, mfaDisable, sessionAal } from './supabase.js';
 import { toast, Empty, Sheet, go, Badge } from './ui.jsx';
 import { Head } from './more.jsx';
 
@@ -75,29 +75,46 @@ function PasswordBox() {
 
 export function TwoFactor({ onDone }) {
   const [list, , reload] = useLoad(mfaFactors, []);
-  const [enr, setEnr] = useState(null); const [code, setCode] = useState('');
+  const [enr, setEnr] = useState(null); const [code, setCode] = useState(''); const [pick, setPick] = useState(false); const [ph, setPh] = useState(''); const [busy, setBusy] = useState(false);
   const verified = (list || []).filter((f) => f.status === 'verified');
-  const start = async () => { try { setEnr(await mfaStartEnroll()); setCode(''); } catch (e) { toast(e.message); } };
+  const start = async (kind) => { setBusy(true); try { setEnr(await mfaStartEnroll(kind, ph)); setCode(''); setPick(false); } catch (e) { toast(e.message); } setBusy(false); };
   const finish = async () => { try { await mfaFinishEnroll(enr.id, code); toast('2FA enabled.'); setEnr(null); reload(); onDone && onDone(); } catch (e) { toast(e.message); } };
   const off = async (id) => { if (!confirm('Turn off 2FA? Your account will be less secure.')) return; try { await mfaDisable(id); toast('2FA turned off.'); reload(); } catch (e) { toast(e.message); } };
+  const uri = enr?.totp?.uri || '';
   return (
     <section className="card pad"><b>Two-factor (2FA)</b>
-      <p className="muted">A 6-digit code from an app like Google Authenticator / Authy. Anyone can turn it on themselves — no admin permission needed.</p>
+      <p className="muted">Adds a second step at login. Anyone can turn it on themselves — no admin permission needed.</p>
       {verified.length > 0 ? (
         <>
-          <p><IoShieldCheckmark color="#16A34A" /> 2FA is on (this session: {sessionAal()}).</p>
+          <p><IoShieldCheckmark color="#16A34A" /> 2FA is on ({verified[0].factor_type === 'phone' ? 'text message' : 'authenticator app'}; this session: {sessionAal()}).</p>
           {verified.map((f) => <button key={f.id} className="btn ghost danger" onClick={() => off(f.id)}>Turn off 2FA</button>)}
+        </>
+      ) : enr && enr.kind === 'phone' ? (
+        <>
+          <p>We sent a 6-digit code by text message to <b>{enr.phone}</b>. Enter it here:</p>
+          <input className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+          <div className="row gap"><button className="btn primary" disabled={code.length !== 6} onClick={finish}>Confirm</button><button className="btn ghost" onClick={async () => { try { await mfaSendCode(enr.id); toast('Code sent again.'); } catch (e) { toast(e.message); } }}>Send again</button><button className="btn ghost" onClick={() => setEnr(null)}>Cancel</button></div>
         </>
       ) : enr ? (
         <>
-          <p>1) Scan this QR in your authenticator app (or type the key):</p>
-          {enr.totp?.qr_code && <img alt="2FA QR" src={enr.totp.qr_code} width={180} height={180} style={{ background: '#fff', padding: 6 }} />}
-          {enr.totp?.secret && <code style={{ wordBreak: 'break-all' }}>{enr.totp.secret}</code>}
-          <p>2) Enter the 6-digit code from the app:</p>
+          <p>1) Tap the button — your authenticator app opens and adds FYNZA by itself:</p>
+          {uri && <a className="btn primary" href={uri}>Open authenticator app</a>}
+          <p className="muted">No authenticator app yet? Install “Google Authenticator” from Play Store, then tap the button again. Or type the key by hand:</p>
+          {enr.totp?.secret && <div className="row gap"><code style={{ wordBreak: 'break-all' }}>{enr.totp.secret}</code><button className="btn ghost sm" onClick={() => { try { navigator.clipboard.writeText(enr.totp.secret); toast('Key copied.'); } catch (e) { toast('Copy failed.'); } }}>Copy key</button></div>}
+          {enr.totp?.qr_code && <details><summary className="muted">Show QR code (for scanning from another device)</summary><img alt="2FA QR" src={enr.totp.qr_code} width={180} height={180} style={{ background: '#fff', padding: 6 }} /></details>}
+          <p>2) Enter the 6-digit code shown in the app:</p>
           <input className="input" inputMode="numeric" maxLength={6} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
-          <button className="btn" disabled={code.length !== 6} onClick={finish}>Confirm</button>
+          <div className="row gap"><button className="btn primary" disabled={code.length !== 6} onClick={finish}>Confirm</button><button className="btn ghost" onClick={() => setEnr(null)}>Cancel</button></div>
         </>
-      ) : <button className="btn" onClick={start}>Turn on 2FA</button>}
+      ) : pick ? (
+        <>
+          <button className="btn" disabled={busy} onClick={() => start('totp')}>Use an authenticator app (free, works offline)</button>
+          <p className="muted">Or get codes by text message:</p>
+          <input className="input" inputMode="tel" placeholder="+14155550123" value={ph} onChange={(e) => setPh(e.target.value)} />
+          <button className="btn" disabled={busy || ph.trim().length < 6} onClick={() => start('phone')}>Text me a code</button>
+          <button className="btn ghost" onClick={() => setPick(false)}>Back</button>
+        </>
+      ) : <button className="btn" onClick={() => setPick(true)}>Turn on 2FA</button>}
     </section>
   );
 }

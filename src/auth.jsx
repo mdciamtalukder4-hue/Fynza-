@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { IoArrowBack, IoEye, IoEyeOff } from 'react-icons/io5';
-import { register, login, loginMfa, cancelMfa, confirmPhoneCode, resendPhoneCode } from './store.js';
+import { register, login, loginMfa, cancelMfa, resendMfaCode, confirmPhoneCode, resendPhoneCode } from './store.js';
 import { isOnline, getConfig, validateConfig, testConnection, saveConfig, clearConfig, requestPasswordReset, finishRecovery, passwordProblems, requestPhoneReset, verifyPhoneOtp, normalizePhone, looksLikePhone, MIN_PW } from './supabase.js';
 import { LogoMark, Wordmark, go, Sheet, toast } from './ui.jsx';
 
@@ -129,21 +129,22 @@ export function Login() {
   const [f, setF] = useState({ id: '', pw: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [mfa, setMfa] = useState(false);
+  const [mfa, setMfa] = useState(null);
   const [code, setCode] = useState('');
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr('');
     const r = mfa ? await loginMfa(code) : await login(f.id, f.pw); setBusy(false);
-    if (r && r.mfa) setMfa(true); else if (r) setErr(r); else go('#/feed');
+    if (r && r.mfa) setMfa(r.mfa); else if (r) setErr(r); else go('#/feed');
   };
   if (mfa) return (
-    <AuthFrame title="Two-step verification" sub="Enter the 6-digit code from your Authenticator app.">
+    <AuthFrame title="Two-step verification" sub={mfa.type === 'phone' ? 'We sent a 6-digit code by text message to ' + (mfa.phone ? mfa.phone.replace(/.(?=.{3})/g, '•') : 'your phone') + '.' : 'Enter the 6-digit code from your authenticator app.'}>
       <form onSubmit={submit} className="form">
         <label htmlFor="mfc">Code</label>
         <input id="mfc" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />
         {err && <div className="form-error" role="alert">{err}</div>}
         <button className="btn primary big" disabled={busy || code.length !== 6}>{busy ? 'Please wait…' : 'Verify'}</button>
-        <button type="button" className="btn link" onClick={() => { cancelMfa(); setMfa(false); setCode(''); }}>Cancel</button>
+        {mfa.type === 'phone' && <button type="button" className="btn link" onClick={async () => { const m = await resendMfaCode(); setErr(m || ''); if (!m) toast('Code sent again.'); }}>Send the code again</button>}
+        <button type="button" className="btn link" onClick={() => { cancelMfa(); setMfa(null); setCode(''); }}>Cancel</button>
       </form>
     </AuthFrame>
   );

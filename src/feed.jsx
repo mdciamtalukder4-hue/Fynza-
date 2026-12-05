@@ -7,6 +7,7 @@ import {
 } from './store.js';
 import { askReport, SponsoredSlot } from './monet.jsx';
 import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote } from './ui.jsx';
+import { RxIcon } from './reactionIcons.jsx';
 import { markStorySeen, storyViewers, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
 // ---------- FYNZA reactions (single shared definition; emoji are Unicode <= 11 so they render on old Android) ----------
@@ -22,16 +23,20 @@ export const REACTIONS = Object.fromEntries(RX_DEF.map((r) => [r.k, r.e]));
 export const RX_INFO = Object.fromEntries(RX_DEF.map((r) => [r.k, r]));
 export const rxEmoji = (t) => REACTIONS[t] || '👍';
 
-export function ReactionPicker({ onPick, onClose, className = '' }) {
-  const btn = (r, i) => <button key={r.k} role="menuitem" className={'rxp-b rxp-' + r.k} style={{ '--i': i }} aria-label={r.label} onClick={() => onPick(r.k)}><span>{r.e}</span><em>{r.label}</em></button>;
+export function ReactionPicker({ onPick, onClose, className = '', hot = '' }) {
+  const btn = (r, i) => <button key={r.k} role="menuitem" data-rx={r.k} className={'rxp-b rxp-' + r.k + (hot === r.k ? ' hot' : '')} style={{ '--i': i }} aria-label={r.label} onClick={() => onPick(r.k)}><RxIcon type={r.k} size={44} animate /><em>{r.label}</em></button>;
+  const main = RX_DEF.filter((r) => !r.special);
   return (
     <div className={'rxp ' + className} role="menu" aria-label="Choose a reaction" onMouseLeave={onClose}>
-      <div className="rxp-row">{RX_DEF.filter((r) => !r.special).map((r, i) => btn(r, i))}</div>
-      <div className="rxp-lab">FYNZA Specials</div>
-      <div className="rxp-row sp">{RX_DEF.filter((r) => r.special).map((r, i) => btn(r, i + 7))}</div>
+      <div className="rxp-row r1">{main.slice(0, 3).map((r, i) => btn(r, i))}</div>
+      <div className="rxp-row r2">{main.slice(3).map((r, i) => btn(r, i + 3))}</div>
+      <div className="rxp-sp"><div className="rxp-lab">FYNZA Specials</div><div className="rxp-row">{RX_DEF.filter((r) => r.special).map((r, i) => btn(r, i + 7))}</div></div>
     </div>
   );
 }
+// Finds the reaction key under a pointer (for slide-to-select).
+export const rxAt = (x, y) => { const el = document.elementFromPoint(x, y); const b = el && el.closest && el.closest('[data-rx]'); return b ? b.getAttribute('data-rx') : ''; };
+export function RxBurst({ type }) { return <span className="rx-burst" aria-hidden="true">{[0, 1, 2].map((i) => <i key={i} style={{ '--x': (i - 1) * 18 + 'px', '--d': i * 90 + 'ms' }}><RxIcon type={type} size={26} /></i>)}</span>; }
 
 // ---------- Translate (MyMemory, free) ----------
 const LANGS = [['en', 'English'], ['bn', 'Bengali'], ['hi', 'Hindi'], ['ar', 'Arabic'], ['es', 'Spanish'], ['fr', 'French'], ['pt', 'Portuguese'], ['id', 'Indonesian'], ['tr', 'Turkish'], ['ru', 'Russian'], ['ur', 'Urdu'], ['zh-CN', 'Chinese'], ['ja', 'Japanese']];
@@ -433,10 +438,10 @@ function ReactorsSheet({ post, onClose }) {
     <Sheet title="People who reacted" onClose={onClose}>
       <div className="rx-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'all'} className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>All {ids.length}</button>
-        {types.map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{rxEmoji(k)} {ids.filter((u) => post.reactions[u] === k).length}</button>)}
+        {types.map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><RxIcon type={k} size={18} /> {ids.filter((u) => post.reactions[u] === k).length}</button>)}
       </div>
       {rows.map((u) => { const x = s.users[u]; return (
-        <div className="person" key={u}><Avatar user={x} size={40} /><div className="grow"><a className="name" href={'#/profile/' + u} onClick={onClose}>{x?.name || 'FYNZA user'}<Badge on={x?.verified} /></a></div><span className="rx-emoji">{rxEmoji(post.reactions[u])}</span></div>
+        <div className="person" key={u}><Avatar user={x} size={40} /><div className="grow"><a className="name" href={'#/profile/' + u} onClick={onClose}>{x?.name || 'FYNZA user'}<Badge on={x?.verified} /></a></div><span className="rx-emoji"><RxIcon type={post.reactions[u]} size={26} /></span></div>
       ); })}
     </Sheet>
   );
@@ -454,10 +459,11 @@ export function PostCard({ post, embedded, why }) {
   const [rxList, setRxList] = useState(false);
   const [tr, setTr] = useState(false);
   const [burst, setBurst] = useState('');
+  const [hot, setHot] = useState(''); const hotR = useRef('');
   const timer = useRef(); const longp = useRef(false);
   const mine = post.reactions[user.id];
   const counts = Object.values(post.reactions);
-  const top = Object.entries(counts.reduce((m, t) => ({ ...m, [t]: (m[t] || 0) + 1 }), {})).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t]) => rxEmoji(t)).join('');
+  const top = Object.entries(counts.reduce((m, t) => ({ ...m, [t]: (m[t] || 0) + 1 }), {})).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t]) => t);
   const saved = (s.saved[user.id] || []).includes(post.id);
   const orig = post.shareOf && s.posts.find((p) => p.id === post.shareOf);
   const commentsN = post.comments.reduce((n, c) => n + 1 + c.replies.length, 0);
@@ -465,7 +471,8 @@ export function PostCard({ post, embedded, why }) {
   const [audLabel, AudIcon] = AUD[post.aud] || AUD.public;
   const press = () => { longp.current = false; timer.current = setTimeout(() => { longp.current = true; setPicker(true); }, 450); };
   const pick = (k) => { react(post.id, k); setPicker(false); setBurst(k); setTimeout(() => setBurst(''), 900); };
-  const release = () => clearTimeout(timer.current);
+  const release = () => { clearTimeout(timer.current); if (longp.current && hotR.current) { const k = hotR.current; hotR.current = ''; setHot(''); pick(k); } };
+  const slide = (e) => { if (!longp.current) return; const k = rxAt(e.clientX, e.clientY); if (k !== hotR.current) { hotR.current = k; setHot(k); } };
   const own = post.author === user.id;
 
   return (
@@ -490,14 +497,15 @@ export function PostCard({ post, embedded, why }) {
       {!embedded && !post.sched && (
         <>
           <div className="post-stats">
-            <span>{counts.length > 0 && <button className="link-btn rx-sum" aria-label="See who reacted" onClick={() => setRxList(true)}>{top} {counts.length}</button>}</span>
+            <span>{counts.length > 0 && <button className="link-btn rx-sum" aria-label="See who reacted" onClick={() => setRxList(true)}><span className="rx-stack">{top.map((t) => <RxIcon key={t} type={t} size={18} />)}</span> {counts.length}</button>}</span>
             <span>{commentsN > 0 && <button className="link-btn" onClick={() => setOpen(!open)}>{commentsN} {commentsN === 1 ? 'comment' : 'comments'}</button>}{sharesN > 0 && <span> · {sharesN} {sharesN === 1 ? 'share' : 'shares'}</span>}</span>
           </div>
           <div className="post-actions">
             <div className="react-wrap">
-              {picker && <ReactionPicker onPick={pick} onClose={() => setPicker(false)} />}
-              <button className={mine ? 'on' : ''} style={mine ? { color: (RX_INFO[mine] || RX_INFO.like).color } : undefined} onClick={() => { if (longp.current) { longp.current = false; return; } if (mine) react(post.id, null); else pick('like'); }} onContextMenu={(e) => e.preventDefault()} onMouseEnter={() => setPicker(true)} onPointerDown={press} onPointerUp={release} onPointerLeave={release}>
-                {mine ? <span key={burst || mine} className={'rxe' + (burst === mine ? ' rxe-' + mine : '')}>{rxEmoji(mine)}</span> : <IoThumbsUpOutline size={20} />} {mine ? (RX_INFO[mine] || { label: mine }).label : 'Like'}
+              {burst && <RxBurst key={burst} type={burst} />}
+              {picker && <ReactionPicker hot={hot} onPick={pick} onClose={() => setPicker(false)} />}
+              <button className={mine ? 'on' : ''} style={mine ? { color: (RX_INFO[mine] || RX_INFO.like).color } : undefined} onClick={() => { if (longp.current) { longp.current = false; return; } if (mine) react(post.id, null); else pick('like'); }} onContextMenu={(e) => e.preventDefault()} onMouseEnter={() => setPicker(true)} onPointerDown={press} onPointerMove={slide} onPointerUp={release} onPointerCancel={release} onPointerLeave={(e) => { if (e.pointerType !== 'touch') clearTimeout(timer.current); }}>
+                {mine ? <span key={burst || mine} className={'rxe' + (burst === mine ? ' rxe-' + mine : '')}><RxIcon type={mine} size={22} animate /></span> : <IoThumbsUpOutline size={20} />} {mine ? (RX_INFO[mine] || { label: mine }).label : 'Like'}
               </button>
             </div>
             <button onClick={() => setOpen(!open)}><IoChatbubbleOutline size={20} /> Comment</button>

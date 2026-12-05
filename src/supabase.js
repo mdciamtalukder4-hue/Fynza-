@@ -143,13 +143,23 @@ export async function cloudSignIn(id, password) {
     }
     throw e;
   }
-  const factor = (r.user?.factors || []).find((f) => f.factor_type === 'totp' && f.status === 'verified');
-  if (factor) return { mfa: { factorId: factor.id, token: r.access_token } }; // session is NOT saved until the code is correct
+  const factor = (r.user?.factors || []).find((f) => (f.factor_type === 'totp' || f.factor_type === 'phone') && f.status === 'verified');
+  if (factor) {
+    const type = factor.factor_type; // session is NOT saved until the code is correct
+    if (type === 'phone') { const ch = await call('/auth/v1/factors/' + factor.id + '/challenge', { method: 'POST', token: r.access_token, body: { channel: 'sms' } }); pendingCh[factor.id] = ch.id; }
+    return { mfa: { factorId: factor.id, token: r.access_token, type, phone: factor.phone || '' } };
+  }
   const ses = putSession(r); afterLogin(); return ses;
 }
+const pendingCh = {};
+export async function mfaResend(factorId, token) {
+  const ch = await call('/auth/v1/factors/' + factorId + '/challenge', { method: 'POST', token, body: { channel: 'sms' } });
+  pendingCh[factorId] = ch.id;
+}
 export async function mfaLoginVerify(factorId, token, code) {
-  const ch = await call('/auth/v1/factors/' + factorId + '/challenge', { method: 'POST', token, body: {} });
-  const r = await call('/auth/v1/factors/' + factorId + '/verify', { method: 'POST', token, body: { challenge_id: ch.id, code: String(code).trim() } });
+  const cid = pendingCh[factorId] || (await call('/auth/v1/factors/' + factorId + '/challenge', { method: 'POST', token, body: {} })).id;
+  const r = await call('/auth/v1/factors/' + factorId + '/verify', { method: 'POST', token, body: { challenge_id: cid, code: String(code).trim() } });
+  delete pendingCh[factorId];
   const ses = putSession(r); afterLogin(); return ses;
 }
 export async function cloudSignOut() {
@@ -322,15 +332,27 @@ export async function mfaFactors() {
   const u = await call('/auth/v1/user', { token: s.access_token });
   return u?.factors || [];
 }
-export async function mfaStartEnroll() {
+export async function mfaStartEnroll(kind = 'totp', phone = '') {
   const s = await validSession(); if (!s) throw new Error('Not logged in.');
   for (const f of await mfaFactors()) if (f.status !== 'verified') { try { await call('/auth/v1/factors/' + f.id, { method: 'DELETE', token: s.access_token }); } catch (e) { /* ignore */ } }
+  if (kind === 'phone') {
+    const p = normalizePhone(phone); if (!p) throw new Error('Enter your phone number with country code, e.g. +14155550123.');
+    const f = await call('/auth/v1/factors', { method: 'POST', token: s.access_token, body: { factor_type: 'phone', friendly_name: 'FYNZA SMS ' + Date.now(), phone: p } });
+    await mfaSendCode(f.id); return { ...f, kind: 'phone', phone: p };
+  }
   return call('/auth/v1/factors', { method: 'POST', token: s.access_token, body: { factor_type: 'totp', friendly_name: 'FYNZA ' + Date.now(), issuer: 'FYNZA' } });
+}
+const enrollCh = {};
+export async function mfaSendCode(factorId) {
+  const s = await validSession(); if (!s) throw new Error('Not logged in.');
+  const ch = await call('/auth/v1/factors/' + factorId + '/challenge', { method: 'POST', token: s.access_token, body: { channel: 'sms' } });
+  enrollCh[factorId] = ch.id;
 }
 export async function mfaFinishEnroll(factorId, code) {
   const s = await validSession(); if (!s) throw new Error('Not logged in.');
-  const ch = await call('/auth/v1/factors/' + factorId + '/challenge', { method: 'POST', token: s.access_token, body: {} });
-  const r = await call('/auth/v1/factors/' + factorId + '/verify', { method: 'POST', token: s.access_token, body: { challenge_id: ch.id, code: String(code).trim() } });
+  const cid = enrollCh[factorId] || (await call('/auth/v1/factors/' + factorId + '/challenge', { method: 'POST', token: s.access_token, body: {} })).id;
+  const r = await call('/auth/v1/factors/' + factorId + '/verify', { method: 'POST', token: s.access_token, body: { challenge_id: cid, code: String(code).trim() } });
+  delete enrollCh[factorId];
   putSession(r); logEvent('mfa_enabled');
 }
 export async function mfaDisable(factorId) {

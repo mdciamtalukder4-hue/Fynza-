@@ -3,7 +3,7 @@
 // In Phase 3 this file is replaced by the real Supabase backend with the same functions.
 import { useSyncExternalStore } from 'react';
 import * as cloud from './cloud.js';
-import { isOnline, cloudSignUp, cloudSignIn, cloudSignOut, usernameAvailable, validSession, fetchMyProfile, patchMyProfile, passwordProblems, mfaLoginVerify, verifyPhoneOtp, resendPhoneOtp, normalizePhone, looksLikePhone } from './supabase.js';
+import { isOnline, cloudSignUp, cloudSignIn, cloudSignOut, usernameAvailable, validSession, fetchMyProfile, patchMyProfile, passwordProblems, mfaLoginVerify, mfaResend, verifyPhoneOtp, resendPhoneOtp, normalizePhone, looksLikePhone } from './supabase.js';
 
 const KEY = 'fynza_v2';
 const DAY = 86400000;
@@ -272,7 +272,7 @@ export async function resendPhoneCode(phone = pendingPhone) { try { await resend
 async function cloudLogin(key, password) {
   try {
     const r = await cloudSignIn(key, password);
-    if (r?.mfa) { pendingMfa = { ...r.mfa, email: key }; return { mfa: true }; }
+    if (r?.mfa) { pendingMfa = { ...r.mfa, email: key }; return { mfa: { type: r.mfa.type, phone: r.mfa.phone } }; }
     return finishCloudLogin(key);
   } catch (e) { return e.message; }
 }
@@ -283,6 +283,10 @@ export async function loginMfa(code) {
   catch (e) { return /expired|invalid|incorrect/i.test(e.message) ? 'Wrong or expired code. Try again.' : e.message; }
 }
 export const cancelMfa = () => { pendingMfa = null; };
+export async function resendMfaCode() {
+  if (!pendingMfa) return 'Please log in again.';
+  try { await mfaResend(pendingMfa.factorId, pendingMfa.token); return null; } catch (e) { return e.message; }
+}
 async function finishCloudLogin(key) {
   try {
     const p = await fetchMyProfile();
