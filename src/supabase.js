@@ -367,3 +367,6 @@ export async function callFunction(name, body) {
   if (!res.ok) throw new Error(d?.error || (res.status === 404 ? 'Payment service is not enabled yet.' : 'Request failed (' + res.status + ')'));
   return d;
 }
+
+// RPC with only the publishable key (no user session) — used by the SMS gateway phone.
+export const anonRpc = (fn, body) => call('/rest/v1/rpc/' + fn, { method: 'POST', body });

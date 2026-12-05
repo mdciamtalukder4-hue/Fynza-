@@ -20,6 +20,7 @@ function Overview() {
   return (<>
     <div className="admin-stats">{cells.map(([l, v]) => <div className="card pad stat" key={l}><b>{v}</b><small className="muted">{l}</small></div>)}</div>
     <OfficialPost />
+    <section className="card pad"><b>SMS gateway</b><p className="muted">Use an Android phone with a SIM card as FYNZA’s own SMS sender for phone sign-up, login codes and SMS 2FA.</p><a className="btn ghost" href="#/sms-gateway">Open gateway screen</a></section>
   </>);
 }
 

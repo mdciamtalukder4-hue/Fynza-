@@ -26,6 +26,9 @@ jobs:
           npx cap add android
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' $M
+          sed -i 's#<application#<uses-permission android:name="android.permission.SEND_SMS" />\n    <uses-feature android:name="android.hardware.telephony" android:required="false" />\n    <application#' $M
+          J=android/app/src/main/java/com/fynza/app
+          cp android-plugin/FynzaSmsPlugin.java android-plugin/MainActivity.java $J/
           R=android/app/src/main/res
           cp -r res/mipmap-* $R/
           rm -f $R/drawable-v24/ic_launcher_foreground.xml $R/drawable/ic_launcher_foreground.xml
