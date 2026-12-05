@@ -49,7 +49,7 @@ export function PrivacyCheckup() {
       {showMfa && (
         <section className="card pad pc-row">
           <span className={'pc-dot ' + (mfa ? 'ok' : 'warn')} aria-hidden="true">{mfa ? '✓' : mfa === null ? '…' : '!'}</span>
-          <div className="grow"><b>Two-factor authentication</b><p className="muted">{mfa === null ? 'Checking…' : mfa ? '2FA is on for your account.' : '2FA is off. Add an authenticator app for stronger protection.'}</p></div>
+          <div className="grow"><b>Two-factor authentication</b><p className="muted">{mfa === null ? 'Checking…' : mfa ? '2FA is on for your account.' : '2FA is off. Turn it on with your phone number for stronger protection.'}</p></div>
           {mfa === false && <a className="btn primary sm" href="#/security">Set up 2FA</a>}
         </section>
       )}

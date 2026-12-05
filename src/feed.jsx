@@ -16,8 +16,6 @@ export const RX_DEF = [
   { k: 'care', e: '🤗', label: 'Care', color: '#D97706' }, { k: 'haha', e: '😂', label: 'Haha', color: '#CA8A04' },
   { k: 'wow', e: '😮', label: 'Wow', color: '#CA8A04' }, { k: 'sad', e: '😢', label: 'Sad', color: '#CA8A04' },
   { k: 'angry', e: '😡', label: 'Angry', color: '#EA580C' },
-  { k: 'spark', e: '✨', label: 'Brilliant', color: '#7C3AED', special: true }, { k: 'respect', e: '🙌', label: 'Respect', color: '#0D9488', special: true },
-  { k: 'rocket', e: '🚀', label: 'Boost', color: '#F97316', special: true },
 ];
 export const REACTIONS = Object.fromEntries(RX_DEF.map((r) => [r.k, r.e]));
 export const RX_INFO = Object.fromEntries(RX_DEF.map((r) => [r.k, r]));
@@ -30,7 +28,6 @@ export function ReactionPicker({ onPick, onClose, className = '', hot = '' }) {
     <div className={'rxp ' + className} role="menu" aria-label="Choose a reaction" onMouseLeave={onClose}>
       <div className="rxp-row r1">{main.slice(0, 3).map((r, i) => btn(r, i))}</div>
       <div className="rxp-row r2">{main.slice(3).map((r, i) => btn(r, i + 3))}</div>
-      <div className="rxp-sp"><div className="rxp-lab">FYNZA Specials</div><div className="rxp-row">{RX_DEF.filter((r) => r.special).map((r, i) => btn(r, i + 7))}</div></div>
     </div>
   );
 }
@@ -505,7 +502,7 @@ export function PostCard({ post, embedded, why }) {
               {burst && <RxBurst key={burst} type={burst} />}
               {picker && <ReactionPicker hot={hot} onPick={pick} onClose={() => setPicker(false)} />}
               <button className={mine ? 'on' : ''} style={mine ? { color: (RX_INFO[mine] || RX_INFO.like).color } : undefined} onClick={() => { if (longp.current) { longp.current = false; return; } if (mine) react(post.id, null); else pick('like'); }} onContextMenu={(e) => e.preventDefault()} onMouseEnter={() => setPicker(true)} onPointerDown={press} onPointerMove={slide} onPointerUp={release} onPointerCancel={release} onPointerLeave={(e) => { if (e.pointerType !== 'touch') clearTimeout(timer.current); }}>
-                {mine ? <span key={burst || mine} className={'rxe' + (burst === mine ? ' rxe-' + mine : '')}><RxIcon type={mine} size={22} animate /></span> : <IoThumbsUpOutline size={20} />} {mine ? (RX_INFO[mine] || { label: mine }).label : 'Like'}
+                {mine ? <span key={burst || mine} className={'rxe' + (burst === mine ? ' rxe-' + mine : '')}><RxIcon type={mine} size={22} animate /></span> : <IoThumbsUpOutline size={20} />} {mine ? (RX_INFO[mine] || RX_INFO.like).label : 'Like'}
               </button>
             </div>
             <button onClick={() => setOpen(!open)}><IoChatbubbleOutline size={20} /> Comment</button>

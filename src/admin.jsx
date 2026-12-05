@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import { toast, Empty } from './ui.jsx';
 import { Head } from './more.jsx';
 import { TwoFactor } from './monet.jsx';
-import { sessionAal, mfaFactors, mfaLoginVerify, getSession } from './supabase.js';
+import { sessionAal, mfaFactors, mfaLoginVerify, mfaResend, getSession } from './supabase.js';
 import { AdminMore, MORE_TABS } from './admin2.jsx';
 
 const KIND = { reel: 'Reel', listing: 'Listing', reel_comment: 'Reel comment', post: 'Post', comment: 'Comment', message: 'Message', user: 'User', group: 'Group', page: 'Page' };
@@ -106,12 +106,13 @@ function AdminGate({ children }) {
         <p className="muted">Admin actions (ban, remove content, grant badges, review cases) need a second security step, so nobody can use your admin account with only a stolen password.</p>
         {factors === null ? <p className="muted">Checking…</p> : verified ? (
           <form onSubmit={stepUp} className="form">
-            <label htmlFor="adc">Enter the 6-digit code from your authenticator app</label>
+            <label htmlFor="adc">{verified.factor_type === 'phone' ? 'Enter the 6-digit code we text to your phone' : 'Enter the 6-digit code from your authenticator app'}</label>
+            {verified.factor_type === 'phone' && <button type="button" className="btn ghost" onClick={async () => { try { await mfaResend(verified.id, getSession().access_token); toast('Code sent by text message.'); } catch (x) { setErr(x.message); } }}>Text me a code</button>}
             <input id="adc" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
             {err && <div className="form-error" role="alert">{err}</div>}
             <button className="btn primary big" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Unlock admin tools'}</button>
           </form>
-        ) : (<><p><b>Step 1.</b> Turn on 2FA below (Google Authenticator / Authy). Step 2 happens automatically.</p><TwoFactor onDone={() => setAal(sessionAal())} /></>)}
+        ) : (<><p><b>Step 1.</b> Turn on 2FA below with your phone number. Step 2 happens automatically.</p><TwoFactor onDone={() => setAal(sessionAal())} /></>)}
       </section>
     </div>
   );
