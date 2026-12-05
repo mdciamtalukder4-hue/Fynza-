@@ -114,13 +114,13 @@ function OtpStep({ phone, onDone, onBack, onVerify }) {
   const resend = async () => { setErr(''); setNote(''); const r = await resendPhoneCode(phone); if (r) setErr(r); else setNote('A new code was sent.'); };
   return (
     <form onSubmit={submit} className="form">
-      <label htmlFor="otp">6-digit code sent by SMS to {phone}</label>
+      <label htmlFor="otp">6-digit code sent {phone.includes('@') ? 'by email' : 'by SMS'} to {phone}</label>
       <input id="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />
       {err && <div className="form-error" role="alert">{err}</div>}
       {note && <div className="form-ok" role="status">{note}</div>}
       <button className="btn primary big" disabled={busy || code.length < 4}>{busy ? 'Please wait…' : 'Verify'}</button>
       <button type="button" className="btn link" onClick={resend}>Resend code</button>
-      <button type="button" className="btn link" onClick={onBack}>Change number</button>
+      <button type="button" className="btn link" onClick={onBack}>{phone.includes('@') ? 'Change email' : 'Change number'}</button>
     </form>
   );
 }

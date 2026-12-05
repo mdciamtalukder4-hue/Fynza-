@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  IoPeople, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoCalendar, IoTime, IoList, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
+  IoPeople, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoCalendar, IoTime, IoList, IoSparkles, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
   IoHeart, IoHeartOutline, IoArrowBack, IoEyeOff, IoTrash, IoBan, IoSearch, IoVideocam, IoShieldCheckmark, IoPlay, IoVolumeHigh, IoVolumeMute, IoChatbubbleOutline, IoShareSocialOutline,
 } from 'react-icons/io5';
 import {
@@ -202,6 +202,7 @@ export function MenuPage() {
     ['Marketplace', '#/market', IoStorefront, '#0891B2'],
     ['Saved', '#/saved', IoBookmark, '#4F46E5'],
     ['Privacy Checkup', '#/privacy-checkup', IoShieldCheckmark, '#16A34A'],
+    ['AI Assistant', '#/assistant', IoSparkles, '#7C3AED'],
     ['Events', '#/events', IoCalendar, '#F59E0B'],
     ['Memories', '#/memories', IoTime, '#8B5CF6'],
     ['Activity Log', '#/activity', IoList, '#64748B'],

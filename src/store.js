@@ -258,7 +258,7 @@ async function cloudRegister({ name, username, email, phone, password }) {
     if (!(await usernameAvailable(username))) return 'This username is already taken.';
     const r = await cloudSignUp({ email, phone, password, name, username });
     if (r.needsOtp) { pendingPhone = phone; return { otp: phone }; }
-    if (r.needsConfirm) return { info: 'A verification link has been sent to your email. Click it to verify, then log in.' };
+    if (r.needsConfirm) { pendingPhone = email; return { otp: email }; } // email code (needs the Confirm-signup email template to contain {{ .Token }})
     const p = await fetchMyProfile();
     if (!p) return 'Account created but profile not found. Check that schema.sql has been run.';
     adopt(p, email); return null;

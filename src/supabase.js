@@ -116,11 +116,12 @@ export async function cloudSignUp({ email, phone, password, name, username }) {
 }
 // SMS code check (sign-up confirmation and phone login/recovery). On success the session is saved.
 export async function verifyPhoneOtp(phone, code, type = 'sms') {
-  const r = await call('/auth/v1/verify', { method: 'POST', body: { type, phone, token: String(code).trim() } });
+  const isMail = String(phone).includes('@'); // the same code step is used for email sign-up codes
+  const r = await call('/auth/v1/verify', { method: 'POST', body: isMail ? { type: 'signup', email: phone, token: String(code).trim() } : { type, phone, token: String(code).trim() } });
   const ses = putSession(r); afterLogin(); return ses;
 }
 export async function resendPhoneOtp(phone) {
-  await call('/auth/v1/resend', { method: 'POST', body: { type: 'sms', phone } });
+  await call('/auth/v1/resend', { method: 'POST', body: String(phone).includes('@') ? { type: 'signup', email: phone } : { type: 'sms', phone } });
   return true;
 }
 export async function requestPhoneReset(phone) {
