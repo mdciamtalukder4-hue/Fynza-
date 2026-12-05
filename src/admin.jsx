@@ -17,7 +17,23 @@ function Overview() {
   if (err) return <p className="form-err">{err}</p>;
   if (!st) return <p className="muted">Loading…</p>;
   const cells = [['Users', st.users], ['New (7 days)', st.new_users_7d], ['Posts', st.posts], ['Open reports', st.open_reports], ['All reports', st.reports_total], ['Banned', st.banned]];
-  return <div className="admin-stats">{cells.map(([l, v]) => <div className="card pad stat" key={l}><b>{v}</b><small className="muted">{l}</small></div>)}</div>;
+  return (<>
+    <div className="admin-stats">{cells.map(([l, v]) => <div className="card pad stat" key={l}><b>{v}</b><small className="muted">{l}</small></div>)}</div>
+    <OfficialPost />
+  </>);
+}
+
+// The "FYNZA" account is the platform's official account (it sends welcome messages). Nobody logs in as it; admins post as it from here (audited).
+function OfficialPost() {
+  const [t, setT] = useState(''); const [busy, setBusy] = useState(false);
+  const send = async () => { setBusy(true); try { await cloud.adminPostAsOfficial(t); toast('Posted as FYNZA.'); setT(''); } catch (e) { toast(e.message); } setBusy(false); };
+  return (
+    <section className="card pad"><b>Post as the official FYNZA account</b>
+      <p className="muted">Public announcement from the “FYNZA” account. Every use is recorded in the admin log.</p>
+      <textarea className="input" rows={3} maxLength={5000} value={t} onChange={(e) => setT(e.target.value)} placeholder="Write an announcement…" />
+      <button className="btn primary" disabled={busy || !t.trim()} onClick={send}>{busy ? 'Posting…' : 'Post as FYNZA'}</button>
+    </section>
+  );
 }
 
 function Reports() {
@@ -112,7 +128,7 @@ function AdminGate({ children }) {
             {err && <div className="form-error" role="alert">{err}</div>}
             <button className="btn primary big" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Unlock admin tools'}</button>
           </form>
-        ) : (<><p><b>Step 1.</b> Turn on 2FA below with your phone number. Step 2 happens automatically.</p><TwoFactor onDone={() => setAal(sessionAal())} /></>)}
+        ) : (<><p><b>Step 1.</b> Turn on 2FA below. Step 2 happens automatically.</p><TwoFactor onDone={() => setAal(sessionAal())} /></>)}
       </section>
     </div>
   );

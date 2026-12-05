@@ -393,3 +393,5 @@ export const voteStoryPoll = (id, opt) => rpcP('vote_story_poll', { p_story: id,
 export const storyPollCounts = (id) => rpcP('story_poll_counts', { p_story: id });
 export const answerStoryQuestion = (id, answer) => rpcP('answer_story_question', { p_story: id, p_answer: answer });
 export const storyAnswersList = (id) => rpcP('story_answers_list', { p_story: id });
+
+export const adminPostAsOfficial = (body) => rpcP('admin_post_as_official', { p_body: body });
