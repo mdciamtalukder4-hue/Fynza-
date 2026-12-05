@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore, me, mySettings, updateSettings, lockProfile } from './store.js';
 import { mfaFactors } from './supabase.js';
 import { toast, LocalNote } from './ui.jsx';
+import { Head } from './more.jsx';
 
 // Guided privacy checkup: every row reads a real setting and can be fixed inline.
 export function PrivacyCheckup() {
@@ -32,6 +33,7 @@ export function PrivacyCheckup() {
   const score = rows.filter((r) => r.ok).length + (showMfa && mfa ? 1 : 0);
   return (
     <div className="stack">
+      <Head title="Privacy Checkup" />
       <section className="card pad">
         <b>Privacy Checkup</b>
         <p className="muted"><b>{score} of {total} protected</b>{score === total ? ' — great job!' : ' — fix the items below.'}</p>

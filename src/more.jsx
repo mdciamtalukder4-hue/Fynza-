@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   IoPeople, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoCalendar, IoTime, IoList, IoSparkles, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
-  IoHeart, IoHeartOutline, IoArrowBack, IoEyeOff, IoTrash, IoBan, IoSearch, IoVideocam, IoShieldCheckmark, IoPlay, IoVolumeHigh, IoVolumeMute, IoChatbubbleOutline, IoShareSocialOutline,
+  IoHeart, IoHeartOutline, IoArrowBack, IoEyeOff, IoTrash, IoBan, IoSearch, IoVideocam, IoShieldCheckmark, IoPlay, IoVolumeHigh, IoVolumeMute, IoChatbubbleOutline, IoShareSocialOutline, IoPause, IoEllipsisHorizontal, IoMusicalNotes,
 } from 'react-icons/io5';
 import {
   useStore, me, timeAgo, fullTime, areFriends, isBlocked, requestBetween, sendRequest, acceptRequest, declineRequest, logout, clearDemo,
@@ -9,7 +9,7 @@ import {
   visitsOfMe, removeVisit, clearVisits, mySettings, updateSettings, blockUser, unblockUser, compressImage,
 } from './store.js';
 import { Avatar, Sheet, toast, go, back, Empty, Toggle, Video, LocalNote, Badge } from './ui.jsx';
-import { sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, deleteReel, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
+import { sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, deleteReel, toggleFollow, report, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
 import { PostCard, canSee, ReactionPicker, RxBurst } from './feed.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { ConnectSheet } from './auth.jsx';
@@ -55,7 +55,9 @@ export function Friends() {
 }
 
 // ---------- Reels ----------
-let reelSound = true; // sound preference for all reels (the video itself is NOT forced muted any more)
+const SND_KEY = 'fynza_reel_sound';
+let reelSound = (() => { try { return localStorage.getItem(SND_KEY) !== '0'; } catch (e) { return true; } })(); // sound preference shared by all reels
+const saveSound = (on) => { reelSound = on; try { localStorage.setItem(SND_KEY, on ? '1' : '0'); } catch (e) { /* storage blocked */ } };
 function ReelComments({ r, onClose }) {
   const s = useStore(); const user = me(s);
   const live = s.reels.find((x) => x.id === r.id) || r;
@@ -90,32 +92,69 @@ function ReelItem({ r }) {
   const s = useStore();
   const user = me(s);
   const a = s.users[r.author];
-  const ref = useRef();
+  const ref = useRef(), bar = useRef(), act = useRef(false), hold = useRef(false), tap = useRef(0), tapT = useRef(), lp = useRef(false), timer = useRef(), seeking = useRef(false);
+  const [near, setNear] = useState(false);
   const [muted, setMuted] = useState(!reelSound);
-  const [paused, setPaused] = useState(false);
-  const [prog, setProg] = useState(0);
+  const [forced, setForced] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [flash, setFlash] = useState(null);
+  const [hearts, setHearts] = useState([]);
+  const [ready, setReady] = useState(false);
+  const [err, setErr] = useState(false);
+  const [land, setLand] = useState(false);
+  const [tries, setTries] = useState(0);
+  const [full, setFull] = useState(false);
   const [picker, setPicker] = useState(false);
   const [burst, setBurst] = useState('');
   const [cm, setCm] = useState(false);
   const [sh, setSh] = useState(false);
-  const timer = useRef();
+  const [more, setMore] = useState('');
   const vid = () => ref.current?.querySelector('video');
   const playNow = (v) => {
-    v.muted = !reelSound; setMuted(!reelSound);
-    const p = v.play(); if (p) p.then(() => setPaused(false)).catch(() => { v.muted = true; setMuted(true); v.play().then(() => setPaused(false)).catch(() => setPaused(true)); }); // browser blocked sound autoplay: play muted, user can tap the speaker
+    v.muted = !reelSound; setMuted(!reelSound); setForced(false);
+    const p = v.play();
+    if (p && p.then) p.then(() => setBlocked(false)).catch(() => { v.muted = true; setMuted(true); if (reelSound) setForced(true); v.play().then(() => setBlocked(false)).catch(() => setBlocked(true)); }); // browser blocked sound autoplay: play muted, show 'Tap to unmute'
   };
   useEffect(() => {
     const el = ref.current; if (!el) return undefined;
-    const io = new IntersectionObserver(([e]) => { const v = vid(); if (!v) return; if (e.isIntersecting) playNow(v); else { v.pause(); v.currentTime = 0; } }, { threshold: 0.6 });
-    io.observe(el); return () => io.disconnect();
+    const io = new IntersectionObserver(([e]) => {
+      act.current = e.isIntersecting;
+      const v = vid();
+      if (e.isIntersecting) { hold.current = false; if (v) playNow(v); } else { if (v) { v.pause(); v.currentTime = 0; } if (bar.current) bar.current.style.transform = 'scaleX(0)'; setFull(false); setPicker(false); }
+    }, { threshold: 0.7 });
+    const io2 = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '100% 0px' });
+    io.observe(el); io2.observe(el);
+    return () => { io.disconnect(); io2.disconnect(); clearTimeout(tapT.current); clearTimeout(timer.current); };
   }, []); // eslint-disable-line
-  const toggleSound = (e) => { e.stopPropagation(); const v = vid(); reelSound = muted; setMuted(!reelSound); if (v) { v.muted = !reelSound; if (v.paused) v.play().catch(() => {}); } };
-  const tapVideo = () => { const v = vid(); if (!v) return; if (v.paused) { v.play(); setPaused(false); } else { v.pause(); setPaused(true); } };
   const mine = r.reactions?.[user.id];
   const total = Object.keys(r.reactions || {}).length;
   const ncm = (r.comments || []).reduce((n, c) => n + 1 + c.replies.length, 0);
-  const press = () => { timer.current = setTimeout(() => setPicker(true), 420); };
+  const isMe = r.author === user.id;
+  const following = s.follows.some(([x, y]) => x === user.id && y === r.author);
+  const flashIt = (type) => { setFlash({ k: Date.now(), type }); };
+  const toggle = () => {
+    const v = vid(); if (!v) return;
+    if (v.paused) { hold.current = false; playNow(v); flashIt('play'); } else { hold.current = true; v.pause(); flashIt('pause'); }
+  };
+  const onTap = (e) => {
+    const now = Date.now();
+    if (now - tap.current < 300) {
+      tap.current = now; clearTimeout(tapT.current);
+      const rc = ref.current.getBoundingClientRect();
+      const id = now + Math.random();
+      setHearts((h) => [...h.slice(-3), { id, x: e.clientX - rc.left, y: e.clientY - rc.top, rot: Math.round(Math.random() * 30 - 15) }]);
+      setTimeout(() => setHearts((h) => h.filter((x) => x.id !== id)), 850);
+      if (!mine) reactReel(r.id, 'love');
+      return;
+    }
+    tap.current = now; clearTimeout(tapT.current); tapT.current = setTimeout(toggle, 280);
+  };
+  const toggleSound = (e) => { e.stopPropagation(); const v = vid(); const on = muted; saveSound(on); setMuted(!on); setForced(false); if (v) { v.muted = !on; if (v.paused && !hold.current) v.play().catch(() => {}); } };
+  const unmute = (e) => { e.stopPropagation(); saveSound(true); setMuted(false); setForced(false); const v = vid(); if (v) { v.muted = false; if (v.paused) v.play().catch(() => {}); } };
+  const press = () => { lp.current = false; clearTimeout(timer.current); timer.current = setTimeout(() => { lp.current = true; setPicker(true); }, 420); };
   const rel = () => clearTimeout(timer.current);
+  const likeClick = () => { if (lp.current) { lp.current = false; return; } if (picker) setPicker(false); else reactReel(r.id, mine || 'like'); };
+  const seek = (e) => { const v = vid(); if (!v || !v.duration) return; const b = e.currentTarget.getBoundingClientRect(); const f = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)); v.currentTime = f * v.duration; if (bar.current) bar.current.style.transform = 'scaleX(' + f + ')'; };
   const link = location.origin + location.pathname + '#/reels/' + r.id;
   const doShare = async (how) => {
     if (how === 'copy') { try { await navigator.clipboard.writeText(link); toast('Link copied.'); } catch (e) { toast(link); } }
@@ -123,30 +162,71 @@ function ReelItem({ r }) {
     else { try { await navigator.clipboard.writeText(link); toast('Sharing is not supported here. Link copied.'); } catch (e) { toast(link); } }
     countReelShare(r.id); setSh(false);
   };
+  const cap = r.caption || '';
+  const long = cap.length > 80;
+  const REASONS = ['Spam', 'Nudity or sexual content', 'Violence or hate', 'Scam or fraud', 'Something else'];
   return (
-    <div className="reel" ref={ref} id={'reel-' + r.id}>
-      <Video vkey={r.videoKey} url={r.videoUrl} className="reel-video" controls={false} loop playsInline onClick={tapVideo}
-        onTimeUpdate={(e) => setProg(e.target.duration ? e.target.currentTime / e.target.duration : 0)} />
-      {paused && <button className="reel-play" aria-label="Play" onClick={tapVideo}><IoPlay size={46} /></button>}
-      <button className="reel-sound" aria-label={muted ? 'Turn sound on' : 'Turn sound off'} onClick={toggleSound}>{muted ? <IoVolumeMute size={22} /> : <IoVolumeHigh size={22} />}{muted && <span>Tap for sound</span>}</button>
+    <div className={'reel rl' + (land ? ' land' : '')} ref={ref} id={'reel-' + r.id}>
+      {near && !err && <Video key={tries} vkey={r.videoKey} url={r.videoUrl} className="reel-video" controls={false} loop playsInline preload="metadata"
+        onLoadedMetadata={(e) => setLand(e.target.videoWidth > e.target.videoHeight * 1.1)}
+        onCanPlay={(e) => { if (act.current && e.target.paused && !hold.current) playNow(e.target); }}
+        onPlaying={() => { setReady(true); setBlocked(false); }}
+        onError={() => setErr(true)}
+        onTimeUpdate={(e) => { const v = e.target; if (bar.current && v.duration && !seeking.current) bar.current.style.transform = 'scaleX(' + v.currentTime / v.duration + ')'; }} />}
+      {!ready && !err && <div className="reel-shimmer" />}
+      {err && <div className="reel-err"><p>This video could not be played</p><button className="btn primary" onClick={() => { setErr(false); setReady(false); setTries((t) => t + 1); }}>Retry</button></div>}
+      {!err && <div className="reel-hit" onClick={onTap} />}
+      <div className="reel-scrim" />
+      {flash && <div key={flash.k} className="reel-flash" onAnimationEnd={() => setFlash(null)}>{flash.type === 'play' ? <IoPlay size={38} /> : <IoPause size={38} />}</div>}
+      {blocked && !flash && !err && <div className="reel-flash still"><IoPlay size={38} /></div>}
+      {hearts.map((h) => <span key={h.id} className="reel-heart" style={{ left: h.x, top: h.y, '--rot': h.rot + 'deg' }}><IoHeart size={92} /></span>)}
+      {!err && <button className="reel-sound" aria-label={muted ? 'Turn sound on' : 'Turn sound off'} onClick={toggleSound}>{muted ? <IoVolumeMute size={18} /> : <IoVolumeHigh size={18} />}</button>}
+      {forced && muted && <button className="reel-pill" onClick={unmute}><IoVolumeMute size={16} /> Tap to unmute</button>}
       <div className="reel-side">
-        {r.author === user.id && <button aria-label="Delete reel" onClick={() => { deleteReel(r.id); toast('Reel deleted.'); }}><IoTrash size={26} /></button>}
         <div className="reel-rx">
           {burst && <RxBurst key={burst} type={burst} />}
           {picker && <ReactionPicker className="reel-rxp" onClose={() => setPicker(false)} onPick={(k) => { reactReel(r.id, k); setPicker(false); setBurst(k); setTimeout(() => setBurst(''), 900); }} />}
-          <button aria-label="React" onClick={() => (picker ? setPicker(false) : reactReel(r.id, mine || 'like'))} onContextMenu={(e) => { e.preventDefault(); setPicker(true); }} onTouchStart={press} onTouchEnd={rel} onMouseDown={press} onMouseUp={rel}>
-            {mine ? <span key={burst || mine} className={'reel-emoji rxe' + (burst === mine ? ' rxe-' + mine : '')}><RxIcon type={mine} size={32} animate /></span> : <IoHeartOutline size={32} />}<small>{total}</small></button>
+          <button aria-label="React" onClick={likeClick} onContextMenu={(e) => { e.preventDefault(); lp.current = true; setPicker(true); }} onPointerDown={press} onPointerUp={rel} onPointerLeave={rel} onPointerCancel={rel}>
+            {mine ? <span key={burst || mine} className={'reel-emoji rxe' + (burst === mine ? ' rxe-' + mine : '')}><RxIcon type={mine} size={32} animate /></span> : <IoHeartOutline size={31} />}<small>{total}</small></button>
         </div>
-        <button aria-label="Comments" onClick={() => setCm(true)}><IoChatbubbleOutline size={29} /><small>{ncm}</small></button>
-        <button aria-label="Share" onClick={() => setSh(true)}><IoShareSocialOutline size={29} /><small>{r.shares || 0}</small></button>
+        <button aria-label="Comments" onClick={() => setCm(true)}><IoChatbubbleOutline size={28} /><small>{ncm}</small></button>
+        <button aria-label="Share" onClick={() => setSh(true)}><IoShareSocialOutline size={28} /><small>{r.shares || 0}</small></button>
+        <button aria-label="More options" onClick={() => setMore('menu')}><IoEllipsisHorizontal size={26} /></button>
       </div>
-      <div className="reel-info"><a href={'#/profile/' + r.author} className="row gap"><Avatar user={a} size={36} /><b>{a?.name}</b></a>{r.caption && <p>{r.caption}</p>}</div>
-      <div className="reel-bar"><i style={{ width: prog * 100 + '%' }} /></div>
+      <div className="reel-info">
+        <div className="reel-who">
+          <a href={'#/profile/' + r.author} aria-label="Open profile"><Avatar user={a} size={34} /></a>
+          <a href={'#/profile/' + r.author} className="reel-name">{a?.name || 'Unknown'}<Badge on={a?.verified} size={14} /></a>
+          {!isMe && !following && <button className="reel-follow" onClick={() => toggleFollow(r.author)}>Follow</button>}
+        </div>
+        {cap && <p className={'reel-cap' + (full ? ' open' : '')}>{long && !full ? cap.slice(0, 80).trimEnd() + '… ' : cap + ' '}{long && <button className="reel-more" onClick={() => setFull(!full)}>{full ? 'less' : 'more'}</button>}</p>}
+        <div className="reel-audio"><IoMusicalNotes size={13} /><span>Original audio · {a?.name || 'Unknown'}</span><i className="reel-disc" /></div>
+      </div>
+      <div className="reel-bar" onPointerDown={(e) => { seeking.current = true; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.classList.add('on'); seek(e); }} onPointerMove={(e) => { if (seeking.current) seek(e); }} onPointerUp={(e) => { seeking.current = false; e.currentTarget.classList.remove('on'); }} onPointerCancel={(e) => { seeking.current = false; e.currentTarget.classList.remove('on'); }}><i ref={bar} /></div>
       {cm && <ReelComments r={r} onClose={() => setCm(false)} />}
       {sh && (
         <Sheet title="Share reel" onClose={() => setSh(false)}>
           <button className="btn ghost big" onClick={() => doShare('copy')}>Copy link</button>
           <button className="btn primary big" onClick={() => doShare('native')}>Share…</button>
+        </Sheet>
+      )}
+      {more === 'menu' && (
+        <Sheet title="Reel options" onClose={() => setMore('')}>
+          <a className="btn ghost big" href={'#/profile/' + r.author}>View profile</a>
+          {!isMe && <button className="btn ghost big" onClick={() => setMore('report')}>Report reel</button>}
+          {isMe && <button className="btn danger big" onClick={() => setMore('del')}>Delete reel</button>}
+        </Sheet>
+      )}
+      {more === 'report' && (
+        <Sheet title="Why are you reporting this?" onClose={() => setMore('')}>
+          {REASONS.map((x) => <button key={x} className="btn ghost big" onClick={() => { report('user', r.author, 'Reel ' + r.id + ': ' + x); setMore(''); toast('Thanks, your report was sent.'); }}>{x}</button>)}
+        </Sheet>
+      )}
+      {more === 'del' && (
+        <Sheet title="Delete this reel?" onClose={() => setMore('')}>
+          <p className="muted">This cannot be undone.</p>
+          <button className="btn danger big" onClick={() => { deleteReel(r.id); setMore(''); toast('Reel deleted.'); }}>Delete</button>
+          <button className="btn ghost big" onClick={() => setMore('')}>Cancel</button>
         </Sheet>
       )}
     </div>
@@ -173,7 +253,7 @@ export function Reels() {
   };
   return (
     <div className="reels">
-      <div className="reels-head"><h1>Reels</h1><button className="icon-btn light" aria-label="Create reel" onClick={() => setUp(true)}><IoAdd size={26} /></button></div>
+      <div className="reels-head"><button className="icon-btn light" aria-label="Back" onClick={() => back('#/feed')}><IoArrowBack size={24} /></button><h1>Reels</h1><button className="icon-btn light" aria-label="Create reel" onClick={() => setUp(true)}><IoAdd size={26} /></button></div>
       {reels.length === 0 ? (
         <div className="reel empty-reel"><Empty title="No reels yet" text="Be the first to upload a short video."><button className="btn primary" onClick={() => setUp(true)}><IoVideocam /> Upload a reel</button></Empty></div>
       ) : reels.map((r) => <ReelItem key={r.id} r={r} />)}
@@ -318,7 +398,7 @@ export function Settings() {
   return (
     <div className="stack">
       <Head title="Settings & Privacy" />
-      <section className="card pad"><b>Account</b><p>{user.name} · @{user.username}</p><p className="muted">{user.email}</p></section>
+      <section className="card pad"><b>Account</b><p>{user.name} · @{user.username}</p><p className="muted">{user.email}</p><p className="muted">Account ID: <b>FZ-{String(user.id).replace(/[^a-z0-9]/gi, '').slice(-8).toUpperCase()}</b> <button className="btn link sm" onClick={() => { try { navigator.clipboard.writeText('FZ-' + String(user.id).replace(/[^a-z0-9]/gi, '').slice(-8).toUpperCase()); toast('Copied.'); } catch (e) { toast('Copy failed.'); } }}>Copy</button></p></section>
       <section className="card pad"><b>Privacy</b>
         <Toggle on={st.profilePublic} onChange={(v) => updateSettings({ profilePublic: v })} label="Public profile" hint="If turned off, only friends can see your posts and info." />
         <label className="toggle-row"><span><b>Default post audience</b></span><select className="input sel" value={st.postAudience} onChange={(e) => updateSettings({ postAudience: e.target.value })}><option value="public">Public</option><option value="friends">Friends</option><option value="me">Only me</option></select></label>
