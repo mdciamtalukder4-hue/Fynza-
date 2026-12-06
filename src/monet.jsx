@@ -3,7 +3,7 @@ import { IoShieldCheckmark, IoLockClosed, IoMegaphone, IoCash, IoRibbon, IoTime 
 import { useStore, me, timeAgo, logout, report } from './store.js';
 import * as cloud from './cloud.js';
 import { isOnline, uploadFile, passwordProblems, changePassword, logoutAllDevices, mfaFactors, mfaStartEnroll, mfaFinishEnroll, mfaSendCode, mfaDisable, sessionAal } from './supabase.js';
-import { toast, Empty, Sheet, go, Badge } from './ui.jsx';
+import { toast, Empty, Sheet, go, Badge, PhoneInput } from './ui.jsx';
 import { Head } from './more.jsx';
 
 // ---------- shared helpers ----------
@@ -96,8 +96,8 @@ export function TwoFactor({ onDone }) {
         </>
       ) : (
         <>
-          <label className="muted" htmlFor="f2ph">Your mobile number (with country code)</label>
-          <input id="f2ph" className="input" inputMode="tel" placeholder="+8801712345678" value={ph} onChange={(e) => setPh(e.target.value)} />
+          <label className="muted" htmlFor="f2ph">Your mobile number</label>
+          <PhoneInput id="f2ph" value={ph} onChange={setPh} />
           <button className="btn primary" disabled={busy || ph.trim().length < 6} onClick={start}>{busy ? 'Sending…' : 'Text me a code'}</button>
         </>
       )}

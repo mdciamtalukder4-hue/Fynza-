@@ -105,3 +105,30 @@ export function Badge({ on, size = 16 }) {
     </svg>
   );
 }
+
+// ---------- Phone number field: country picked automatically from the phone's language/time zone ----------
+const DIAL = 'BD:Bangladesh:880,IN:India:91,PK:Pakistan:92,NP:Nepal:977,LK:Sri Lanka:94,US:United States:1,CA:Canada:1,GB:United Kingdom:44,IE:Ireland:353,AU:Australia:61,NZ:New Zealand:64,DE:Germany:49,FR:France:33,IT:Italy:39,ES:Spain:34,PT:Portugal:351,NL:Netherlands:31,BE:Belgium:32,CH:Switzerland:41,AT:Austria:43,SE:Sweden:46,NO:Norway:47,DK:Denmark:45,FI:Finland:358,PL:Poland:48,RU:Russia:7,UA:Ukraine:380,TR:Turkey:90,SA:Saudi Arabia:966,AE:United Arab Emirates:971,QA:Qatar:974,KW:Kuwait:965,OM:Oman:968,BH:Bahrain:973,JO:Jordan:962,LB:Lebanon:961,IQ:Iraq:964,IR:Iran:98,EG:Egypt:20,MA:Morocco:212,DZ:Algeria:213,TN:Tunisia:216,NG:Nigeria:234,GH:Ghana:233,KE:Kenya:254,TZ:Tanzania:255,UG:Uganda:256,ET:Ethiopia:251,ZA:South Africa:27,CN:China:86,HK:Hong Kong:852,JP:Japan:81,KR:South Korea:82,SG:Singapore:65,MY:Malaysia:60,ID:Indonesia:62,PH:Philippines:63,TH:Thailand:66,VN:Vietnam:84,MM:Myanmar:95,AF:Afghanistan:93,MV:Maldives:960,BR:Brazil:55,MX:Mexico:52,AR:Argentina:54,CO:Colombia:57,CL:Chile:56,PE:Peru:51';
+export const DIALS = DIAL.split(',').map((x) => { const [c, n, d] = x.split(':'); return { c, n, d }; });
+const TZ = { 'Asia/Dhaka': 'BD', 'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN', 'Asia/Karachi': 'PK', 'Asia/Kathmandu': 'NP', 'Asia/Colombo': 'LK', 'Europe/London': 'GB', 'Asia/Dubai': 'AE', 'Asia/Riyadh': 'SA', 'Asia/Qatar': 'QA', 'Asia/Kuwait': 'KW', 'Asia/Singapore': 'SG', 'Asia/Kuala_Lumpur': 'MY', 'Asia/Jakarta': 'ID', 'Asia/Manila': 'PH', 'Asia/Bangkok': 'TH', 'Asia/Tokyo': 'JP', 'Asia/Seoul': 'KR', 'Asia/Shanghai': 'CN', 'Asia/Istanbul': 'TR', 'Europe/Istanbul': 'TR', 'Africa/Cairo': 'EG', 'Africa/Lagos': 'NG', 'Africa/Nairobi': 'KE', 'Africa/Johannesburg': 'ZA', 'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US', 'America/Toronto': 'CA', 'Australia/Sydney': 'AU', 'Europe/Berlin': 'DE', 'Europe/Paris': 'FR', 'Europe/Rome': 'IT', 'Europe/Madrid': 'ES', 'America/Sao_Paulo': 'BR', 'America/Mexico_City': 'MX' };
+export function guessCountry() {
+  try {
+    const z = TZ[Intl.DateTimeFormat().resolvedOptions().timeZone]; if (z) return z;
+    const m = (navigator.language || '').match(/[-_]([A-Za-z]{2})\b/); if (m && DIALS.some((x) => x.c === m[1].toUpperCase())) return m[1].toUpperCase();
+  } catch (e) { /* ignore */ }
+  return 'BD';
+}
+// value: full number like +8801712345678 ('' when empty). onChange(newFullNumber)
+export function PhoneInput({ id, value, onChange, required }) {
+  const [cc, setCc] = useState(() => { const v = (value || '').replace(/\s/g, ''); const hit = v.startsWith('+') && [...DIALS].sort((a, b) => b.d.length - a.d.length).find((x) => v.startsWith('+' + x.d)); return hit ? hit.c : guessCountry(); });
+  const dial = (DIALS.find((x) => x.c === cc) || DIALS[0]).d;
+  const national = (() => { const v = (value || '').replace(/[^\d+]/g, ''); return v.startsWith('+' + dial) ? v.slice(dial.length + 1) : v.replace(/^\+/, ''); })();
+  const emit = (code, nat) => { const d = (DIALS.find((x) => x.c === code) || DIALS[0]).d; const digits = nat.replace(/\D/g, '').replace(/^0+/, ''); onChange(digits ? '+' + d + digits : ''); };
+  return (
+    <div className="phone-in">
+      <select aria-label="Country" className="input" value={cc} onChange={(e) => { setCc(e.target.value); emit(e.target.value, national); }}>
+        {DIALS.map((x) => <option key={x.c} value={x.c}>{x.c} +{x.d} · {x.n}</option>)}
+      </select>
+      <div className="phone-row"><span className="phone-dial">+{dial}</span><input id={id} className="input" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="Phone number" value={national} onChange={(e) => emit(cc, e.target.value)} required={required} /></div>
+    </div>
+  );
+}

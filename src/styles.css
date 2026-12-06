@@ -628,3 +628,8 @@ input[role=switch]:focus-visible~.switch{outline:2px solid var(--blue);outline-o
 .ptr i{width:18px;height:18px;border-radius:50%;border:3px solid #cfdcff;border-top-color:#1F4FE0}
 .ptr.busy i{animation:ptrspin .7s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
+.phone-in{display:flex;flex-direction:column;gap:8px}
+.phone-row{display:flex;align-items:center;gap:8px}
+.phone-dial{font-weight:700;padding:0 12px;height:46px;display:grid;place-items:center;border-radius:12px;background:#E6EEFF;color:#1F4FE0}
+.phone-row .input{flex:1;min-width:0}
+.pv2-line{margin:4px 0 0;font-size:14px}

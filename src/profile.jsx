@@ -329,6 +329,7 @@ export function Profile({ id }) {
           <p className="muted">@{u.username}</p>
           {online && flags.pro && flags.cat && !locked && <p className="pv2-cat"><IoBriefcase size={13} /> {flags.cat}</p>}
           {!locked && u.bio && <p className="bio">{u.bio}</p>}
+          {online && !locked && details && (details.work || details.current_city) && <p className="pv2-line muted">{[details.work && '💼 ' + details.work, details.current_city && '📍 ' + details.current_city].filter(Boolean).join('  ·  ')}</p>}
           <div className="p-actions">{actions}</div>
           {!locked && <div className="p-stats"><span><b>{posts.length}</b> Posts</span>{(own || !u.cloud) && <span><b>{friends.length}</b> Friends</span>}<span><b>{followers}</b> Followers</span></div>}
         </div>

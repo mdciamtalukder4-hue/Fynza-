@@ -219,8 +219,10 @@ function ReelItem({ r }) {
           <button className="btn ghost big" onClick={() => { setMore(''); doShare('copy'); }}>Copy link</button>
           <button className="btn ghost big" onClick={(e) => { toggleSound(e); setMore(''); toast(muted ? 'Sound on.' : 'Sound off.'); }}>{muted ? 'Turn sound on' : 'Turn sound off'}</button>
           <a className="btn ghost big" href={'#/profile/' + r.author}>View profile</a>
+          {!isMe && <button className="btn ghost big" onClick={() => { toggleFollow(r.author); setMore(''); toast(following ? 'Unfollowed.' : 'Following.'); }}>{following ? 'Unfollow' : 'Follow'}</button>}
           {!isMe && <button className="btn ghost big" onClick={() => { hideReel(r.id); setMore(''); toast('We will show fewer reels like this.'); }}>Not interested</button>}
           {!isMe && <button className="btn ghost big" onClick={() => setMore('report')}>Report reel</button>}
+          {!isMe && <button className="btn ghost big" onClick={() => { blockUser(r.author); setMore(''); toast('Blocked.'); }}>Block this person</button>}
           {isMe && <button className="btn danger big" onClick={() => setMore('del')}>Delete reel</button>}
         </Sheet>
       )}

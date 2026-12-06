@@ -118,6 +118,7 @@ function AdminGate({ children }) {
   };
   return (
     <div className="stack">
+      <Head title="Admin" />
       <section className="card pad gate">
         <b>🔐 Unlock admin tools</b>
         <p className="muted">Admin actions (ban, remove content, grant badges, review cases) need a second security step, so nobody can use your admin account with only a stolen password.</p>
@@ -139,7 +140,7 @@ export function Admin() {
   const s = useStore();
   const user = me(s);
   const [tab, setTab] = useState('overview');
-  if (!user.cloud || user.role !== 'admin') return <Empty title="This page is for admins only" text="Log in with an admin account in online mode to see this."><a className="btn primary sm" href="#/feed">Home</a></Empty>;
+  if (!user.cloud || user.role !== 'admin') return <><Head title="Admin" /><Empty title="This page is for admins only" text="Log in with an admin account in online mode to see this."><a className="btn primary sm" href="#/feed">Home</a></Empty></>;
   return (
     <AdminGate>
     <div className="stack">

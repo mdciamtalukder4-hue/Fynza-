@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { IoArrowBack, IoEye, IoEyeOff } from 'react-icons/io5';
 import { register, login, loginMfa, cancelMfa, resendMfaCode, confirmPhoneCode, resendPhoneCode } from './store.js';
 import { isOnline, getConfig, validateConfig, testConnection, saveConfig, clearConfig, requestPasswordReset, finishRecovery, passwordProblems, requestPhoneReset, verifyPhoneOtp, normalizePhone, looksLikePhone, MIN_PW } from './supabase.js';
-import { LogoMark, Wordmark, go, Sheet, toast } from './ui.jsx';
+import { LogoMark, Wordmark, go, Sheet, toast, PhoneInput } from './ui.jsx';
 
 // ---------- connect to the online database (Supabase) ----------
 export function ConnectSheet({ onClose }) {
@@ -192,8 +192,8 @@ export function Forgot() {
           <button className="btn primary big" disabled={busy}>{busy ? 'Please wait…' : 'Send reset link'}</button>
         </form>)) : step === 1 ? (
         <form onSubmit={sendSms} className="form">
-          <label htmlFor="fp">Phone number (with country code)</label>
-          <input id="fp" type="tel" autoComplete="tel" placeholder="+14155550123" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+          <label htmlFor="fp">Phone number </label>
+          <PhoneInput id="fp" value={phone} onChange={setPhone} required />
           {err && <div className="form-error" role="alert">{err}</div>}
           <button className="btn primary big" disabled={busy}>{busy ? 'Please wait…' : 'Send SMS code'}</button>
         </form>) : (
@@ -258,8 +258,8 @@ export function Register() {
           <label htmlFor="re">Email</label>
           <input id="re" type="email" autoComplete="email" value={f.email} onChange={up('email')} required />
         </>) : (<>
-          <label htmlFor="rph">Phone number (with country code)</label>
-          <input id="rph" type="tel" autoComplete="tel" placeholder="+14155550123" value={f.phone} onChange={up('phone')} required />
+          <label htmlFor="rph">Phone number </label>
+          <PhoneInput id="rph" value={f.phone} onChange={(v) => setF((x) => ({ ...x, phone: v }))} required />
           <small className="muted">We will text you a code to verify this number.</small>
         </>)}
         <label htmlFor="rp">Password</label>

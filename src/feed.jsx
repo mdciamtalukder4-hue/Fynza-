@@ -599,7 +599,7 @@ export function Feed() {
   const posts = rows;
   return (
     <div className="stack">
-      {user.cloud ? <div className="local-note">☁️ Online mode: posts, likes, comments, saves and stories are all stored in the database.<button className="btn ghost sm" onClick={() => refreshFeed()}>↻ Refresh</button></div> : null}
+      {user.cloud ? <div className="local-note">☁️ Online mode: posts, likes, comments, saves and stories are all stored in the database.</div> : null}
       <WelcomeCard />
       <Composer onStory={() => setCreating(true)} />
       <Stories creating={creating} setCreating={setCreating} />
