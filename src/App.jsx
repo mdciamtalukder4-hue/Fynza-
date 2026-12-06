@@ -107,7 +107,7 @@ export default function App() {
   const active = path || 'feed';
 
   return (
-    <div className={'shell' + (full ? ' shell-full' : '')}>
+    <div className={'shell' + (full ? ' shell-full' : '') + (active === 'reels' ? ' on-reels' : '')}>
       <header className="topbar">
         <a href="#/feed" className="brand" aria-label="FYNZA Home"><LogoMark size={34} /><Wordmark color="#fff" size={26} /></a>
         <nav className="desk-tabs" aria-label="Main">

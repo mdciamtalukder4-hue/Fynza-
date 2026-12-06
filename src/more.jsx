@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   IoPeople, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoCalendar, IoTime, IoList, IoSparkles, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
   IoHeart, IoHeartOutline, IoArrowBack, IoEyeOff, IoTrash, IoBan, IoSearch, IoVideocam, IoShieldCheckmark, IoPlay, IoVolumeHigh, IoVolumeMute, IoChatbubbleOutline, IoShareSocialOutline, IoPause, IoEllipsisHorizontal, IoMusicalNotes,
+  IoBookmarkOutline, IoPaperPlaneOutline, IoPersonAdd, IoPerson, IoLinkOutline, IoSpeedometerOutline, IoInformationCircleOutline, IoCheckmarkCircleOutline, IoCloseCircleOutline, IoAlertCircleOutline,
 } from 'react-icons/io5';
 import {
   useStore, me, timeAgo, fullTime, areFriends, isBlocked, requestBetween, sendRequest, acceptRequest, declineRequest, logout, clearDemo,
@@ -58,6 +59,9 @@ export function Friends() {
 const SND_KEY = 'fynza_reel_sound';
 let reelSound = (() => { try { return localStorage.getItem(SND_KEY) !== '0'; } catch (e) { return true; } })(); // sound preference shared by all reels
 const saveSound = (on) => { reelSound = on; try { localStorage.setItem(SND_KEY, on ? '1' : '0'); } catch (e) { /* storage blocked */ } };
+const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+const lsToggle = (k, id) => { const a = lsGet(k); const on = !a.includes(id); try { localStorage.setItem(k, JSON.stringify(on ? [...a, id].slice(-500) : a.filter((x) => x !== id))); } catch (e) { /* ignore */ } window.dispatchEvent(new Event('hashchange')); return on; };
+const SAVED = 'fz_saved_reels'; const LIKEA = 'fz_interested_authors';
 const HID = 'fz_hidden_reels';
 const hiddenReels = () => { try { return JSON.parse(localStorage.getItem(HID) || '[]'); } catch (e) { return []; } };
 const hideReel = (id) => { try { localStorage.setItem(HID, JSON.stringify([...hiddenReels(), id].slice(-300))); } catch (e) { /* ignore */ } window.dispatchEvent(new Event('hashchange')); };
@@ -133,6 +137,7 @@ function ReelItem({ r }) {
   const total = Object.keys(r.reactions || {}).length;
   const ncm = (r.comments || []).reduce((n, c) => n + 1 + c.replies.length, 0);
   const isMe = r.author === user.id;
+  const saved = lsGet(SAVED).includes(r.id);
   const following = s.follows.some(([x, y]) => x === user.id && y === r.author);
   const flashIt = (type) => { setFlash({ k: Date.now(), type }); };
   const toggle = () => {
@@ -193,7 +198,8 @@ function ReelItem({ r }) {
             {mine ? <span key={burst || mine} className={'reel-emoji rxe' + (burst === mine ? ' rxe-' + mine : '')}><RxIcon type={mine} size={32} animate /></span> : <IoHeartOutline size={31} />}<small>{total}</small></button>
         </div>
         <button aria-label="Comments" onClick={() => setCm(true)}><IoChatbubbleOutline size={28} /><small>{ncm}</small></button>
-        <button aria-label="Share" onClick={() => setSh(true)}><IoShareSocialOutline size={28} /><small>{r.shares || 0}</small></button>
+        <button aria-label="Share" onClick={() => setSh(true)}><IoPaperPlaneOutline size={28} /><small>{r.shares || 0}</small></button>
+        <button aria-label={saved ? 'Unsave reel' : 'Save reel'} onClick={() => { const on = lsToggle(SAVED, r.id); toast(on ? 'Saved.' : 'Removed from saved.'); }}>{saved ? <IoBookmark size={28} /> : <IoBookmarkOutline size={28} />}</button>
         <button aria-label="More options" onClick={() => setMore('menu')}><IoEllipsisHorizontal size={26} /></button>
       </div>
       <div className="reel-info">
@@ -215,15 +221,32 @@ function ReelItem({ r }) {
       )}
       {more === 'menu' && (
         <Sheet title="Reel options" onClose={() => setMore('')}>
-          <button className="btn ghost big" onClick={() => { setMore(''); setSh(true); }}>Share…</button>
-          <button className="btn ghost big" onClick={() => { setMore(''); doShare('copy'); }}>Copy link</button>
-          <button className="btn ghost big" onClick={(e) => { toggleSound(e); setMore(''); toast(muted ? 'Sound on.' : 'Sound off.'); }}>{muted ? 'Turn sound on' : 'Turn sound off'}</button>
-          <a className="btn ghost big" href={'#/profile/' + r.author}>View profile</a>
-          {!isMe && <button className="btn ghost big" onClick={() => { toggleFollow(r.author); setMore(''); toast(following ? 'Unfollowed.' : 'Following.'); }}>{following ? 'Unfollow' : 'Follow'}</button>}
-          {!isMe && <button className="btn ghost big" onClick={() => { hideReel(r.id); setMore(''); toast('We will show fewer reels like this.'); }}>Not interested</button>}
-          {!isMe && <button className="btn ghost big" onClick={() => setMore('report')}>Report reel</button>}
-          {!isMe && <button className="btn ghost big" onClick={() => { blockUser(r.author); setMore(''); toast('Blocked.'); }}>Block this person</button>}
-          {isMe && <button className="btn danger big" onClick={() => setMore('del')}>Delete reel</button>}
+          <div className="ig-menu">
+            <button onClick={() => { const on = lsToggle(SAVED, r.id); setMore(''); toast(on ? 'Saved.' : 'Removed from saved.'); }}>{saved ? <IoBookmark /> : <IoBookmarkOutline />}<span>{saved ? 'Unsave' : 'Save'}</span></button>
+            <button onClick={() => setMore('speed')}><IoSpeedometerOutline /><span>Playback</span></button>
+            <button onClick={(e) => { toggleSound(e); setMore(''); toast(muted ? 'Sound on.' : 'Sound off.'); }}>{muted ? <IoVolumeHigh /> : <IoVolumeMute />}<span>{muted ? 'Turn sound on' : 'Turn sound off'}</span></button>
+            <button onClick={() => { setMore(''); setSh(true); }}><IoPaperPlaneOutline /><span>Share</span></button>
+            <button onClick={() => { setMore(''); doShare('copy'); }}><IoLinkOutline /><span>Copy link</span></button>
+            <hr />
+            <button onClick={() => setMore('why')}><IoInformationCircleOutline /><span>Why you're seeing this reel</span></button>
+            {!isMe && <button onClick={() => { if (!lsGet(LIKEA).includes(r.author)) lsToggle(LIKEA, r.author); setMore(''); toast('Great, we will show more reels from this creator.'); }}><IoCheckmarkCircleOutline /><span>Interested</span></button>}
+            {!isMe && <button onClick={() => { hideReel(r.id); setMore(''); toast('We will show fewer reels like this.'); }}><IoCloseCircleOutline /><span>Not interested</span></button>}
+            <a href={'#/profile/' + r.author}><IoPerson /><span>View profile</span></a>
+            {!isMe && <button onClick={() => { toggleFollow(r.author); setMore(''); toast(following ? 'Unfollowed.' : 'Following.'); }}><IoPersonAdd /><span>{following ? 'Unfollow' : 'Follow'}</span></button>}
+            {!isMe && <button className="red" onClick={() => setMore('report')}><IoAlertCircleOutline /><span>Report</span></button>}
+            {!isMe && <button className="red" onClick={() => { blockUser(r.author); setMore(''); toast('Blocked.'); }}><IoBan /><span>Block this person</span></button>}
+            {isMe && <button className="red" onClick={() => setMore('del')}><IoTrash /><span>Delete reel</span></button>}
+          </div>
+        </Sheet>
+      )}
+      {more === 'speed' && (
+        <Sheet title="Playback speed" onClose={() => setMore('')}>
+          <div className="ig-menu">{[0.5, 1, 1.5, 2].map((x) => <button key={x} onClick={() => { const v = vid(); if (v) v.playbackRate = x; setMore(''); toast(x + 'x speed'); }}><IoSpeedometerOutline /><span>{x === 1 ? 'Normal (1x)' : x + 'x'}</span></button>)}</div>
+        </Sheet>
+      )}
+      {more === 'why' && (
+        <Sheet title="Why you're seeing this reel" onClose={() => setMore('')}>
+          <div className="ig-menu"><p>{following ? 'You follow ' + (a?.name || 'this creator') + ', so their reels show up here.' : isMe ? 'This is your own reel.' : 'FYNZA shows recent reels from people on the platform. Tap Interested or Not interested to tune what you see.'}</p></div>
         </Sheet>
       )}
       {more === 'report' && (
@@ -244,8 +267,10 @@ function ReelItem({ r }) {
 export function Reels() {
   const s = useStore();
   useEffect(() => { if (me(s).cloud) refreshMedia(); }, []); // eslint-disable-line
-  const hid = hiddenReels();
-  const reels = s.reels.filter((r) => !!r.cloud === !!me(s).cloud && !isBlocked(s, s.me, r.author) && !hid.includes(r.id));
+  const [rtab, setRtab] = useState('all');
+  const hid = hiddenReels(); const likeA = lsGet(LIKEA);
+  const reels = s.reels.filter((r) => !!r.cloud === !!me(s).cloud && !isBlocked(s, s.me, r.author) && !hid.includes(r.id) && (rtab === 'all' || r.author === s.me || areFriends(s, s.me, r.author) || s.follows.some(([x, y]) => x === s.me && y === r.author)))
+    .map((r, i) => [r, i]).sort((a, b) => (likeA.includes(b[0].author) - likeA.includes(a[0].author)) || a[1] - b[1]).map((x) => x[0]);
   const want = (location.hash.match(/#\/reels\/([^/?]+)/) || [])[1];
   useEffect(() => { if (want) setTimeout(() => document.getElementById('reel-' + want)?.scrollIntoView(), 200); }, [want, reels.length]); // eslint-disable-line
   const [up, setUp] = useState(false);
@@ -263,9 +288,9 @@ export function Reels() {
   };
   return (
     <div className="reels">
-      <div className="reels-head"><button className="icon-btn light" aria-label="Back" onClick={() => back('#/feed')}><IoArrowBack size={24} /></button><h1>Reels</h1><button className="icon-btn light" aria-label="Create reel" onClick={() => setUp(true)}><IoAdd size={26} /></button></div>
+      <div className="reels-head"><button className="icon-btn light" aria-label="Back" onClick={() => back('#/feed')}><IoArrowBack size={24} /></button><div className="rl-tabs" role="tablist"><button role="tab" aria-selected={rtab === 'all'} className={rtab === 'all' ? 'on' : ''} onClick={() => setRtab('all')}>Reels</button><button role="tab" aria-selected={rtab === 'friends'} className={rtab === 'friends' ? 'on' : ''} onClick={() => setRtab('friends')}>Friends</button></div><button className="icon-btn light" aria-label="Create reel" onClick={() => setUp(true)}><IoAdd size={26} /></button></div>
       {reels.length === 0 ? (
-        <div className="reel empty-reel"><Empty title="No reels yet" text="Be the first to upload a short video."><button className="btn primary" onClick={() => setUp(true)}><IoVideocam /> Upload a reel</button></Empty></div>
+        <div className="reel empty-reel"><Empty title={rtab === 'friends' ? 'No reels from friends yet' : 'No reels yet'} text={rtab === 'friends' ? 'Reels from your friends and people you follow show up here.' : 'Be the first to upload a short video.'}><button className="btn primary" onClick={() => setUp(true)}><IoVideocam /> Upload a reel</button></Empty></div>
       ) : reels.map((r) => <ReelItem key={r.id} r={r} />)}
       {up && (
         <Sheet title="New reel" onClose={() => setUp(false)}>

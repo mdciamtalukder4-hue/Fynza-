@@ -633,3 +633,23 @@ input[role=switch]:focus-visible~.switch{outline:2px solid var(--blue);outline-o
 .phone-dial{font-weight:700;padding:0 12px;height:46px;display:grid;place-items:center;border-radius:12px;background:#E6EEFF;color:#1F4FE0}
 .phone-row .input{flex:1;min-width:0}
 .pv2-line{margin:4px 0 0;font-size:14px}
+
+.rl-tabs{flex:1;display:flex;justify-content:center;gap:22px}
+.rl-tabs button{background:none;border:0;color:rgba(255,255,255,.65);font-size:18px;font-weight:700;padding:6px 2px;text-shadow:0 1px 4px rgba(0,0,0,.5);border-bottom:2px solid transparent}
+.rl-tabs button.on{color:#fff;border-bottom-color:#fff}
+.sheet:has(.ig-menu){background:#1c1d22;color:#fff;border-radius:22px 22px 0 0}
+.sheet:has(.ig-menu) .sheet-head{color:#fff}.sheet:has(.ig-menu) .icon-btn{color:#fff}
+.ig-menu{display:flex;flex-direction:column;max-height:62vh;overflow:auto}
+.ig-menu>button,.ig-menu>a{display:flex;align-items:center;gap:18px;background:none;border:0;color:#fff;font-size:17px;padding:15px 8px;text-align:left;text-decoration:none;width:100%}
+.ig-menu svg{width:26px;height:26px;flex:none}
+.ig-menu .red{color:#ff6b7a}.ig-menu hr{border:0;border-top:1px solid #33353d;margin:6px 8px}.ig-menu p{padding:10px 8px;margin:0;color:#d5d7de}
+.shell.on-reels{--top:0px}.shell.on-reels .topbar{display:none}.shell.on-reels .reels-head{padding-top:env(safe-area-inset-top)}
+
+.story-reply{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.story-reply form{display:flex;gap:10px;align-items:center}
+.story-reply input{flex:1;min-width:0;height:44px;border-radius:999px;border:1.5px solid rgba(255,255,255,.7);background:rgba(0,0,0,.25);color:#fff;padding:0 18px;font-size:16px}
+.story-reply input::placeholder{color:rgba(255,255,255,.85)}
+.story-heart{background:none;border:0;color:#fff;font-size:34px;line-height:1;padding:0 4px}
+.story-send{background:none;border:0;color:#fff;font-weight:800;font-size:16px}
+.story-emo{display:flex;justify-content:space-around;margin-bottom:10px}.story-emo button{background:none;border:0;font-size:30px;padding:2px}
+.story-views,.story-del{z-index:6}

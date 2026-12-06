@@ -209,6 +209,31 @@ function StoryCreate({ onClose }) {
   );
 }
 
+function StoryReply({ st, pause }) {
+  const s = useStore();
+  const [t, setT] = useState(''); const [busy, setBusy] = useState(false); const [open, setOpen] = useState(false);
+  const online = !!me(s)?.cloud;
+  const sendTo = async (text) => {
+    if (!text.trim() || busy) return; setBusy(true);
+    try {
+      let id;
+      if (online) { const r = await openChatOnline(st.author); if (r.error) throw new Error(r.error); id = r.id; } else id = openChat(st.author);
+      await sendMessage(id, 'Replied to your story: ' + text.trim());
+      setT(''); toast('Sent.');
+    } catch (e) { toast('Could not send: ' + e.message); }
+    setBusy(false);
+  };
+  return (
+    <div className="story-reply" onPointerDown={(e) => e.stopPropagation()}>
+      {open && <div className="story-emo">{['❤️', '🔥', '😂', '😮', '😢', '👏'].map((e) => <button key={e} onClick={() => sendTo(e)}>{e}</button>)}</div>}
+      <form onSubmit={(e) => { e.preventDefault(); sendTo(t); }}>
+        <input aria-label="Reply to story" placeholder="Send message" maxLength={300} value={t} onFocus={() => { pause(true); setOpen(true); }} onBlur={() => { pause(false); setTimeout(() => setOpen(false), 200); }} onChange={(e) => setT(e.target.value)} />
+        {t.trim() ? <button className="story-send" disabled={busy}>Send</button> : <button type="button" className="story-heart" aria-label="Send a heart" onClick={() => sendTo('❤️')}>♡</button>}
+      </form>
+    </div>
+  );
+}
+
 function StoryView({ list, start, onClose }) {
   const s = useStore();
   const [i, setI] = useState(start);
@@ -246,6 +271,7 @@ function StoryView({ list, start, onClose }) {
       <button className="icon-btn story-x" aria-label="Close story" onClick={onClose}>✕</button>
       {st.text && <p className="story-text">{st.text}</p>}
       {online && st.cloud && (st.poll || st.question) && <StorySticker key={st.id} st={st} owner={st.author === s.me} pause={(v) => { paused.current = v; }} />}
+      {st.author !== s.me && <StoryReply key={st.id} st={st} pause={(v) => { paused.current = v; }} />}
       {st.author === s.me && online && <button className="btn ghost sm story-views" onClick={showViewers}>👁 Viewers</button>}
       {vw && <Sheet title={'Seen by ' + vw.length} onClose={() => { setVw(null); paused.current = false; }}>{vw.length ? vw.map((v) => <a key={v.id} className="menu-item" href={'#/profile/' + v.id}><Avatar user={{ name: v.name, avatar: v.avatar_url }} size={32} /> <span>{v.name}</span> <small className="muted">{timeAgo(new Date(v.viewed_at).getTime())}</small></a>) : <p className="muted pad">No one has seen this story yet.</p>}</Sheet>}
       {st.author === s.me && <button className="btn ghost sm story-del" onClick={() => { deleteStory(st.id); onClose(); toast('Story deleted.'); }}>Delete</button>}
