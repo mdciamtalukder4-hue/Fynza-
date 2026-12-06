@@ -224,3 +224,35 @@ export function ActivityLog() {
     </div>
   );
 }
+
+// ---------- Creator Studio: simple, real numbers from your own posts and reels ----------
+export function Studio() {
+  const s = useStore();
+  const u = me(s);
+  const mine = s.posts.filter((p) => p.author === s.me && !(p.text || '').includes('[[reel:'));
+  const rx = (p) => Object.keys(p.reactions || {}).length;
+  const cm = (p) => (p.comments || []).reduce((n, c) => n + 1 + (c.replies || []).length, 0);
+  const tot = mine.reduce((a, p) => ({ r: a.r + rx(p), c: a.c + cm(p) }), { r: 0, c: 0 });
+  const reels = (s.reels || []).filter((r) => r.author === s.me);
+  const reelLikes = reels.reduce((n, r) => n + (r.likes ? (Array.isArray(r.likes) ? r.likes.length : Number(r.likes) || 0) : 0), 0);
+  const followers = s.follows.filter(([, b]) => b === s.me).length;
+  const friends = s.friends.filter((f) => (Array.isArray(f) ? f.includes(s.me) : true)).length;
+  const top = [...mine].sort((a, b) => rx(b) + 2 * cm(b) - (rx(a) + 2 * cm(a)))[0];
+  const Box = ({ n, t }) => <div className="studio-box"><b>{n}</b><span>{t}</span></div>;
+  return (
+    <div className="stack">
+      <Head title="Creator Studio" />
+      <section className="card pad">
+        <b>{u?.name}</b>
+        <div className="studio-grid">
+          <Box n={mine.length} t="Posts" /><Box n={reels.length} t="Reels" /><Box n={tot.r} t="Reactions on posts" />
+          <Box n={tot.c} t="Comments on posts" /><Box n={reelLikes} t="Likes on reels" /><Box n={followers} t="Followers" /><Box n={friends} t="Friends" />
+        </div>
+      </section>
+      <section className="card pad">
+        <b>Your top post</b>
+        {top ? <><p className="post-text">{top.text || 'Photo or video post'}</p><p className="muted">{rx(top)} reactions · {cm(top)} comments · {new Date(top.time).toLocaleDateString()}</p><a className="btn ghost sm" href={'#/post/' + top.id}>Open post</a></> : <p className="muted">Share your first post and its numbers show up here.</p>}
+      </section>
+    </div>
+  );
+}

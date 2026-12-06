@@ -653,3 +653,8 @@ input[role=switch]:focus-visible~.switch{outline:2px solid var(--blue);outline-o
 .story-send{background:none;border:0;color:#fff;font-weight:800;font-size:16px}
 .story-emo{display:flex;justify-content:space-around;margin-bottom:10px}.story-emo button{background:none;border:0;font-size:30px;padding:2px}
 .story-views,.story-del{z-index:6}
+
+.reel-side button.on{color:#3DDC84}
+.reel-follow{border-radius:10px;padding:0 14px;min-height:32px;margin-left:6px;backdrop-filter:blur(4px)}
+.repost-open{margin:4px 0 8px}
+.studio-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}.studio-box{background:#EEF3FF;border-radius:14px;padding:14px;display:flex;flex-direction:column}.studio-box b{font-size:26px;color:#1F4FE0}.studio-box span{font-size:13px;color:#5F6F91}

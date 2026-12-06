@@ -511,7 +511,7 @@ export function PostCard({ post, embedded, why }) {
           <button className="btn primary sm" onClick={async () => { const e = await publishNow(post.id); toast(e ? 'Could not publish: ' + e : 'Post published.'); }}>Publish now</button>
           <button className="btn ghost sm" onClick={() => { deletePost(post.id); toast('Scheduled post cancelled.'); }}>Cancel</button></div>
       )}
-      {post.text && <p className="post-text">{post.text}</p>}
+      {post.text && (() => { const m = post.text.match(/\[\[reel:([^\]]+)\]\]/); const t = post.text.replace(/\s*\[\[reel:[^\]]+\]\]/, ''); return <>{t && <p className="post-text">{t}</p>}{m && <a className="btn ghost sm repost-open" href={'#/reels/' + m[1]}>▶ Watch reel</a>}</>; })()}
       {post.scene && <Scene kind={post.scene} />}
       {post.img && <img className="post-img" src={post.img} alt="" loading="lazy" />}
       {post.videoKey && <Video vkey={post.videoKey} className="post-video" />}

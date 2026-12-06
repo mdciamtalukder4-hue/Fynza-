@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   IoPeople, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoCalendar, IoTime, IoList, IoSparkles, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
   IoHeart, IoHeartOutline, IoArrowBack, IoEyeOff, IoTrash, IoBan, IoSearch, IoVideocam, IoShieldCheckmark, IoPlay, IoVolumeHigh, IoVolumeMute, IoChatbubbleOutline, IoShareSocialOutline, IoPause, IoEllipsisHorizontal, IoMusicalNotes,
-  IoBookmarkOutline, IoPaperPlaneOutline, IoPersonAdd, IoPerson, IoLinkOutline, IoSpeedometerOutline, IoInformationCircleOutline, IoCheckmarkCircleOutline, IoCloseCircleOutline, IoAlertCircleOutline,
+  IoRepeat, IoStatsChart, IoBookmarkOutline, IoPaperPlaneOutline, IoPersonAdd, IoPerson, IoLinkOutline, IoSpeedometerOutline, IoInformationCircleOutline, IoCheckmarkCircleOutline, IoCloseCircleOutline, IoAlertCircleOutline,
 } from 'react-icons/io5';
 import {
   useStore, me, timeAgo, fullTime, areFriends, isBlocked, requestBetween, sendRequest, acceptRequest, declineRequest, logout, clearDemo,
@@ -10,7 +10,7 @@ import {
   visitsOfMe, removeVisit, clearVisits, mySettings, updateSettings, blockUser, unblockUser, compressImage,
 } from './store.js';
 import { Avatar, Sheet, toast, go, back, Empty, Toggle, Video, LocalNote, Badge } from './ui.jsx';
-import { sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, deleteReel, toggleFollow, report, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
+import { sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, addPost, addPostOnline, deleteReel, toggleFollow, report, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
 import { PostCard, canSee, ReactionPicker, RxBurst } from './feed.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { ConnectSheet } from './auth.jsx';
@@ -138,6 +138,15 @@ function ReelItem({ r }) {
   const ncm = (r.comments || []).reduce((n, c) => n + 1 + c.replies.length, 0);
   const isMe = r.author === user.id;
   const saved = lsGet(SAVED).includes(r.id);
+  const marker = '[[reel:' + r.id + ']]';
+  const reposts = s.posts.filter((p) => p.text && p.text.includes(marker));
+  const nrep = reposts.length; const reposted = reposts.some((p) => p.author === user.id);
+  const doRepost = async () => {
+    if (reposted) { toast('You already reposted this reel.'); return; }
+    const text = '🔁 Reposted a reel by ' + (a?.name || 'someone') + (r.caption ? ': ' + r.caption.slice(0, 120) : '') + ' ' + marker;
+    if (user.cloud) { const err = await addPostOnline({ text, aud: 'friends' }); if (err) { toast('Could not repost: ' + err); return; } } else addPost({ text, aud: 'friends' });
+    toast('Reposted to your feed.');
+  };
   const following = s.follows.some(([x, y]) => x === user.id && y === r.author);
   const flashIt = (type) => { setFlash({ k: Date.now(), type }); };
   const toggle = () => {
@@ -198,6 +207,7 @@ function ReelItem({ r }) {
             {mine ? <span key={burst || mine} className={'reel-emoji rxe' + (burst === mine ? ' rxe-' + mine : '')}><RxIcon type={mine} size={32} animate /></span> : <IoHeartOutline size={31} />}<small>{total}</small></button>
         </div>
         <button aria-label="Comments" onClick={() => setCm(true)}><IoChatbubbleOutline size={28} /><small>{ncm}</small></button>
+        <button aria-label="Repost" className={reposted ? 'on' : ''} onClick={doRepost}><IoRepeat size={30} /><small>{nrep}</small></button>
         <button aria-label="Share" onClick={() => setSh(true)}><IoPaperPlaneOutline size={28} /><small>{r.shares || 0}</small></button>
         <button aria-label={saved ? 'Unsave reel' : 'Save reel'} onClick={() => { const on = lsToggle(SAVED, r.id); toast(on ? 'Saved.' : 'Removed from saved.'); }}>{saved ? <IoBookmark size={28} /> : <IoBookmarkOutline size={28} />}</button>
         <button aria-label="More options" onClick={() => setMore('menu')}><IoEllipsisHorizontal size={26} /></button>
@@ -320,6 +330,7 @@ export function MenuPage() {
     ['AI Assistant', '#/assistant', IoSparkles, '#7C3AED'],
     ['Events', '#/events', IoCalendar, '#F59E0B'],
     ['Memories', '#/memories', IoTime, '#8B5CF6'],
+    ['Creator Studio', '#/studio', IoStatsChart, '#0EA5E9'],
     ['Activity Log', '#/activity', IoList, '#64748B'],
     ['Who viewed my profile', '#/visitors', IoEye, '#0EA5E9'],
     ...(user.cloud && user.role === 'admin' ? [['Admin dashboard', '#/admin', IoShieldCheckmark, '#7C3AED']] : []),
