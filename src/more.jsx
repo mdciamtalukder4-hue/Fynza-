@@ -10,7 +10,7 @@ import {
   visitsOfMe, removeVisit, clearVisits, mySettings, updateSettings, blockUser, unblockUser, compressImage,
 } from './store.js';
 import { Avatar, Sheet, toast, go, back, Empty, Toggle, Video, LocalNote, Badge, ShareWing, RepostLoop } from './ui.jsx';
-import { sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, addPost, addPostOnline, deleteReel, toggleFollow, report, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
+import { sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, deletePost, addPost, addPostOnline, deleteReel, toggleFollow, report, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
 import { PostCard, canSee, ReactionPicker, RxBurst } from './feed.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { ConnectSheet } from './auth.jsx';
@@ -142,7 +142,7 @@ function ReelItem({ r, auto }) {
   const reposts = s.posts.filter((p) => p.text && p.text.includes(marker));
   const nrep = reposts.length; const reposted = reposts.some((p) => p.author === user.id);
   const doRepost = async () => {
-    if (reposted) { toast('You already reposted this reel.'); return; }
+    if (reposted) { const mine = reposts.find((p) => p.author === user.id); if (mine) { deletePost(mine.id); toast('Repost removed.'); } return; }
     const text = '🔁 Reposted a reel by ' + (a?.name || 'someone') + (r.caption ? ': ' + r.caption.slice(0, 120) : '') + ' ' + marker;
     if (user.cloud) { const err = await addPostOnline({ text, aud: 'friends' }); if (err) { toast('Could not repost: ' + err); return; } } else addPost({ text, aud: 'friends' });
     toast('Reposted to your feed.');
@@ -208,7 +208,7 @@ function ReelItem({ r, auto }) {
             {mine ? <span key={burst || mine} className={'reel-emoji rxe' + (burst === mine ? ' rxe-' + mine : '')}><RxIcon type={mine} size={32} animate /></span> : <IoHeartOutline size={31} />}<small>{total}</small></button>
         </div>
         <button aria-label="Comments" onClick={() => setCm(true)}><IoChatbubbleOutline size={28} /><small>{ncm}</small></button>
-        <button aria-label="Repost" className={reposted ? 'on' : ''} onClick={doRepost}><RepostLoop size={30} /><small>{nrep}</small></button>
+        <button aria-label={reposted ? 'Remove repost' : 'Repost'} className={reposted ? 'on' : ''} onClick={doRepost}><RepostLoop size={30} done={reposted} /><small>{nrep}</small></button>
         <button aria-label="Share" onClick={() => setSh(true)}><ShareWing size={30} /><small>{r.shares || 0}</small></button>
         <button aria-label={saved ? 'Unsave reel' : 'Save reel'} onClick={() => { const on = lsToggle(SAVED, r.id); toast(on ? 'Saved.' : 'Removed from saved.'); }}>{saved ? <IoBookmark size={28} /> : <IoBookmarkOutline size={28} />}</button>
         <button aria-label="More options" onClick={() => setMore('menu')}><IoEllipsisHorizontal size={26} /></button>
@@ -346,7 +346,7 @@ export function MenuPage() {
     <div className="stack">
       <a className="card profile-row" href={'#/profile/' + user.id}><Avatar user={user} size={56} /><div className="grow"><b>{user.name}</b><small className="muted">View Profile</small></div><IoChevronForward /></a>
       <section className="card menu-list">
-        {items.map(([l, h, I, c, n]) => <a key={l} href={h}><I size={26} color={c} /><span>{l}</span>{n > 0 && <i className="badge static">{n}</i>}<IoChevronForward className="chev" /></a>)}
+        {items.map(([l, h, I, c, n]) => <a key={l} href={h}><span className="m-ic" style={{ background: 'linear-gradient(145deg,' + c + 'bb,' + c + ')' }}><I size={20} color="#fff" /></span><span>{l}</span>{n > 0 && <i className="badge static">{n}</i>}<IoChevronForward className="chev" /></a>)}
         <button onClick={() => { logout(); go('#/'); }}><IoLogOut size={26} color="#475569" /><span>Log Out</span></button>
       </section>
     </div>

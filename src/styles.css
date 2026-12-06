@@ -661,3 +661,34 @@ input[role=switch]:focus-visible~.switch{outline:2px solid var(--blue);outline-o
 .studio-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}.studio-box{background:#EEF3FF;border-radius:14px;padding:14px;display:flex;flex-direction:column}.studio-box b{font-size:26px;color:#1F4FE0}.studio-box span{font-size:13px;color:#5F6F91}
 .rl-auto{opacity:.7}.rl-auto.on{opacity:1;color:#3DDC84}
 .rx-on .rx-mouth{animation:none!important}
+
+/* 3D reaction extras */
+.rxi{overflow:visible}
+.rx-on .rx-twinkle,.rx-on .rx-twinkle2{transform-box:fill-box;transform-origin:center;animation:rxi-spark 1.5s ease-in-out infinite}
+.rx-on .rx-twinkle2{animation-delay:.6s}
+.rx-on .rx-float{animation:rxi-float 1.8s ease-in-out infinite}
+.rx-on .rx-float2{animation:rxi-float 1.8s ease-in-out .7s infinite}
+.rx-on .rx-flame{transform-box:fill-box;transform-origin:50% 100%;animation:rxi-flame .5s ease-in-out infinite alternate}
+@keyframes rxi-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes rxi-flame{from{transform:scaleY(1) scaleX(1)}to{transform:scaleY(1.12) scaleX(.94)}}
+
+/* ===== FYNZA 3D look: soft depth on buttons, cards, tabs, avatars, inputs ===== */
+.btn.primary{background:linear-gradient(180deg,#4B86FF 0%,#1F4FE0 60%,#1A3FC0 100%);border:0;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),0 4px 0 #142E96,0 8px 16px rgba(31,79,224,.35);transition:transform .08s,box-shadow .08s}
+.btn.primary:active{transform:translateY(3px);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),0 1px 0 #142E96,0 3px 8px rgba(31,79,224,.3)}
+.btn.ghost{background:linear-gradient(180deg,#F7F9FF,#E4EAFF);box-shadow:inset 0 1.5px 0 #fff,0 3px 0 #C9D4F5,0 6px 12px rgba(31,79,224,.12)}
+.btn.ghost:active{transform:translateY(2px);box-shadow:inset 0 1.5px 0 #fff,0 1px 0 #C9D4F5}
+.btn.danger{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),0 4px 0 #9B1C1C,0 8px 14px rgba(220,38,38,.3)}
+.card{box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(15,30,80,.06),0 8px 22px rgba(31,79,224,.10)}
+.input{box-shadow:inset 0 2px 4px rgba(15,30,80,.08)}
+.avatar-img,.avatar-ph{box-shadow:0 2px 6px rgba(15,30,80,.25),inset 0 -2px 4px rgba(0,0,0,.12)}
+.avatar.ring{box-shadow:0 0 0 1px #fff inset,0 3px 8px rgba(31,79,224,.35)}
+.tabbar{box-shadow:0 -6px 18px rgba(15,30,80,.10)}
+.tabbar a svg{transition:transform .15s,filter .15s}
+.tabbar a.on svg{transform:translateY(-3px) scale(1.12);filter:drop-shadow(0 4px 3px rgba(31,79,224,.45))}
+.topbar{box-shadow:0 4px 14px rgba(15,30,80,.18)}
+.post-actions button:active{transform:translateY(1px)}
+.story .avatar{transition:transform .12s}.story:active .avatar{transform:scale(.94)}
+.menu-ic,.m-ic,.tile-ic{box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 3px 0 rgba(0,0,0,.18),0 6px 10px rgba(0,0,0,.15)}
+.soon-ic{box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #1A2A9A,0 10px 18px rgba(31,79,224,.35)}
+.m-ic{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:12px;flex:none}
+a>.m-ic,.m-ic{flex:0 0 36px!important;width:36px!important;max-width:36px!important;min-width:36px}
