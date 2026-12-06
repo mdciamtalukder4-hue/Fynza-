@@ -61,5 +61,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk FYNZA.apk
+          cp FYNZA.apk "FYNZA-v1.${{ github.run_number }}.apk"
           TAG="apk-${{ github.run_number }}"
-          gh release create "$TAG" FYNZA.apk --title "FYNZA APK (build ${{ github.run_number }})" --notes "Debug APK built by GitHub Actions. Install on Android (allow unknown sources)."
+          gh release create "$TAG" "FYNZA-v1.${{ github.run_number }}.apk" FYNZA.apk --title "FYNZA APK (build ${{ github.run_number }})" --notes "Debug APK built by GitHub Actions. Install on Android (allow unknown sources)."
