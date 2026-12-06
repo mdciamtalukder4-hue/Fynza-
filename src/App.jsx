@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
-import { useStore, me } from './store.js';
+import { useStore, me, refreshAll } from './store.js';
 import { useHash, go, Avatar, Wordmark, LogoMark, Toaster } from './ui.jsx';
 import { Welcome, Login, Register, Forgot, ResetPassword } from './auth.jsx';
 import { SecurityPage, VerifyPage, AdsPage, CreatorPage, MoneyHub, ReportLayer } from './monet.jsx';
@@ -27,11 +27,30 @@ const TABS = [
   ['menu', 'Menu', IoMenu, IoMenu],
 ];
 
+// Pull down at the top of a page (or tap the current tab again) to refresh, like Facebook.
+function usePullRefresh(enabled, onRefresh) {
+  const [pull, setPull] = useState(0); const [busy, setBusy] = useState(false);
+  const st = useRef({ y: 0, on: false, d: 0 });
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const ok = (t) => !(t.closest && t.closest('input,textarea,[contenteditable],.reels,.rl,.story-view,.sheet,.modal,.chat-body'));
+    const start = (e) => { st.current = { y: e.touches[0].clientY, on: window.scrollY <= 0 && ok(e.target), d: 0 }; };
+    const move = (e) => { if (!st.current.on) return; const d = e.touches[0].clientY - st.current.y; if (d > 0 && window.scrollY <= 0) { st.current.d = d; setPull(Math.min(d * 0.5, 90)); } else { st.current.on = false; setPull(0); } };
+    const end = async () => { const d = st.current.d; st.current = { y: 0, on: false, d: 0 }; setPull(0); if (d > 130) { setBusy(true); try { await onRefresh(); } finally { setTimeout(() => setBusy(false), 500); } } };
+    window.addEventListener('touchstart', start, { passive: true }); window.addEventListener('touchmove', move, { passive: true }); window.addEventListener('touchend', end);
+    return () => { window.removeEventListener('touchstart', start); window.removeEventListener('touchmove', move); window.removeEventListener('touchend', end); };
+  }, [enabled, onRefresh]);
+  return { pull, busy };
+}
+
 export default function App() {
   const s = useStore();
   const hash = useHash();
   const [, path = '', arg = ''] = hash.replace(/\?.*$/, '').split('/');
   const user = me(s);
+  const [tick, setTick] = useState(0);
+  const doRefresh = async () => { setTick((t) => t + 1); try { await refreshAll(); } catch (e) { /* errors are shown by the store */ } };
+  const pr = usePullRefresh(!!user, doRefresh);
 
   useEffect(() => { window.scrollTo(0, 0); }, [hash]);
   useEffect(() => { if (user?.cloud) { startMessengerSync(); return stopMessengerSync; } return undefined; }, [user?.id, user?.cloud]);
@@ -114,13 +133,14 @@ export default function App() {
           <a href="#/saved" className="rail-link"><IoBookmark size={24} color="#4F46E5" />Saved</a>
           <a href="#/settings" className="rail-link"><IoSettings size={24} color="#475569" />Settings &amp; Privacy</a>
         </aside>
-        <main className="main">{page}</main>
+        <main className="main" key={tick}>{page}</main>
         <aside className="right-rail desk-only"><SideRail /></aside>
       </div>
+      <div className={'ptr' + (pr.busy ? ' busy' : '')} style={{ transform: `translate(-50%, ${pr.busy ? 56 : pr.pull - 36}px)`, opacity: pr.busy ? 1 : Math.min(pr.pull / 60, 1) }} aria-hidden="true"><i /></div>
       <nav className="tabbar" aria-label="Main">
         {TABS.map(([k, label, I, IA]) => {
           const Ic = active === k ? IA : I;
-          return <a key={k} href={'#/' + k} className={active === k ? 'on' : ''}><Ic size={25} /><span>{label}</span>{k === 'friends' && reqs > 0 && <i className="badge">{reqs}</i>}</a>;
+          return <a key={k} href={'#/' + k} className={active === k ? 'on' : ''} onClick={() => { if (active === k) { window.scrollTo({ top: 0, behavior: 'smooth' }); doRefresh(); } }}><Ic size={25} /><span>{label}</span>{k === 'friends' && reqs > 0 && <i className="badge">{reqs}</i>}</a>;
         })}
       </nav>
       <CallLayer />
