@@ -17,6 +17,7 @@ import { UpdateBanner } from './update.jsx';
 import { SmsGateway } from './gateway.jsx';
 import { Assistant } from './assistant.jsx';
 import { Events, EventPage, Memories, ActivityLog, Studio } from './extras.jsx';
+import { CloseFriends, StoryArchive } from './storyx.jsx';
 import { MarketGate } from './market.jsx';
 
 const TABS = [
@@ -84,6 +85,8 @@ export default function App() {
     case 'event': page = <EventPage id={arg} />; break;
     case 'memories': page = <Memories />; break;
     case 'studio': page = <Studio />; break;
+    case 'close-friends': page = <CloseFriends />; break;
+    case 'archive': page = <StoryArchive />; break;
     case 'activity': page = <ActivityLog />; break;
     case 'assistant': page = <Assistant />; break;
     case 'sms-gateway': page = <SmsGateway />; break;

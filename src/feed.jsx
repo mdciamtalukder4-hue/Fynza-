@@ -154,19 +154,31 @@ function Stories({ creating, setCreating }) {
   );
 }
 
+const FILTERS = [['None', ''], ['Warm', 'sepia(.35) saturate(1.3) brightness(1.05)'], ['Cool', 'hue-rotate(185deg) saturate(1.1) brightness(1.05)'], ['B&W', 'grayscale(1)'], ['Vivid', 'saturate(1.7) contrast(1.1)'], ['Fade', 'contrast(.85) brightness(1.12) saturate(.8)']];
+const STK = ['😀', '😍', '🔥', '❤️', '🎉', '👍', '😂', '✨', '🌈', '🎵', '📍', '💯'];
+function bakeFilter(url, css) {
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.filter = css; g.drawImage(im, 0, 0); res(c.toDataURL('image/jpeg', 0.85)); } catch { res(url); } };
+    im.onerror = () => res(url); im.src = url;
+  });
+}
 function StoryCreate({ onClose }) {
   const s0 = useStore();
   const [text, setText] = useState('');
   const [bg, setBg] = useState(BGS[0]);
-  const [img, setImg] = useState('');
+  const [img0, setImg] = useState('');
   const file = useRef();
   const [busy, setBusy] = useState(false);
   const [stk, setStk] = useState(null); // null | 'poll' | 'question'
+  const [flt, setFlt] = useState('');
+  const [close, setClose] = useState(false);
   const [pq, setPq] = useState('');
   const [opts, setOpts] = useState(['', '']);
   const [qp, setQp] = useState('Ask me anything');
   const cloudMe = () => me(s0).cloud;
   const post = async () => {
+    let img = img0;
     if (!text.trim() && !img && !stk) return toast('Add some text or a photo.');
     let poll = null; let question = '';
     if (stk === 'poll') {
@@ -178,20 +190,24 @@ function StoryCreate({ onClose }) {
       question = qp.trim();
     }
     setBusy(true);
-    const err = cloudMe() ? await addStoryOnline({ text: text.trim(), img, bg, poll, question }) : (addStory({ text: text.trim(), img, bg }), null);
+    if (img && flt) img = await bakeFilter(img, flt);
+    const err = cloudMe() ? await addStoryOnline({ text: text.trim(), img, bg, poll, question, audience: close ? 'close' : 'all' }) : (addStory({ text: text.trim(), img, bg }), null);
     setBusy(false);
     if (err) return toast('Story failed: ' + err);
     toast('Story posted — it will stay for 24 hours.'); onClose();
   };
   return (
     <Sheet title="Create Story" onClose={onClose}>
-      <div className="story-preview" style={{ background: img ? `center/cover url(${img})` : bg }}>{text || 'Your text will appear here'}</div>
+      <div className="story-preview" style={{ background: img0 ? `center/cover url(${img0})` : bg, ...(img0 && flt ? { backgroundBlendMode: 'normal' } : {}) }}>{img0 && flt && <span className="flt-prev" style={{ backgroundImage: `url(${img0})`, filter: flt }} />}{text || 'Your text will appear here'}</div>
       <textarea className="input" rows={2} maxLength={140} placeholder="Write something…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Story text" />
       <div className="row gap">
-        {BGS.map((b) => <button key={b} aria-label="Background" className={'swatch' + (bg === b && !img ? ' on' : '')} style={{ background: b }} onClick={() => { setBg(b); setImg(''); }} />)}
+        {BGS.map((b) => <button key={b} aria-label="Background" className={'swatch' + (bg === b && !img0 ? ' on' : '')} style={{ background: b }} onClick={() => { setBg(b); setImg(''); }} />)}
         <button className="btn ghost sm" onClick={() => file.current.click()}><IoImage /> Photo</button>
         <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) setImg(await compressImage(f, 800)); }} />
       </div>
+      {img0 && <div className="row gap flt-row" aria-label="Filters">{FILTERS.map(([n, c]) => <button key={n} className={'btn ghost sm' + (flt === c ? ' on' : '')} aria-pressed={flt === c} onClick={() => setFlt(c)}>{n}</button>)}</div>}
+      {cloudMe() && <label className="row gap close-row"><input type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} /> <span><b>Close friends only</b> <span className="muted">— only people on your Close friends list can see it. <a href="#/close-friends" onClick={onClose}>Edit list</a></span></span></label>}
+      <div className="row gap stk-emo" aria-label="Emoji stickers">{STK.map((e) => <button key={e} className="btn ghost sm" onClick={() => setText((t) => (t + e).slice(0, 140))}>{e}</button>)}</div>
       {cloudMe() ? (
         <div className="stk-box">
           <div className="row gap"><b className="grow">Stickers</b>
@@ -267,7 +283,7 @@ function StoryView({ list, start, onClose }) {
     <div className="story-view" style={{ background: st.img ? `#000 center/contain no-repeat url(${st.img})` : st.bg }}>
       <div className="story-tap" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { paused.current = false; }} onContextMenu={(e) => e.preventDefault()} aria-label="Story: tap right for next, left for previous, hold to pause" />
       <div className="story-bars">{group.map((k, n) => <div key={k} className="story-bar2"><i style={{ width: (n < pos ? 100 : n === pos ? Math.min(100, pct) : 0) + '%' }} /></div>)}</div>
-      <div className="story-who"><Avatar user={a} size={36} /><b>{a?.name}</b><small>{timeAgo(st.time)}</small></div>
+      <div className="story-who"><Avatar user={a} size={36} /><b>{a?.name}</b><small>{timeAgo(st.time)}</small>{st.audience === 'close' && <span className="cf-badge">★ Close friends</span>}</div>
       <button className="icon-btn story-x" aria-label="Close story" onClick={onClose}>✕</button>
       {st.text && <p className="story-text">{st.text}</p>}
       {online && st.cloud && (st.poll || st.question) && <StorySticker key={st.id} st={st} owner={st.author === s.me} pause={(v) => { paused.current = v; }} />}

@@ -334,6 +334,8 @@ export function MenuPage() {
     ['Events', '#/events', IoCalendar, '#F59E0B'],
     ['Memories', '#/memories', IoTime, '#8B5CF6'],
     ['Creator Studio', '#/studio', IoStatsChart, '#0EA5E9'],
+    ['Close friends', '#/close-friends', IoPeople, '#16A34A'],
+    ['Story archive', '#/archive', IoTime, '#F97316'],
     ['Activity Log', '#/activity', IoList, '#64748B'],
     ['Who viewed my profile', '#/visitors', IoEye, '#0EA5E9'],
     ...(user.cloud && user.role === 'admin' ? [['Admin dashboard', '#/admin', IoShieldCheckmark, '#7C3AED']] : []),
