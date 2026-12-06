@@ -536,7 +536,8 @@ input[role=switch]:focus-visible~.switch{outline:2px solid var(--blue);outline-o
 .rx-on .rx-bob{animation:rxi-bob 1s ease-in-out infinite}
 .rx-on .rx-beat{animation:rxi-beat 1.1s ease-in-out infinite}
 .rx-on .rx-tilt{animation:rxi-tilt 1.6s ease-in-out infinite}
-.rx-on .rx-eyes,.rx-on .rx-mouth{transform-box:fill-box;transform-origin:center;animation:rxi-wide 1.6s ease-in-out infinite}
+.rx-on .rx-eyes{transform-box:fill-box;transform-origin:center;animation:rxi-wide 1.6s ease-in-out infinite}
+.rx-on .rx-mouth{animation:none}
 .rx-on .rx-tear{animation:rxi-tear 1.6s ease-in infinite}
 .rx-on .rx-flush{animation:rxi-flush 1s ease-in-out infinite}
 .rx-on.rxi-angry{animation:rxi-shk .9s ease-in-out infinite}
@@ -658,3 +659,4 @@ input[role=switch]:focus-visible~.switch{outline:2px solid var(--blue);outline-o
 .reel-follow{border-radius:10px;padding:0 14px;min-height:32px;margin-left:6px;backdrop-filter:blur(4px)}
 .repost-open{margin:4px 0 8px}
 .studio-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}.studio-box{background:#EEF3FF;border-radius:14px;padding:14px;display:flex;flex-direction:column}.studio-box b{font-size:26px;color:#1F4FE0}.studio-box span{font-size:13px;color:#5F6F91}
+.rl-auto{opacity:.7}.rl-auto.on{opacity:1;color:#3DDC84}

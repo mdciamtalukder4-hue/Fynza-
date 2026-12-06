@@ -6,7 +6,7 @@ import {
   fullTime, loadMoreFeed, openPostOnline, ensureUsers, deleteComment, toggleCommentLike, publishNow, openChatOnline, openChat, sendMessage,
 } from './store.js';
 import { askReport, SponsoredSlot } from './monet.jsx';
-import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote } from './ui.jsx';
+import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing } from './ui.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { markStorySeen, storyViewers, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
@@ -532,7 +532,7 @@ export function PostCard({ post, embedded, why }) {
               </button>
             </div>
             <button onClick={() => setOpen(!open)}><IoChatbubbleOutline size={20} /> Comment</button>
-            <button onClick={() => setShare(true)}><IoShareSocialOutline size={20} /> Share</button>
+            <button onClick={() => setShare(true)}><ShareWing size={20} /> Share</button>
             <button className={saved ? 'on' : ''} onClick={() => { toggleSave(post.id); toast(saved ? 'Removed from saved.' : 'Saved.'); }}>{saved ? <IoBookmark size={20} /> : <IoBookmarkOutline size={20} />} Save</button>
           </div>
           {open && <Comments post={post} />}
@@ -586,7 +586,7 @@ function ShareSheet({ post, onClose }) {
     <Sheet title="Share post" onClose={onClose}>
       <textarea className="input" rows={2} placeholder="Say something (optional)…" value={t} onChange={(e) => setT(e.target.value)} aria-label="Share caption" />
       <button className="btn primary big" onClick={() => { sharePost(post.shareOf || post.id, t.trim()); onClose(); toast('Shared to your feed.'); }}>Share now to your feed</button>
-      <button className="menu-item" onClick={() => setPick(true)}><IoPaperPlaneOutline /> Send in a message</button>
+      <button className="menu-item" onClick={() => setPick(true)}><ShareWing /> Send in a message</button>
       <button className="menu-item" onClick={async () => { toast((await copyText(link)) ? 'Link copied.' : link); onClose(); }}><IoLinkOutline /> Copy link</button>
     </Sheet>
   );

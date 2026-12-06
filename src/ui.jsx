@@ -132,3 +132,14 @@ export function PhoneInput({ id, value, onChange, required }) {
     </div>
   );
 }
+
+// FYNZA's own action icons (original artwork, outline style like the rest of the app)
+const ico = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' };
+// Share: a wing-shaped arrow flying out of a small tray
+export const ShareWing = ({ size = 26 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...ico}><path d="M3.500 19.500c0-6.500 4-10.500 10.500-10.500V4.500l7 6.600-7 6.600v-4.300c-4.300 0-7.200 1.200-10.500 6.100z" /></svg>
+);
+// Repost: two curved arrows chasing each other around a dot
+export const RepostLoop = ({ size = 26 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...ico}><path d="M4.500 11.500A7.500 7.500 0 0 1 18 7.200" /><path d="M18.400 3.600v4h-4" /><path d="M19.500 12.500A7.500 7.500 0 0 1 6 16.800" /><path d="M5.600 20.400v-4h4" /><circle cx="12" cy="12" r="1.300" fill="currentColor" stroke="none" /></svg>
+);
