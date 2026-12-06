@@ -660,3 +660,5 @@ input[role=switch]:focus-visible~.switch{outline:2px solid var(--blue);outline-o
 .repost-open{margin:4px 0 8px}
 .studio-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}.studio-box{background:#EEF3FF;border-radius:14px;padding:14px;display:flex;flex-direction:column}.studio-box b{font-size:26px;color:#1F4FE0}.studio-box span{font-size:13px;color:#5F6F91}
 .rl-auto{opacity:.7}.rl-auto.on{opacity:1;color:#3DDC84}
+/* Reaction faces stay still (no moving mouths/eyes); only the one-shot float when you react remains */
+.rx-on .rx-bob,.rx-on .rx-beat,.rx-on .rx-tilt,.rx-on .rx-eyes,.rx-on .rx-mouth,.rx-on .rx-tear,.rx-on .rx-flush,.rx-on .rx-spark,.rx-on .rx-spark2,.rx-on .rx-pulse,.rx-on.rxi-angry{animation:none!important}
