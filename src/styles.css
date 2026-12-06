@@ -613,3 +613,13 @@ input[role=switch]:focus-visible~.switch{outline:2px solid var(--blue);outline-o
 .reel-bar.on{height:6px}.reel-bar.on i{transition:none}
 @media (prefers-reduced-motion:reduce){.reel-shimmer,.reel-disc,.reel-flash,.reel-heart svg{animation:none}.reel-heart svg{opacity:1}.reel-flash{opacity:.9}.reel-bar i{transition:none}}
 .reel .sheet{color:var(--ink,#111)}.reel .sheet .muted{color:#667}
+
+.rxi .rx-spark{transform-box:fill-box;transform-origin:50% 50%}
+.rx-on .rx-spark{animation:rxi-spark 1.4s ease-in-out infinite}
+.rx-on .rx-spark2{animation:rxi-spark2 1.4s ease-in-out .5s infinite}
+@keyframes rxi-spark{0%,100%{transform:scale(.6) rotate(0);opacity:.7}50%{transform:scale(1.25) rotate(45deg);opacity:1}}
+@keyframes rxi-spark2{0%,100%{opacity:.2}50%{opacity:1}}
+
+.soon{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:32px 16px}
+.soon-ic{width:68px;height:68px;border-radius:22px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#14A0FF,#2A22D8)}
+.soon-tag{font-size:12px;font-weight:700;color:#1F4FE0;background:#E6EEFF;border-radius:999px;padding:3px 10px}

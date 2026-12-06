@@ -313,6 +313,6 @@ export function MarketGate() {
     return () => { dead = true; };
   }, [cloudMode]);
   if (on === null) return <Head title="Marketplace" />;
-  if (!on) return (<><Head title="Marketplace" /><Empty title="Marketplace is coming soon" text="Buying and selling on FYNZA will open in a future update. Nothing is charged and no payments are taken." /></>);
+  if (!on) return (<><Head title="Marketplace" /><Empty title="Marketplace is coming soon" text="Coming in a future update." /></>);
   return <Market />;
 }

@@ -191,7 +191,7 @@ function ApplyForm({ user, pages, onDone }) {
   );
 }
 
-export function VerifyPage() {
+function VerifyPageOld() {
   const s = useStore();
   return (
     <NeedOnline>{(user) => <VerifyInner user={user} pages={s.pages || []} />}</NeedOnline>
@@ -274,7 +274,7 @@ function CampaignForm({ onDone }) {
   );
 }
 
-export function AdsPage() {
+function AdsPageOld() {
   return <NeedOnline>{() => <AdsInner />}</NeedOnline>;
 }
 function AdsInner() {
@@ -308,7 +308,7 @@ function AdsInner() {
 }
 
 // ---------- Creator dashboard ----------
-export function CreatorPage() {
+function CreatorPageOld() {
   return <NeedOnline>{(user) => <CreatorInner user={user} />}</NeedOnline>;
 }
 function CreatorInner({ user }) {
@@ -355,7 +355,7 @@ function CreatorInner({ user }) {
 }
 
 // ---------- Hub + page insights ----------
-export function MoneyHub() {
+function MoneyHubOld() {
   const items = [['#/verify', 'FYNZA Verified', 'Apply for the blue badge and check status', IoShieldCheckmark], ['#/ads', 'Advertiser dashboard', 'Campaigns, budget, analytics', IoMegaphone], ['#/creator', 'Creator dashboard', 'Eligibility, earnings, withdrawals', IoCash], ['#/security', 'Security', 'Password, 2FA, devices', IoLockClosed]];
   return (
     <div className="stack">
@@ -399,5 +399,27 @@ export function ReportLayer() {
       <small className="muted">Reports are seen only by authorized admins. Please do not file false reports.</small>
       <button className="btn danger" onClick={send}>Send report</button>
     </Sheet>
+  );
+}
+
+// ---------- Money features: simple "Coming soon" (switched on in a future update) ----------
+function Soon({ title, icon: I, text }) {
+  return (
+    <div className="stack">
+      <Head title={title} />
+      <section className="card pad soon"><span className="soon-ic"><I size={34} /></span><b>{title}</b><span className="soon-tag">Coming soon</span><p className="muted">{text}</p></section>
+    </div>
+  );
+}
+export const VerifyPage = () => <Soon title="FYNZA Verified" icon={IoShieldCheckmark} text="The blue badge is on its way." />;
+export const AdsPage = () => <Soon title="Ads" icon={IoMegaphone} text="Coming in a future update." />;
+export const CreatorPage = () => <Soon title="Creator tools" icon={IoCash} text="Coming in a future update." />;
+export function MoneyHub() {
+  const items = [['#/verify', 'FYNZA Verified', IoShieldCheckmark, true], ['#/ads', 'Ads', IoMegaphone, true], ['#/creator', 'Creator tools', IoCash, true], ['#/security', 'Security', IoLockClosed, false]];
+  return (
+    <div className="stack">
+      <Head title="Verified, Ads & Creators" />
+      {items.map(([h, t, I, soon]) => <a key={h} className="card pad person" href={h}><I size={24} /><b className="grow">{t}</b>{soon && <span className="soon-tag">Coming soon</span>}</a>)}
+    </div>
   );
 }
