@@ -24,7 +24,7 @@ const miniHeart = (x, y, k, cls) => <path className={cls} transform={'translate(
 const drop = (x, y, k, cls) => <path className={cls} transform={'translate(' + x + ' ' + y + ') scale(' + k + ')'} d="M0-5Q-4 0-3 2.500A3 3 0 0 0 3 2.500Q4 0 0-5z" fill="#46B4FF" stroke="#fff" strokeWidth=".7" />;
 // things drawn behind the face (back half of the orbit ring, flames) and in front of it
 const BACK = {
-  angry: <g className="rx-flame"><g transform="translate(5 -9) scale(1.100)"><path d="M8 14C5 8 9 4 10 0c3 3 4 6 3 9 2-2 3-5 3-8 3 3 5 6 4 10 2-2 3-5 5-8 1 4 1 7 0 10 2-1 3-4 4-6 2 3 2 7 0 10z" fill="#FF8A1E" /><path d="M16 12c-2-4 0-7 1-10 3 2 4 5 3 8 1-1 2-3 3-5 2 3 2 6 0 9z" fill="#FFD23F" /></g></g>,
+  angry: <g className="rx-flame"><g transform="translate(-4.500 -8.500) scale(1.600)"><path d="M8 14C5 8 9 4 10 0c3 3 4 6 3 9 2-2 3-5 3-8 3 3 5 6 4 10 2-2 3-5 5-8 1 4 1 7 0 10 2-1 3-4 4-6 2 3 2 7 0 10z" fill="#FF8A1E" /><path d="M16 12c-2-4 0-7 1-10 3 2 4 5 3 8 1-1 2-3 3-5 2 3 2 6 0 9z" fill="#FFD23F" /></g></g>,
 };
 const FRONT = {
   love: <>{miniHeart(6, 7, .8, 'rx-float')}{miniHeart(43, 10, .6, 'rx-float2')}</>,
