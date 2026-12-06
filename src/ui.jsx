@@ -26,13 +26,13 @@ export const Wordmark = ({ color = '#0B1F6B', size = 28 }) => (
 );
 
 // ---------- avatar ----------
-export function Avatar({ user, size = 44, ring, onClick }) {
+export function Avatar({ user, size = 44, ring, seen, onClick }) {
   const style = { width: size, height: size, fontSize: size * 0.4 };
   const inner = user?.avatar
     ? <img src={user.avatar} alt="" style={style} className="avatar-img" />
     : <span className="avatar-ph" style={{ ...style, background: `linear-gradient(135deg, ${colorFor(user?.id || 'x')}, #0B1F6B)` }}>{(user?.name || '?').trim()[0]?.toUpperCase()}</span>;
   return (
-    <span className={'avatar' + (ring ? ' ring' : '') + (onClick ? ' clickable' : '')} onClick={onClick} style={{ width: size + (ring ? 8 : 0), height: size + (ring ? 8 : 0) }}>{inner}</span>
+    <span className={'avatar' + (ring ? ' ring' : '') + (ring && seen ? ' seen' : '') + (onClick ? ' clickable' : '')} onClick={onClick} style={{ width: size + (ring ? 8 : 0), height: size + (ring ? 8 : 0) }}>{inner}</span>
   );
 }
 

@@ -706,3 +706,9 @@ a>.m-ic,.m-ic{flex:0 0 36px!important;width:36px!important;max-width:36px!import
 .arch-item{position:relative;aspect-ratio:9/14;border-radius:14px;overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:10px;gap:6px;box-shadow:0 8px 18px rgba(20,40,120,.25)}
 .arch-item p{margin:0;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.6);word-break:break-word}
 .arch-item small{opacity:.9;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+
+/* Instagram-style story ring (original FYNZA colours) */
+.avatar.ring{border:0;padding:3px;background:conic-gradient(from 200deg,#14A0FF,#6D5BFF,#B04DFF,#14C8FF,#14A0FF);box-shadow:0 3px 10px rgba(31,79,224,.35)}
+.avatar.ring .avatar-img,.avatar.ring .avatar-ph{border:2.5px solid #fff;box-sizing:border-box}
+.avatar.ring.seen{background:#C5CCD8;box-shadow:none}
+.p-story{background:none;border:0;padding:0;cursor:pointer;display:inline-flex}

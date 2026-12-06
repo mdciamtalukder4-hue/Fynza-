@@ -6,7 +6,7 @@ import {
 } from './store.js';
 import { askReport } from './monet.jsx';
 import { Avatar, Sheet, toast, go, back, Empty, LocalNote, Badge, Video } from './ui.jsx';
-import { PostCard, canSee } from './feed.jsx';
+import { PostCard, canSee, StoryView, allSeen } from './feed.jsx';
 import * as api from './profileApi.js';
 
 function EditProfile({ user, onClose }) {
@@ -255,9 +255,11 @@ export function Profile({ id }) {
   const u = s.users[id];
   const own = id === user.id;
   const online = !!user.cloud && !!u?.cloud;
+  const pst = liveStories(s).filter((x) => x.author === id && !!x.cloud === !!user.cloud).sort((p, q) => p.time - q.time);
   const [tab, setTab] = useState('posts');
   const [edit, setEdit] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [sv, setSv] = useState(false);
   const [editD, setEditD] = useState(false);
   const [viewSet, setViewSet] = useState(false);
   const [pro, setPro] = useState(false);
@@ -324,7 +326,8 @@ export function Profile({ id }) {
           <button className="icon-btn dark right" aria-label="More" onClick={() => setMenu(true)}><IoEllipsisHorizontal size={22} /></button>
         </div>
         <div className="p-info">
-          <div className="p-avatar"><Avatar user={u} size={112} /></div>
+          <div className="p-avatar">{pst.length ? <button className="p-story" aria-label="View story" onClick={() => setSv(true)}><Avatar user={u} size={104} ring seen={allSeen(pst)} /></button> : <Avatar user={u} size={112} />}</div>
+          {sv && <StoryView list={pst} start={0} onClose={() => setSv(false)} />}
           <h1>{u.name}<Badge on={u.verified} size={22} />{online && flags.locked && <span className="pv2-lock"><IoLockClosed size={12} /> Locked</span>}</h1>
           <p className="muted">@{u.username}</p>
           {online && flags.pro && flags.cat && !locked && <p className="pv2-cat"><IoBriefcase size={13} /> {flags.cat}</p>}

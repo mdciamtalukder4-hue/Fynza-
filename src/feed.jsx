@@ -130,7 +130,7 @@ function Stories({ creating, setCreating }) {
   const user = me(s);
   const [view, setView] = useState(null);
   const visible = liveStories(s).filter((x) => !!x.cloud === !!user.cloud && !isBlocked(s, user.id, x.author));
-  const authors = [...new Set(visible.map((x) => x.author))];
+  const authors = [...new Set(visible.map((x) => x.author))].sort((p, q) => (p === user.id ? -1 : q === user.id ? 1 : Number(allSeen(visible.filter((x) => x.author === p))) - Number(allSeen(visible.filter((x) => x.author === q)))));
   const ordered = authors.flatMap((au) => visible.filter((x) => x.author === au).sort((p, q) => p.time - q.time));
   return (
     <>
@@ -143,7 +143,7 @@ function Stories({ creating, setCreating }) {
           const first = ordered.find((x) => x.author === au);
           return (
             <button key={au} className="story" onClick={() => setView(ordered.indexOf(first))}>
-              <Avatar user={a} size={58} ring /><span>{au === user.id ? 'Your story' : a?.name.split(' ')[0]}</span>
+              <Avatar user={a} size={58} ring seen={allSeen(visible.filter((x) => x.author === au))} /><span>{au === user.id ? 'Your story' : a?.name.split(' ')[0]}</span>
             </button>
           );
         })}
@@ -154,6 +154,10 @@ function Stories({ creating, setCreating }) {
   );
 }
 
+const SEEN_KEY = 'fz_seen_stories';
+const seenSet = () => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch { return new Set(); } };
+const markSeenLocal = (id) => { try { const a = [...seenSet(), id].slice(-300); localStorage.setItem(SEEN_KEY, JSON.stringify(a)); } catch { /* storage unavailable */ } };
+export const allSeen = (list) => { const z = seenSet(); return list.length > 0 && list.every((x) => z.has(x.id)); };
 const FILTERS = [['None', ''], ['Warm', 'sepia(.35) saturate(1.3) brightness(1.05)'], ['Cool', 'hue-rotate(185deg) saturate(1.1) brightness(1.05)'], ['B&W', 'grayscale(1)'], ['Vivid', 'saturate(1.7) contrast(1.1)'], ['Fade', 'contrast(.85) brightness(1.12) saturate(.8)']];
 const STK = ['😀', '😍', '🔥', '❤️', '🎉', '👍', '😂', '✨', '🌈', '🎵', '📍', '💯'];
 function bakeFilter(url, css) {
@@ -250,7 +254,7 @@ function StoryReply({ st, pause }) {
   );
 }
 
-function StoryView({ list, start, onClose }) {
+export function StoryView({ list, start, onClose }) {
   const s = useStore();
   const [i, setI] = useState(start);
   const [pct, setPct] = useState(0);
@@ -259,7 +263,7 @@ function StoryView({ list, start, onClose }) {
   const [vw, setVw] = useState(null); // viewers list sheet
   const st = list[i];
   const online = !!me(s)?.cloud;
-  useEffect(() => { if (online && st && st.author !== s.me) markStorySeen(st.id).catch(() => {}); }, [st?.id]); // eslint-disable-line
+  useEffect(() => { if (st) markSeenLocal(st.id); if (online && st && st.author !== s.me) markStorySeen(st.id).catch(() => {}); }, [st?.id]); // eslint-disable-line
   const showViewers = async () => { paused.current = true; try { setVw(await storyViewers(st.id) || []); } catch (e) { toast('Could not load viewers.'); paused.current = false; } };
   const group = list.map((x, k) => [x, k]).filter(([x]) => x.author === st?.author).map(([, k]) => k);
   const next = () => (i < list.length - 1 ? (setI(i + 1), setPct(0)) : onClose());
