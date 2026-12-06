@@ -58,6 +58,9 @@ export function Friends() {
 const SND_KEY = 'fynza_reel_sound';
 let reelSound = (() => { try { return localStorage.getItem(SND_KEY) !== '0'; } catch (e) { return true; } })(); // sound preference shared by all reels
 const saveSound = (on) => { reelSound = on; try { localStorage.setItem(SND_KEY, on ? '1' : '0'); } catch (e) { /* storage blocked */ } };
+const HID = 'fz_hidden_reels';
+const hiddenReels = () => { try { return JSON.parse(localStorage.getItem(HID) || '[]'); } catch (e) { return []; } };
+const hideReel = (id) => { try { localStorage.setItem(HID, JSON.stringify([...hiddenReels(), id].slice(-300))); } catch (e) { /* ignore */ } window.dispatchEvent(new Event('hashchange')); };
 function ReelComments({ r, onClose }) {
   const s = useStore(); const user = me(s);
   const live = s.reels.find((x) => x.id === r.id) || r;
@@ -212,7 +215,11 @@ function ReelItem({ r }) {
       )}
       {more === 'menu' && (
         <Sheet title="Reel options" onClose={() => setMore('')}>
+          <button className="btn ghost big" onClick={() => { setMore(''); setSh(true); }}>Share…</button>
+          <button className="btn ghost big" onClick={() => { setMore(''); doShare('copy'); }}>Copy link</button>
+          <button className="btn ghost big" onClick={(e) => { toggleSound(e); setMore(''); toast(muted ? 'Sound on.' : 'Sound off.'); }}>{muted ? 'Turn sound on' : 'Turn sound off'}</button>
           <a className="btn ghost big" href={'#/profile/' + r.author}>View profile</a>
+          {!isMe && <button className="btn ghost big" onClick={() => { hideReel(r.id); setMore(''); toast('We will show fewer reels like this.'); }}>Not interested</button>}
           {!isMe && <button className="btn ghost big" onClick={() => setMore('report')}>Report reel</button>}
           {isMe && <button className="btn danger big" onClick={() => setMore('del')}>Delete reel</button>}
         </Sheet>
@@ -235,7 +242,8 @@ function ReelItem({ r }) {
 export function Reels() {
   const s = useStore();
   useEffect(() => { if (me(s).cloud) refreshMedia(); }, []); // eslint-disable-line
-  const reels = s.reels.filter((r) => !!r.cloud === !!me(s).cloud && !isBlocked(s, s.me, r.author));
+  const hid = hiddenReels();
+  const reels = s.reels.filter((r) => !!r.cloud === !!me(s).cloud && !isBlocked(s, s.me, r.author) && !hid.includes(r.id));
   const want = (location.hash.match(/#\/reels\/([^/?]+)/) || [])[1];
   useEffect(() => { if (want) setTimeout(() => document.getElementById('reel-' + want)?.scrollIntoView(), 200); }, [want, reels.length]); // eslint-disable-line
   const [up, setUp] = useState(false);
