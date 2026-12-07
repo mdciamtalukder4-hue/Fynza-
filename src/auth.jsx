@@ -229,7 +229,7 @@ export function ResetPassword() {
 }
 
 export function Register() {
-  const [f, setF] = useState({ name: '', username: '', email: '', phone: '', password: '' });
+  const [f, setF] = useState({ name: '', username: '', email: '', phone: '', password: '', bd: '', bm: '', by: '', gender: '' });
   const [by, setBy] = useState('email');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -238,7 +238,8 @@ export function Register() {
   const up = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr('');
-    const r = await register({ ...f, email: by === 'email' ? f.email : '', phone: by === 'phone' ? f.phone : '' }); setBusy(false);
+    const birthday = f.by && f.bm && f.bd ? `${f.by}-${String(f.bm).padStart(2, '0')}-${String(f.bd).padStart(2, '0')}` : '';
+    const r = await register({ ...f, birthday, email: by === 'email' ? f.email : '', phone: by === 'phone' ? f.phone : '' }); setBusy(false);
     if (r?.otp) setOtp(r.otp); else if (r?.info) setInfo(r.info); else if (r) setErr(r); else go('#/feed');
   };
   if (otp) return (
@@ -262,10 +263,20 @@ export function Register() {
           <PhoneInput id="rph" value={f.phone} onChange={(v) => setF((x) => ({ ...x, phone: v }))} required />
           <small className="muted">We will text you a code to verify this number.</small>
         </>)}
+        <label>Date of birth</label>
+        <div className="dob">
+          <select aria-label="Month" className="input" value={f.bm} onChange={up('bm')} required><option value="">Month</option>{['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>
+          <select aria-label="Day" className="input" value={f.bd} onChange={up('bd')} required><option value="">Day</option>{Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}</select>
+          <select aria-label="Year" className="input" value={f.by} onChange={up('by')} required><option value="">Year</option>{Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i).map((y) => <option key={y} value={y}>{y}</option>)}</select>
+        </div>
+        <small className="muted">Your birthday stays private. You must be 13 or older.</small>
+        <label>Gender</label>
+        <div className="gender">{[['female', 'Female'], ['male', 'Male'], ['custom', 'Custom'], ['none', 'Prefer not to say']].map(([v, l]) => <label key={v} className={'gopt' + (f.gender === v ? ' on' : '')}><input type="radio" name="gender" value={v} checked={f.gender === v} onChange={up('gender')} required />{l}</label>)}</div>
         <label htmlFor="rp">Password</label>
         <PwInput id="rp" auto="new-password" placeholder={'At least ' + MIN_PW + ' characters'} value={f.password} onChange={up('password')} strength />
         {err && <div className="form-error" role="alert">{err}</div>}
         {info && <div className="form-ok" role="status">{info} <a href="#/login">Log in</a></div>}
+        <p className="muted tiny">By tapping Sign up you agree to FYNZA's Terms and Privacy Policy.</p>
         <button className="btn primary big" disabled={busy}>{busy ? 'Please wait…' : 'Sign up'}</button>
       </form>
       <p className="center">Already a member? <a href="#/login">Log in</a></p>

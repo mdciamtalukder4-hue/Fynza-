@@ -1,0 +1,156 @@
+import { useEffect, useState } from 'react';
+import {
+  IoPerson, IoShieldCheckmark, IoLockClosed, IoBriefcase, IoStatsChart, IoStar, IoTime, IoEye, IoBan, IoList, IoCash, IoHelpCircle, IoLogOut, IoChevronForward,
+  IoCheckmarkCircle, IoImages, IoServer, IoKey, IoCard,
+} from 'react-icons/io5';
+import { useStore, me, mySettings, updateSettings, blockUser, unblockUser, logout, clearDemo } from './store.js';
+import { Avatar, Sheet, toast, go, Toggle } from './ui.jsx';
+import { Head } from './more.jsx';
+import { ConnectSheet } from './auth.jsx';
+import { isOnline, rest, patchMyProfile, changePassword } from './supabase.js';
+import { PRO_CATS, setPro } from './profileApi.js';
+
+const Row = ({ icon: I, color = '#0757F5', title, hint, to, onClick, right }) => (
+  <button className="set-row" onClick={onClick || (() => go(to))}>
+    <span className="set-ic" style={{ background: color }}><I size={20} color="#fff" /></span>
+    <span className="set-tx"><b>{title}</b>{hint && <small>{hint}</small>}</span>
+    {right || <IoChevronForward size={18} color="#8A99B8" />}
+  </button>
+);
+const Group = ({ title, children }) => <section className="card set-group"><h4>{title}</h4>{children}</section>;
+
+// Personal details: email/phone are read-only here (they are the login); birthday + gender are private to the owner.
+function Personal({ user, onClose }) {
+  const [d, setD] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState(user.name);
+  const [bio, setBio] = useState(user.bio || '');
+  const [gender, setGender] = useState('');
+  useEffect(() => { rest('profile_private?select=birthday,gender').then((r) => { setD(r?.[0] || {}); setGender(r?.[0]?.gender || ''); }).catch(() => setD({})); }, []);
+  const save = async () => {
+    if (name.trim().length < 2) return toast('Name must be at least 2 characters.');
+    setBusy(true);
+    try {
+      await patchMyProfile({ name: name.trim().slice(0, 60), bio: bio.slice(0, 300) });
+      if (gender) await rest('profile_private?user_id=eq.' + user.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { gender } });
+      toast('Saved. Reopen your profile to see the change.'); onClose();
+    } catch (e) { toast('Could not save: ' + e.message); setBusy(false); }
+  };
+  return (
+    <Sheet title="Personal details" onClose={onClose}>
+      <label htmlFor="pn">Name <small className="muted">(many people can share a name)</small></label>
+      <input id="pn" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+      <label>Username</label><input className="input" value={'@' + user.username} disabled />
+      <label htmlFor="pb">Bio</label>
+      <textarea id="pb" className="input" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={300} />
+      <label>Email or phone</label><input className="input" value={user.email || user.phone || 'Not shown'} disabled />
+      <label>Date of birth <small className="muted">(only you can see this)</small></label>
+      <input className="input" value={d === null ? 'Loading…' : d.birthday || 'Not added'} disabled />
+      <label htmlFor="pg">Gender <small className="muted">(only you can see this)</small></label>
+      <select id="pg" className="input" value={gender} onChange={(e) => setGender(e.target.value)}>
+        <option value="">Not added</option><option value="female">Female</option><option value="male">Male</option><option value="custom">Custom</option><option value="none">Prefer not to say</option>
+      </select>
+      <button className="btn primary big" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save changes'}</button>
+    </Sheet>
+  );
+}
+
+function PasswordSheet({ onClose }) {
+  const [a, setA] = useState(''); const [b, setB] = useState(''); const [busy, setBusy] = useState(false);
+  const go1 = async () => {
+    if (a !== b) return toast('The two passwords do not match.');
+    setBusy(true);
+    try { await changePassword(a); toast('Password changed.'); onClose(); } catch (e) { toast(e.message); setBusy(false); }
+  };
+  return (
+    <Sheet title="Change password" onClose={onClose}>
+      <label htmlFor="np1">New password</label><input id="np1" type="password" autoComplete="new-password" className="input" value={a} onChange={(e) => setA(e.target.value)} />
+      <label htmlFor="np2">Repeat new password</label><input id="np2" type="password" autoComplete="new-password" className="input" value={b} onChange={(e) => setB(e.target.value)} />
+      <button className="btn primary big" disabled={busy || !a} onClick={go1}>{busy ? 'Please wait…' : 'Change password'}</button>
+    </Sheet>
+  );
+}
+
+// Professional mode: category on the profile + a link to the real Creator Studio numbers.
+function ProCard({ user }) {
+  const [on, setOn] = useState(null); const [cat, setCat] = useState('Creator'); const [busy, setBusy] = useState(false);
+  useEffect(() => { rest(`profiles?select=professional_mode,pro_category&id=eq.${user.id}`).then((r) => { setOn(!!r?.[0]?.professional_mode); if (r?.[0]?.pro_category) setCat(r[0].pro_category); }).catch(() => setOn(false)); }, [user.id]);
+  const apply = async (v) => { setBusy(true); try { await setPro(user.id, v, cat); setOn(v); toast(v ? 'Professional mode is on.' : 'Professional mode is off.'); } catch (e) { toast('Could not save: ' + e.message); } setBusy(false); };
+  return (
+    <Group title="Professional mode">
+      <p className="muted">Switch your account to a professional profile: show a category under your name and get Insights about your posts, reels and followers.</p>
+      {on === null ? <p className="muted">Loading…</p> : (<>
+        <label className="toggle-row"><span><b>Category</b></span><select className="input sel" value={cat} onChange={(e) => setCat(e.target.value)}>{PRO_CATS.map((c) => <option key={c}>{c}</option>)}</select></label>
+        {!on && <button className="btn primary big" disabled={busy} onClick={() => apply(true)}><IoBriefcase /> Switch to Professional</button>}
+        {on && <>
+          <p className="ok-line"><IoCheckmarkCircle /> Professional mode is on · {cat}</p>
+          <button className="btn ghost" disabled={busy} onClick={() => apply(true)}>Save category</button>
+          <Row icon={IoStatsChart} color="#0757F5" title="Insights & Creator Studio" hint="Reach, reactions, followers" to="#/studio" />
+          <Row icon={IoCash} color="#14A0FF" title="Creator tools" hint="Earnings and eligibility" to="#/creator" />
+          <button className="btn ghost danger" disabled={busy} onClick={() => apply(false)}>Switch back to a personal account</button>
+        </>}
+      </>)}
+    </Group>
+  );
+}
+
+export function Settings() {
+  const [conn, setConn] = useState(false); const [sheet, setSheet] = useState('');
+  const s = useStore(); const user = me(s); const st = mySettings(s);
+  const online = !!user.cloud;
+  const blocked = s.blocks.filter(([a]) => a === user.id).map(([, b]) => s.users[b]).filter(Boolean);
+  const fid = 'FZ-' + String(user.id).replace(/[^a-z0-9]/gi, '').slice(-8).toUpperCase();
+  return (
+    <div className="stack">
+      <Head title="Settings & Privacy" />
+      <section className="card pad set-me" onClick={() => go('#/profile/' + user.id)}>
+        <Avatar user={user} size={64} />
+        <div className="grow"><b>{user.name}</b><div className="muted">@{user.username}</div><small className="muted">ID {fid}</small></div>
+        <IoChevronForward color="#8A99B8" />
+      </section>
+
+      <Group title="Account">
+        {online ? <Row icon={IoPerson} title="Personal details" hint="Name, bio, birthday, gender" onClick={() => setSheet('personal')} /> : <p className="muted">Personal details are available for online accounts.</p>}
+        {online && <Row icon={IoKey} color="#6D5BFF" title="Change password" onClick={() => setSheet('pw')} />}
+        <Row icon={IoShieldCheckmark} color="#00A86B" title="Password & security" hint="Two-step login, devices, login alerts" to="#/security" />
+        <Row icon={IoCheckmarkCircle} color="#14A0FF" title="FYNZA Verified" to="#/verify" />
+      </Group>
+
+      {online && <ProCard user={user} />}
+
+      <Group title="Privacy">
+        <Row icon={IoLockClosed} color="#0A3DC4" title="Privacy checkup" hint="Review who sees what" to="#/privacy-checkup" />
+        <Toggle on={st.profilePublic} onChange={(v) => updateSettings({ profilePublic: v })} label="Public profile" hint="If turned off, only friends can see your posts and info." />
+        <label className="toggle-row"><span><b>Default post audience</b></span><select className="input sel" value={st.postAudience} onChange={(e) => updateSettings({ postAudience: e.target.value })}><option value="public">Public</option><option value="friends">Friends</option><option value="me">Only me</option></select></label>
+        <label className="toggle-row"><span><b>Who can message me</b></span><select className="input sel" value={st.whoCanMessage} onChange={(e) => updateSettings({ whoCanMessage: e.target.value })}><option value="everyone">Everyone</option><option value="friends">Friends only</option></select></label>
+        <Toggle on={st.showLastSeen} onChange={(v) => updateSettings({ showLastSeen: v })} label="Active status" hint="If turned off, you will not see anyone's online/last seen status, and no one will see yours." />
+        <Toggle on={st.showReadReceipts} onChange={(v) => updateSettings({ showReadReceipts: v })} label="Read receipts (Seen)" hint="If turned off, others will not see 'Seen' when you read their messages." />
+        <Row icon={IoEye} color="#2DB2FF" title="Profile visitors" hint="Who viewed my profile and its privacy" to="#/visitors" />
+        {online && <Row icon={IoStar} color="#1FA85A" title="Close friends" hint="Share stories with a smaller list" to="#/close-friends" />}
+      </Group>
+
+      <Group title="Your content & activity">
+        <Row icon={IoTime} color="#475569" title="Activity log" to="#/activity" />
+        {online && <Row icon={IoImages} color="#475569" title="Story archive" to="#/archive" />}
+        <Row icon={IoList} color="#475569" title="Saved" to="#/saved" />
+      </Group>
+
+      <Group title="Blocked people">
+        {blocked.length === 0 && <p className="muted">No blocked users.</p>}
+        {blocked.map((u) => <div className="person" key={u.id}><Avatar user={u} size={40} /><b className="grow">{u.name}</b><button className="btn ghost sm" onClick={() => unblockUser(u.id)}>Unblock</button></div>)}
+        <small className="muted"><IoBan size={12} /> To block someone, use the ⋯ menu on their profile.</small>
+      </Group>
+
+      <Group title="More">
+        <Row icon={IoHelpCircle} color="#475569" title="Help & support" to="#/help" />
+        <Row icon={IoServer} color="#475569" title="Database connection" hint={isOnline() ? (online ? '● Online' : '● Online mode on, local account') : '○ Local mode'} onClick={() => setConn(true)} />
+        {s.demoOn && <button className="btn ghost" onClick={() => { clearDemo(); toast('Demo data removed.'); }}>Remove demo people &amp; posts</button>}
+        <button className="btn ghost danger" onClick={() => { logout(); go('#/'); }}><IoLogOut /> Log out</button>
+      </Group>
+
+      {conn && <ConnectSheet onClose={() => setConn(false)} />}
+      {sheet === 'personal' && <Personal user={user} onClose={() => setSheet('')} />}
+      {sheet === 'pw' && <PasswordSheet onClose={() => setSheet('')} />}
+    </div>
+  );
+}

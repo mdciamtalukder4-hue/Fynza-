@@ -107,8 +107,8 @@ export async function validSession() {
 }
 
 // ---------- auth ----------
-export async function cloudSignUp({ email, phone, password, name, username }) {
-  const body = { password: authPw(password), data: { name, username } };
+export async function cloudSignUp({ email, phone, password, name, username, birthday = '', gender = '' }) {
+  const body = { password: authPw(password), data: { name, username, birthday, gender } };
   if (phone) body.phone = phone; else body.email = email;
   const r = await call('/auth/v1/signup', { method: 'POST', body });
   if (r?.access_token) return { session: putSession(r), needsConfirm: false };

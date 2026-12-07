@@ -79,15 +79,21 @@ export function timeAgo(t) {
 export const fullTime = (t) => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
 // ---------- auth ----------
-export async function register({ name, username, email = '', phone = '', password }) {
+export async function register({ name, username, email = '', phone = '', password, birthday = '', gender = '' }) {
   name = name.trim(); username = username.trim().replace(/^@/, '').toLowerCase(); email = email.trim().toLowerCase();
   const ph = phone.trim() ? normalizePhone(phone) : '';
   if (name.length < 2) return 'Name must be at least 2 characters.';
   if (!/^[a-z0-9_.]{3,20}$/.test(username)) return 'Username must be 3-20 characters; only a-z, 0-9, _ and . allowed.';
   if (phone.trim()) { if (!ph) return 'Enter your phone number with country code, e.g. +14155550123.'; }
   else if (!/^\S+@\S+\.\S+$/.test(email)) return 'Enter a valid email.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday)) return 'Please choose your date of birth.';
+  { const [by, bm, bd] = birthday.split('-').map(Number), d = new Date(by, bm - 1, bd), n = new Date();
+    if (d.getFullYear() !== by || d.getMonth() !== bm - 1 || d.getDate() !== bd || by < 1900 || d > n) return 'Enter a real date of birth.';
+    let age = n.getFullYear() - by; if (n.getMonth() < bm - 1 || (n.getMonth() === bm - 1 && n.getDate() < bd)) age--;
+    if (age < 13) return 'You must be at least 13 years old to join FYNZA.'; }
+  if (!gender) return 'Please choose your gender (or "Prefer not to say").';
   const bad = passwordProblems(password); if (bad.length) return 'Password needs: ' + bad.join(', ');
-  if (isOnline()) return cloudRegister({ name, username, email, phone: ph, password });
+  if (isOnline()) return cloudRegister({ name, username, email, phone: ph, password, birthday, gender });
   const users = Object.values(state.users);
   if (users.some((u) => u.username === username)) return 'This username is already taken.';
   if (ph ? users.some((u) => u.phone === ph) : users.some((u) => u.email === email)) return 'An account with this email or phone already exists.';
@@ -253,10 +259,18 @@ export async function searchPeopleOnline(term) {
 export const sameWorld = (s, u) => !!u?.cloud === !!s.users[s.me]?.cloud;
 export const isCloudMe = (s = state) => !!s.users[s.me]?.cloud;
 let pendingPhone = null;
-async function cloudRegister({ name, username, email, phone, password }) {
+// Many people share a name, so names may repeat; only the @username must be unique. Suggest free ones.
+async function takenMsg(u) {
+  const base = u.slice(0, 15), r = () => Math.floor(10 + Math.random() * 990);
+  const tries = [base + '.' + r(), base + '_' + r(), base + r(), 'the.' + base.slice(0, 12), base + '_official'].filter((x) => /^[a-z0-9_.]{3,20}$/.test(x));
+  const free = [];
+  for (const c of tries) { try { if (await usernameAvailable(c)) free.push(c); } catch {} if (free.length >= 3) break; }
+  return 'This username is taken (names can repeat, but each @username is unique).' + (free.length ? ' Try: ' + free.map((x) => '@' + x).join(', ') : '');
+}
+async function cloudRegister({ name, username, email, phone, password, birthday, gender }) {
   try {
-    if (!(await usernameAvailable(username))) return 'This username is already taken.';
-    const r = await cloudSignUp({ email, phone, password, name, username });
+    if (!(await usernameAvailable(username))) return await takenMsg(username);
+    const r = await cloudSignUp({ email, phone, password, name, username, birthday, gender });
     if (r.needsOtp) { pendingPhone = phone; return { otp: phone }; }
     if (r.needsConfirm) { pendingPhone = email; return { otp: email }; } // email code (needs the Confirm-signup email template to contain {{ .Token }})
     const p = await fetchMyProfile();
