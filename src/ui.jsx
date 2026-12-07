@@ -8,7 +8,7 @@ export const go = (path) => { location.hash = path; };
 export const back = (fallback = '#/feed') => { if (history.length > 1) history.back(); else go(fallback); };
 
 // ---------- logo ----------
-export const LOGO_PATHS = ["M 38 96 C 42 66 62 44 98 40 L 174 30 C 182 29 187 32 185 39 C 181 53 171 61 155 63 L 106 69 C 82 72 60 80 38 96 Z", "M 118 82 C 126 79.5 136 78.4 146 77 L 170 75 C 177 74.4 179 77 177 81 C 173 93 165 99 151 100 L 128 103 C 116 104.6 111 109 107 119 L 90 152 C 88 154 86 154 82 154.6 L 62 158 C 58 158.6 56 157 57.5 154 L 82 100 C 88 94 102 87 118 82 Z", "M 54 164 L 84 159.4 C 88 158.8 90 160.6 88.5 164 L 80 180 C 78.6 182.4 76.6 183.4 73 184 L 46 188.6 C 41.6 189.2 40 187 41.6 183.8 L 51 166.6 C 51.6 165.4 52.6 164.4 54 164 Z"];
+export const LOGO_PATHS = ["M 28 92 C 34 58 62 36 102 31 L 180 22 C 188 21 192 25 190 32 C 186 47 174 57 156 59 L 108 64 C 80 67 52 76 28 92 Z", "M 98 80 C 108 74 122 72 136 71 L 170 68 C 177 67.4 180 70.4 178 75 C 174 88 165 95 150 96 L 134 98 C 121 99.5 115 104 111 113 L 88 146 C 87 147.6 86 148 83 148.4 L 44 154 C 39 154.8 36.6 152.4 39 148.6 L 70 108 C 78 97 86 86 98 80 Z", "M 36 162 L 82 156 C 87 155.4 89 157.4 87 161 L 74 180 C 72.6 182 70.6 183 67 183.6 L 24 189 C 19 189.6 17.4 187 19.6 183.6 L 31 164.6 C 32 163.4 33.6 162.2 36 162 Z"];
 export function LogoMark({ size = 40, flat = false, blue = false }) {
   const id = 'lg' + size + (flat ? 'f' : '') + (blue ? 'b' : '');
   const fill = blue ? `url(#${id}b)` : '#fff';
@@ -19,7 +19,7 @@ export function LogoMark({ size = 40, flat = false, blue = false }) {
         <linearGradient id={id + 'b'} gradientUnits="userSpaceOnUse" x1="50" y1="30" x2="180" y2="190"><stop offset="0" stopColor="#1AA8FF" /><stop offset=".55" stopColor="#0757F5" /><stop offset="1" stopColor="#0447D6" /></linearGradient>
       </defs>
       {!flat && !blue && <rect width="100" height="100" rx="24" fill={`url(#${id})`} />}
-      <g transform={flat || blue ? 'translate(-14 -15.4) scale(.6)' : 'translate(6 4.2) scale(.42)'} fill={fill}>{LOGO_PATHS.map((d) => <path key={d} d={d} />)}</g>
+      <g transform={flat || blue ? 'translate(-6.5 -6.9) scale(.54)' : 'translate(10.4 10.2) scale(.378)'} fill={fill}>{LOGO_PATHS.map((d) => <path key={d} d={d} />)}</g>
     </svg>
   );
 }
