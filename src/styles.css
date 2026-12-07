@@ -720,3 +720,14 @@ a>.m-ic,.m-ic{flex:0 0 36px!important;width:36px!important;max-width:36px!import
 .auth{background:linear-gradient(180deg,rgba(231,241,255,.78),rgba(243,248,255,.88)),url(/auth-bg.webp) center/cover no-repeat fixed}
 .auth-card{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.8);box-shadow:0 18px 50px rgba(7,87,245,.22)}
 .auth-brand{margin:6px 0 14px}
+
+/* ===== v1.48 login/welcome background ===== */
+.auth{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(6,42,158,.55),rgba(7,87,245,.62) 55%,rgba(20,160,255,.55)),url(/auth-bg.webp) center/cover no-repeat fixed,#0757F5}
+.auth::before{content:"";position:fixed;inset:-20%;pointer-events:none;background:radial-gradient(40% 32% at 18% 20%,rgba(45,178,255,.55),transparent 70%),radial-gradient(38% 30% at 85% 78%,rgba(139,92,255,.38),transparent 70%),radial-gradient(30% 24% at 80% 12%,rgba(255,255,255,.28),transparent 70%);animation:authFloat 14s ease-in-out infinite alternate}
+.auth::after{content:"";position:fixed;right:-70px;bottom:-60px;width:min(78vw,430px);aspect-ratio:170/180;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2230 20 170 180%22%3E%3Cpath fill=%22%23fff%22 d=%22M 38 96 C 42 66 62 44 98 40 L 174 30 C 182 29 187 32 185 39 C 181 53 171 61 155 63 L 106 69 C 82 72 60 80 38 96 Z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M 118 82 C 126 79.5 136 78.4 146 77 L 170 75 C 177 74.4 179 77 177 81 C 173 93 165 99 151 100 L 128 103 C 116 104.6 111 109 107 119 L 90 152 C 88 154 86 154 82 154.6 L 62 158 C 58 158.6 56 157 57.5 154 L 82 100 C 88 94 102 87 118 82 Z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M 54 164 L 84 159.4 C 88 158.8 90 160.6 88.5 164 L 80 180 C 78.6 182.4 76.6 183.4 73 184 L 46 188.6 C 41.6 189.2 40 187 41.6 183.8 L 51 166.6 C 51.6 165.4 52.6 164.4 54 164 Z%22/%3E%3C/svg%3E") center/contain no-repeat;opacity:.13;transform:rotate(-6deg);animation:authLogo 9s ease-in-out infinite alternate}
+@keyframes authFloat{to{transform:translate3d(3%,2%,0) scale(1.08)}}
+@keyframes authLogo{to{transform:rotate(-2deg) translateY(-14px)}}
+.auth-card{position:relative;z-index:1;background:rgba(255,255,255,.93);border:1px solid rgba(255,255,255,.9);box-shadow:0 30px 80px rgba(3,20,100,.45),0 2px 0 rgba(255,255,255,.8) inset}
+.auth-brand{margin:4px 0 12px}
+.welcome{background:radial-gradient(60% 40% at 20% 10%,rgba(45,178,255,.55),transparent 70%),linear-gradient(180deg,#2DB2FF 0%,#0757F5 42%,#062A9E 100%)}
+@media(prefers-reduced-motion:reduce){.auth::before,.auth::after{animation:none}}

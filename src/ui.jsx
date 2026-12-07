@@ -8,16 +8,18 @@ export const go = (path) => { location.hash = path; };
 export const back = (fallback = '#/feed') => { if (history.length > 1) history.back(); else go(fallback); };
 
 // ---------- logo ----------
-export const LOGO_PATHS = ['M 23.0 50.7 C 22.5 36.5 29.9 24.7 46.3 24.4 L 60.2 24.4 C 68.5 24.2 75.0 23.4 79.4 22.1 C 77.5 29.1 74.2 35.6 67.6 38.5 C 62.7 40.6 55.3 40.2 45.5 40.2 C 34.0 40.2 26.6 43.9 23.0 50.7 Z', 'M 68.9 42.8 C 58.6 43.9 43.9 44.3 37.3 48.8 C 29.9 52.9 24.2 57.8 23.0 63.5 C 21.7 67.6 21.2 72.5 21.2 77.8 C 27.5 75.8 32.4 72.5 35.6 66.5 C 38.1 61.1 39.8 59.4 45.5 58.7 C 55.3 57.8 62.7 56.1 65.2 51.2 C 66.8 48.0 68.0 45.5 68.9 42.8 Z'];
-export function LogoMark({ size = 40, flat = false }) {
-  const id = 'lg' + size + (flat ? 'f' : '');
+export const LOGO_PATHS = ["M 38 96 C 42 66 62 44 98 40 L 174 30 C 182 29 187 32 185 39 C 181 53 171 61 155 63 L 106 69 C 82 72 60 80 38 96 Z", "M 118 82 C 126 79.5 136 78.4 146 77 L 170 75 C 177 74.4 179 77 177 81 C 173 93 165 99 151 100 L 128 103 C 116 104.6 111 109 107 119 L 90 152 C 88 154 86 154 82 154.6 L 62 158 C 58 158.6 56 157 57.5 154 L 82 100 C 88 94 102 87 118 82 Z", "M 54 164 L 84 159.4 C 88 158.8 90 160.6 88.5 164 L 80 180 C 78.6 182.4 76.6 183.4 73 184 L 46 188.6 C 41.6 189.2 40 187 41.6 183.8 L 51 166.6 C 51.6 165.4 52.6 164.4 54 164 Z"];
+export function LogoMark({ size = 40, flat = false, blue = false }) {
+  const id = 'lg' + size + (flat ? 'f' : '') + (blue ? 'b' : '');
+  const fill = blue ? `url(#${id}b)` : '#fff';
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="FYNZA logo">
       <defs>
-        <linearGradient id={id} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#2A22D8" /><stop offset=".55" stopColor="#2358F0" /><stop offset="1" stopColor="#14A0FF" /></linearGradient>
+        <linearGradient id={id} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#0441CC" /><stop offset=".6" stopColor="#0757F5" /><stop offset="1" stopColor="#2DB2FF" /></linearGradient>
+        <linearGradient id={id + 'b'} gradientUnits="userSpaceOnUse" x1="50" y1="30" x2="180" y2="190"><stop offset="0" stopColor="#1AA8FF" /><stop offset=".55" stopColor="#0757F5" /><stop offset="1" stopColor="#0447D6" /></linearGradient>
       </defs>
-      {!flat && <rect width="100" height="100" rx="24" fill={`url(#${id})`} />}
-      <g fill="#fff" stroke="#fff" strokeWidth="0" strokeLinejoin="round">{LOGO_PATHS.map((d) => <path key={d} d={d} />)}</g>
+      {!flat && !blue && <rect width="100" height="100" rx="24" fill={`url(#${id})`} />}
+      <g transform={flat || blue ? 'translate(-14 -15.4) scale(.6)' : 'translate(6 4.2) scale(.42)'} fill={fill}>{LOGO_PATHS.map((d) => <path key={d} d={d} />)}</g>
     </svg>
   );
 }

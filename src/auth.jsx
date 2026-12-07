@@ -38,18 +38,18 @@ function Skyline() {
   return (
     <svg className="skyline" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>
-        <linearGradient id="skg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6B5BE0" stopOpacity="0" /><stop offset="1" stopColor="#7A63E8" stopOpacity=".55" /></linearGradient>
-        <linearGradient id="bld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4A4FC4" /><stop offset="1" stopColor="#2A2F9E" /></linearGradient>
+        <linearGradient id="skg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2DB2FF" stopOpacity="0" /><stop offset="1" stopColor="#14A0FF" stopOpacity=".55" /></linearGradient>
+        <linearGradient id="bld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1F72F5" /><stop offset="1" stopColor="#0A3DC4" /></linearGradient>
       </defs>
       <rect width="400" height="190" fill="url(#skg)" />
       <g fill="url(#bld)" opacity=".85">
         {bl.map(([x, y, w, h], i) => <rect key={i} x={x} y={y + 30} width={w} height={h} />)}
         <rect x="190" y="40" width="14" height="150" /><rect x="120" y="86" width="20" height="110" /><rect x="268" y="80" width="22" height="110" />
       </g>
-      <g fill="#C9C4FF" opacity=".55">
+      <g fill="#CFE8FF" opacity=".55">
         {bl.flatMap(([x, y, w], i) => [0, 1, 2].map((k) => <rect key={i + '-' + k} x={x + 4} y={y + 44 + k * 18} width={w - 8} height="3" />))}
       </g>
-      <g fill="#0F1A6E">
+      <g fill="#06226E">
         <circle cx="146" cy="104" r="10" /><path d="M127 190v-46a19 19 0 0138 0v46z" />
         <circle cx="206" cy="92" r="12" /><path d="M182 190v-54a24 24 0 0148 0v54z" />
         <circle cx="258" cy="106" r="9" /><path d="M241 190v-42a17 17 0 0134 0v42z" />
@@ -83,7 +83,7 @@ function AuthFrame({ title, sub, children }) {
     <div className="auth">
       <div className="auth-card">
         <button className="icon-btn back" aria-label="Back" onClick={() => go('#/')}><IoArrowBack size={22} /></button>
-        <div className="auth-brand"><LogoMark size={44} /><Wordmark size={30} /></div>
+        <div className="auth-brand"><LogoMark size={52} blue /><Wordmark size={32} /></div>
         <h1>{title}</h1>
         <p className="muted">{sub}</p>
         {children}
