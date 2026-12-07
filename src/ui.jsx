@@ -8,20 +8,8 @@ export const go = (path) => { location.hash = path; };
 export const back = (fallback = '#/feed') => { if (history.length > 1) history.back(); else go(fallback); };
 
 // ---------- logo ----------
-export const LOGO_PATHS = ["M 28 92 C 34 58 62 36 102 31 L 180 22 C 188 21 192 25 190 32 C 186 47 174 57 156 59 L 108 64 C 80 67 52 76 28 92 Z", "M 98 80 C 108 74 122 72 136 71 L 170 68 C 177 67.4 180 70.4 178 75 C 174 88 165 95 150 96 L 134 98 C 121 99.5 115 104 111 113 L 88 146 C 87 147.6 86 148 83 148.4 L 44 154 C 39 154.8 36.6 152.4 39 148.6 L 70 108 C 78 97 86 86 98 80 Z", "M 36 162 L 82 156 C 87 155.4 89 157.4 87 161 L 74 180 C 72.6 182 70.6 183 67 183.6 L 24 189 C 19 189.6 17.4 187 19.6 183.6 L 31 164.6 C 32 163.4 33.6 162.2 36 162 Z"];
-export function LogoMark({ size = 40, flat = false, blue = false }) {
-  const id = 'lg' + size + (flat ? 'f' : '') + (blue ? 'b' : '');
-  const fill = blue ? `url(#${id}b)` : '#fff';
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="FYNZA logo">
-      <defs>
-        <linearGradient id={id} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#0441CC" /><stop offset=".6" stopColor="#0757F5" /><stop offset="1" stopColor="#2DB2FF" /></linearGradient>
-        <linearGradient id={id + 'b'} gradientUnits="userSpaceOnUse" x1="50" y1="30" x2="180" y2="190"><stop offset="0" stopColor="#1AA8FF" /><stop offset=".55" stopColor="#0757F5" /><stop offset="1" stopColor="#0447D6" /></linearGradient>
-      </defs>
-      {!flat && !blue && <rect width="100" height="100" rx="24" fill={`url(#${id})`} />}
-      <g transform={flat || blue ? 'translate(-6.5 -6.9) scale(.54)' : 'translate(10.4 10.2) scale(.378)'} fill={fill}>{LOGO_PATHS.map((d) => <path key={d} d={d} />)}</g>
-    </svg>
-  );
+export function LogoMark({ size = 40 }) {
+  return <img className="logo-img" src={size > 64 ? '/logo.png' : '/logo-sm.png'} width={size} height={size} alt="FYNZA logo" draggable="false" />;
 }
 export const Wordmark = ({ color = '#0B1F6B', size = 28 }) => (
   <span className="wordmark" style={{ color, fontSize: size }}>Fynza</span>

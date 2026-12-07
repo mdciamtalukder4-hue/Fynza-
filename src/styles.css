@@ -724,10 +724,13 @@ a>.m-ic,.m-ic{flex:0 0 36px!important;width:36px!important;max-width:36px!import
 /* ===== v1.48 login/welcome background ===== */
 .auth{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(6,42,158,.55),rgba(7,87,245,.62) 55%,rgba(20,160,255,.55)),url(/auth-bg.webp) center/cover no-repeat fixed,#0757F5}
 .auth::before{content:"";position:fixed;inset:-20%;pointer-events:none;background:radial-gradient(40% 32% at 18% 20%,rgba(45,178,255,.55),transparent 70%),radial-gradient(38% 30% at 85% 78%,rgba(139,92,255,.38),transparent 70%),radial-gradient(30% 24% at 80% 12%,rgba(255,255,255,.28),transparent 70%);animation:authFloat 14s ease-in-out infinite alternate}
-.auth::after{content:"";position:fixed;right:-70px;bottom:-60px;width:min(78vw,430px);aspect-ratio:190/180;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2210 15 190 180%22%3E%3Cpath fill=%22%23fff%22 d=%22M 28 92 C 34 58 62 36 102 31 L 180 22 C 188 21 192 25 190 32 C 186 47 174 57 156 59 L 108 64 C 80 67 52 76 28 92 Z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M 98 80 C 108 74 122 72 136 71 L 170 68 C 177 67.4 180 70.4 178 75 C 174 88 165 95 150 96 L 134 98 C 121 99.5 115 104 111 113 L 88 146 C 87 147.6 86 148 83 148.4 L 44 154 C 39 154.8 36.6 152.4 39 148.6 L 70 108 C 78 97 86 86 98 80 Z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M 36 162 L 82 156 C 87 155.4 89 157.4 87 161 L 74 180 C 72.6 182 70.6 183 67 183.6 L 24 189 C 19 189.6 17.4 187 19.6 183.6 L 31 164.6 C 32 163.4 33.6 162.2 36 162 Z%22/%3E%3C/svg%3E") center/contain no-repeat;opacity:.13;transform:rotate(-6deg);animation:authLogo 9s ease-in-out infinite alternate}
+.auth::after{content:"";position:fixed;right:-70px;bottom:-60px;width:min(78vw,430px);aspect-ratio:1;pointer-events:none;background:url(/logo.png) center/contain no-repeat;opacity:.16;transform:rotate(-6deg);animation:authLogo 9s ease-in-out infinite alternate}
 @keyframes authFloat{to{transform:translate3d(3%,2%,0) scale(1.08)}}
 @keyframes authLogo{to{transform:rotate(-2deg) translateY(-14px)}}
 .auth-card{position:relative;z-index:1;background:rgba(255,255,255,.93);border:1px solid rgba(255,255,255,.9);box-shadow:0 30px 80px rgba(3,20,100,.45),0 2px 0 rgba(255,255,255,.8) inset}
 .auth-brand{margin:4px 0 12px}
 .welcome{background:radial-gradient(60% 40% at 20% 10%,rgba(45,178,255,.55),transparent 70%),linear-gradient(180deg,#2DB2FF 0%,#0757F5 42%,#062A9E 100%)}
 @media(prefers-reduced-motion:reduce){.auth::before,.auth::after{animation:none}}
+
+.logo-img{display:block;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(120,40,220,.35));-webkit-user-drag:none}
+.brand .logo-img{filter:drop-shadow(0 2px 6px rgba(20,0,60,.4))}

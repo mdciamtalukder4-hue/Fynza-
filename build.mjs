@@ -16,7 +16,7 @@ const opts = {
   sourcemap: serve,
   loader: { '.jsx': 'jsx', '.js': 'jsx' },
   jsx: 'automatic',
-  external: ['/auth-bg.webp'],
+  external: ['/auth-bg.webp', '/logo.png'],
   define: { 'process.env.NODE_ENV': serve ? '"development"' : '"production"', 'process.env.FYNZA_BUILD': JSON.stringify(process.env.FYNZA_BUILD || '0') },
   logLevel: 'info',
 };
