@@ -1,6 +1,6 @@
 :root{
-  --blue:#1F4FE0; --blue2:#2B5CFF; --navy:#0B1F6B; --ink:#101936; --muted:#5A6489; --line:#E1E6FA;
-  --bg:#EEF1FF; --card:#fff; --red:#E5383B; --green:#16A34A; --top:58px; --tab:64px;
+  --blue:#0757F5; --blue2:#14A0FF; --navy:#0A1840; --ink:#0F1A3C; --muted:#5A6489; --line:#E1E6FA;
+  --bg:#EAF2FF; --card:#fff; --red:#E5383B; --green:#16A34A; --top:58px; --tab:64px;
   --shadow:0 2px 12px rgba(31,79,224,.08);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -712,3 +712,11 @@ a>.m-ic,.m-ic{flex:0 0 36px!important;width:36px!important;max-width:36px!import
 .avatar.ring .avatar-img,.avatar.ring .avatar-ph{border:2.5px solid #fff;box-sizing:border-box}
 .avatar.ring.seen{background:#C5CCD8;box-shadow:none}
 .p-story{background:none;border:0;padding:0;cursor:pointer;display:inline-flex}
+
+/* FYNZA brand colours (same blues as the company website) */
+.topbar{background:linear-gradient(90deg,#0141CF,#0757F5 55%,#14A0FF)}
+.btn.primary{background:linear-gradient(135deg,#14A0FF,#0757F5 50%,#0141CF);box-shadow:0 6px 16px rgba(7,87,245,.35)}
+/* login / sign-up: company photo, kept light */
+.auth{background:linear-gradient(180deg,rgba(231,241,255,.78),rgba(243,248,255,.88)),url(/auth-bg.webp) center/cover no-repeat fixed}
+.auth-card{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.8);box-shadow:0 18px 50px rgba(7,87,245,.22)}
+.auth-brand{margin:6px 0 14px}
