@@ -724,7 +724,7 @@ a>.m-ic,.m-ic{flex:0 0 36px!important;width:36px!important;max-width:36px!import
 /* ===== v1.48 login/welcome background ===== */
 .auth{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(6,42,158,.55),rgba(7,87,245,.62) 55%,rgba(20,160,255,.55)),url(/auth-bg.webp) center/cover no-repeat fixed,#0757F5}
 .auth::before{content:"";position:fixed;inset:-20%;pointer-events:none;background:radial-gradient(40% 32% at 18% 20%,rgba(45,178,255,.55),transparent 70%),radial-gradient(38% 30% at 85% 78%,rgba(139,92,255,.38),transparent 70%),radial-gradient(30% 24% at 80% 12%,rgba(255,255,255,.28),transparent 70%);animation:authFloat 14s ease-in-out infinite alternate}
-.auth::after{content:"";position:fixed;right:-70px;bottom:-60px;width:min(78vw,430px);aspect-ratio:1;pointer-events:none;background:url(/logo.png) center/contain no-repeat;opacity:.16;transform:rotate(-6deg);animation:authLogo 9s ease-in-out infinite alternate}
+.auth::after{content:"";position:fixed;right:-70px;bottom:-60px;width:min(78vw,430px);aspect-ratio:1;pointer-events:none;background:url(/logo-f.png) center/contain no-repeat;opacity:.18;transform:rotate(-6deg);animation:authLogo 9s ease-in-out infinite alternate}
 @keyframes authFloat{to{transform:translate3d(3%,2%,0) scale(1.08)}}
 @keyframes authLogo{to{transform:rotate(-2deg) translateY(-14px)}}
 .auth-card{position:relative;z-index:1;background:rgba(255,255,255,.93);border:1px solid rgba(255,255,255,.9);box-shadow:0 30px 80px rgba(3,20,100,.45),0 2px 0 rgba(255,255,255,.8) inset}

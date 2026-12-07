@@ -8,8 +8,9 @@ export const go = (path) => { location.hash = path; };
 export const back = (fallback = '#/feed') => { if (history.length > 1) history.back(); else go(fallback); };
 
 // ---------- logo ----------
-export function LogoMark({ size = 40 }) {
-  return <img className="logo-img" src={size > 64 ? '/logo.png' : '/logo-sm.png'} width={size} height={size} alt="FYNZA logo" draggable="false" />;
+export function LogoMark({ size = 40, color = false }) {
+  const n = color ? 'logo-f-color' : 'logo-f';
+  return <img className="logo-img" src={`/${n}${size > 64 ? '' : '-sm'}.png`} width={size} height={size} alt="FYNZA logo" draggable="false" />;
 }
 export const Wordmark = ({ color = '#0B1F6B', size = 28 }) => (
   <span className="wordmark" style={{ color, fontSize: size }}>Fynza</span>

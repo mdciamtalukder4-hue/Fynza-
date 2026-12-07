@@ -63,7 +63,7 @@ export function Welcome() {
   return (
     <div className="welcome">
       <div className="welcome-top">
-        <LogoMark size={108} />
+        <LogoMark size={120} />
         <Wordmark color="#fff" size={54} />
         <p>Connect. Share. Belong.</p>
       </div>
@@ -83,7 +83,7 @@ function AuthFrame({ title, sub, children }) {
     <div className="auth">
       <div className="auth-card">
         <button className="icon-btn back" aria-label="Back" onClick={() => go('#/')}><IoArrowBack size={22} /></button>
-        <div className="auth-brand"><LogoMark size={56} /><Wordmark size={32} /></div>
+        <div className="auth-brand"><LogoMark size={60} color /><Wordmark size={32} /></div>
         <h1>{title}</h1>
         <p className="muted">{sub}</p>
         {children}
