@@ -8,6 +8,7 @@ import { Avatar, Sheet, toast, go, Toggle } from './ui.jsx';
 import { Head } from './more.jsx';
 import { ConnectSheet } from './auth.jsx';
 import { isOnline, rest, patchMyProfile, changePassword } from './supabase.js';
+import { IoDownload, IoTrash } from 'react-icons/io5';
 import { PRO_CATS, setPro } from './profileApi.js';
 
 const Row = ({ icon: I, color = '#0757F5', title, hint, to, onClick, right }) => (
@@ -51,6 +52,40 @@ function Personal({ user, onClose }) {
         <option value="">Not added</option><option value="female">Female</option><option value="male">Male</option><option value="custom">Custom</option><option value="none">Prefer not to say</option>
       </select>
       <button className="btn primary big" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save changes'}</button>
+    </Sheet>
+  );
+}
+
+// Everything the app has loaded about me, as a JSON file (profile, my posts, my stories, friends, settings).
+function downloadMyInfo(s, user) {
+  const mine = (x) => x.author === user.id;
+  const data = {
+    exportedAt: new Date().toISOString(), note: 'Data loaded in the FYNZA app on this device.',
+    profile: { id: user.id, name: user.name, username: user.username, bio: user.bio || '', email: user.email || '', phone: user.phone || '' },
+    settings: s.settings[user.id] || {},
+    posts: s.posts.filter(mine).map((p) => ({ id: p.id, text: p.text, time: new Date(p.time).toISOString(), audience: p.audience || '' })),
+    stories: s.stories.filter(mine).map((p) => ({ id: p.id, text: p.text, time: new Date(p.time).toISOString() })),
+    friends: s.friends.filter((f) => f.includes?.(user.id)).map((f) => { const o = f.find((x) => x !== user.id); return { id: o, name: s.users[o]?.name || '', username: s.users[o]?.username || '' }; }),
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'fynza-my-information.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Your information was downloaded.');
+}
+
+function DeleteSheet({ onClose }) {
+  const [txt, setTxt] = useState(''); const [busy, setBusy] = useState(false);
+  const del = async () => {
+    setBusy(true);
+    try { await rest('rpc/delete_my_account', { method: 'POST', body: {} }); toast('Your account was deleted.'); logout(); go('#/'); }
+    catch (e) { toast(e.message || 'Could not delete the account.'); setBusy(false); }
+  };
+  return (
+    <Sheet title="Delete account" onClose={onClose}>
+      <p className="muted">This permanently deletes your profile, posts, stories, messages and friends. It cannot be undone. Photos you uploaded may take a little longer to disappear from storage.</p>
+      <label htmlFor="dl">Type DELETE to confirm</label>
+      <input id="dl" className="input" value={txt} onChange={(e) => setTxt(e.target.value)} autoComplete="off" />
+      <button className="btn primary big danger-fill" disabled={busy || txt !== 'DELETE'} onClick={del}>{busy ? 'Deleting…' : 'Delete my account forever'}</button>
     </Sheet>
   );
 }
@@ -114,6 +149,8 @@ export function Settings() {
         {online && <Row icon={IoKey} color="#6D5BFF" title="Change password" onClick={() => setSheet('pw')} />}
         <Row icon={IoShieldCheckmark} color="#00A86B" title="Password & security" hint="Two-step login, devices, login alerts" to="#/security" />
         <Row icon={IoCheckmarkCircle} color="#14A0FF" title="FYNZA Verified" to="#/verify" />
+        <Row icon={IoDownload} color="#475569" title="Download your information" hint="Profile, posts, stories and friends as a file" onClick={() => downloadMyInfo(s, user)} />
+        {online && <Row icon={IoTrash} color="#D6334A" title="Delete account" hint="Permanently remove your account" onClick={() => setSheet('del')} />}
       </Group>
 
       {online && <ProCard user={user} />}
@@ -152,6 +189,7 @@ export function Settings() {
       {conn && <ConnectSheet onClose={() => setConn(false)} />}
       {sheet === 'personal' && <Personal user={user} onClose={() => setSheet('')} />}
       {sheet === 'pw' && <PasswordSheet onClose={() => setSheet('')} />}
+      {sheet === 'del' && <DeleteSheet onClose={() => setSheet('')} />}
     </div>
   );
 }

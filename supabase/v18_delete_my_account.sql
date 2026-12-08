@@ -1,0 +1,1 @@
+-- delete_my_account() RPC applied live (v18)
