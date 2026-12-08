@@ -62,7 +62,7 @@ export const areFriends = (s, a, b) => s.friends.some(([x, y]) => (x === a && y 
 export const isBlocked = (s, a, b) => s.blocks.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 export const requestBetween = (s, a, b) => s.requests.find((r) => (r.from === a && r.to === b) || (r.from === b && r.to === a));
 export const mySettings = (s = state, id = state.me) => ({
-  recordMyVisits: true, keepVisitors: true, autoDeleteDays: 0, profilePublic: true, whoCanMessage: 'everyone',
+  recordMyVisits: true, keepVisitors: true, autoDeleteDays: 0, profilePublic: true, whoCanMessage: 'everyone', whoCanRequest: 'everyone',
   postAudience: 'public', showLastSeen: true, showReadReceipts: true, darkMode: false, mutedUsers: [], notifOff: [], ...(s.settings[id] || {}),
 });
 

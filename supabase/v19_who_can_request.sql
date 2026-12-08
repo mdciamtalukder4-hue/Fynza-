@@ -1,0 +1,1 @@
+-- Applied live (v19): user_settings.who_can_request + trigger friendships_check_request (friends-of-friends only option).

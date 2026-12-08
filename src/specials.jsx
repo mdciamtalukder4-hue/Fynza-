@@ -26,10 +26,6 @@ export function PrivacyCheckup() {
   const rows = [
     { k: 'lock', ok: st.profilePublic === false, title: 'Locked profile', now: st.profilePublic === false ? 'Only friends can see your posts and info.' : 'Your profile is public.', fixLabel: 'Lock profile', run: () => lockProfile(true), undo: 'Unlock', undoRun: () => lockProfile(false) },
     { k: 'aud', ok: st.postAudience !== 'public', title: 'Default post audience', now: { public: 'New posts are public.', friends: 'New posts are for friends only.', me: 'New posts are only visible to you.' }[st.postAudience] || '', fixLabel: 'Set to Friends', run: () => updateSettings({ postAudience: 'friends' }) },
-    { k: 'msg', ok: st.whoCanMessage !== 'everyone', title: 'Who can message you', now: st.whoCanMessage === 'everyone' ? 'Anyone can message you.' : 'Messages are restricted.', fixLabel: 'Friends only', run: () => updateSettings({ whoCanMessage: 'friends' }) },
-    { k: 'seen', ok: st.showLastSeen === false, title: 'Last seen', now: st.showLastSeen === false ? 'Your last seen is hidden.' : 'Others can see when you were last online.', fixLabel: 'Hide last seen', run: () => updateSettings({ showLastSeen: false }) },
-    { k: 'read', ok: st.showReadReceipts === false, title: 'Read receipts', now: st.showReadReceipts === false ? 'Read receipts are off.' : 'People can see when you read their messages.', fixLabel: 'Turn off', run: () => updateSettings({ showReadReceipts: false }) },
-    { k: 'visits', ok: st.recordMyVisits === false, title: 'Profile visit recording', now: st.recordMyVisits === false ? 'Your visits to profiles are not recorded.' : 'People see when you visit their profile.', fixLabel: 'Stop recording', run: () => updateSettings({ recordMyVisits: false }) },
   ];
   if (det) {
     const setD = async (patch) => { const next = { ...det, ...patch }; await saveDetails(user.id, { work: '', education: '', current_city: '', hometown: '', relationship: '', website: '', ...next }); setDet(next); };
@@ -63,7 +59,7 @@ export function PrivacyCheckup() {
       {showMfa && (
         <section className="card pad pc-row">
           <span className={'pc-dot ' + (mfa ? 'ok' : 'warn')} aria-hidden="true">{mfa ? '✓' : mfa === null ? '…' : '!'}</span>
-          <div className="grow"><b>Two-factor authentication</b><p className="muted">{mfa === null ? 'Checking…' : mfa ? '2FA is on for your account.' : '2FA is off. Turn it on with your phone number for stronger protection.'}</p></div>
+          <div className="grow"><b>Two-factor authentication</b><p className="muted">{mfa === null ? 'Checking…' : mfa ? '2FA is on for your account.' : '2FA is off. Turn it on with one tap for stronger protection.'}</p></div>
           {mfa === false && <a className="btn primary sm" href="#/security">Set up 2FA</a>}
         </section>
       )}
