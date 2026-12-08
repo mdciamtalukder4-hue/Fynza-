@@ -177,6 +177,8 @@ function StoryCreate({ onClose }) {
   const [stk, setStk] = useState(null); // null | 'poll' | 'question'
   const [flt, setFlt] = useState('');
   const [close, setClose] = useState(false);
+  const [mus, setMus] = useState(null); // { file, title }
+  const mfile = useRef();
   const [pq, setPq] = useState('');
   const [opts, setOpts] = useState(['', '']);
   const [qp, setQp] = useState('Ask me anything');
@@ -195,7 +197,7 @@ function StoryCreate({ onClose }) {
     }
     setBusy(true);
     if (img && flt) img = await bakeFilter(img, flt);
-    const err = cloudMe() ? await addStoryOnline({ text: text.trim(), img, bg, poll, question, audience: close ? 'close' : 'all' }) : (addStory({ text: text.trim(), img, bg }), null);
+    const err = cloudMe() ? await addStoryOnline({ text: text.trim(), img, bg, poll, question, audience: close ? 'close' : 'all', audioFile: mus?.file, musicTitle: mus?.title }) : (addStory({ text: text.trim(), img, bg }), null);
     setBusy(false);
     if (err) return toast('Story failed: ' + err);
     toast('Story posted — it will stay for 24 hours.'); onClose();
@@ -210,6 +212,17 @@ function StoryCreate({ onClose }) {
         <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) setImg(await compressImage(f, 800)); }} />
       </div>
       {img0 && <div className="row gap flt-row" aria-label="Filters">{FILTERS.map(([n, c]) => <button key={n} className={'btn ghost sm' + (flt === c ? ' on' : '')} aria-pressed={flt === c} onClick={() => setFlt(c)}>{n}</button>)}</div>}
+      {cloudMe() && (
+        <div className="stk-box mus-box">
+          <div className="row gap"><b className="grow">♪ Music</b>
+            <button className="btn ghost sm" onClick={() => mfile.current.click()}>{mus ? 'Change' : 'Add song from phone'}</button>
+            {mus && <button className="btn ghost sm" onClick={() => setMus(null)}>Remove</button>}
+            <input ref={mfile} type="file" accept="audio/*" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (!f.type.startsWith('audio/')) return toast('Please choose an audio file.'); if (f.size > 8 * 1024 * 1024) return toast('Song is too big. Choose a file under 8 MB.'); setMus({ file: f, title: f.name.replace(/\.[^.]+$/, '').slice(0, 60) }); }} />
+          </div>
+          {mus && <input className="input" maxLength={60} aria-label="Song name" value={mus.title} onChange={(e) => setMus({ ...mus, title: e.target.value })} />}
+          <small className="muted">Use only music you own or have the right to share.</small>
+        </div>
+      )}
       {cloudMe() && <label className="row gap close-row"><input type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} /> <span><b>Close friends only</b> <span className="muted">— only people on your Close friends list can see it. <a href="#/close-friends" onClick={onClose}>Edit list</a></span></span></label>}
       <div className="row gap stk-emo" aria-label="Emoji stickers">{STK.map((e) => <button key={e} className="btn ghost sm" onClick={() => setText((t) => (t + e).slice(0, 140))}>{e}</button>)}</div>
       {cloudMe() ? (
@@ -263,6 +276,9 @@ export function StoryView({ list, start, onClose }) {
   const [vw, setVw] = useState(null); // viewers list sheet
   const st = list[i];
   const online = !!me(s)?.cloud;
+  const [muted, setMuted] = useState(false);
+  const aud = useRef();
+  useEffect(() => { const a = aud.current; if (a && st?.audioUrl) { a.currentTime = 0; a.play().catch(() => {}); } }, [st?.id]); // eslint-disable-line
   useEffect(() => { if (st) markSeenLocal(st.id); if (online && st && st.author !== s.me) markStorySeen(st.id).catch(() => {}); }, [st?.id]); // eslint-disable-line
   const showViewers = async () => { paused.current = true; try { setVw(await storyViewers(st.id) || []); } catch (e) { toast('Could not load viewers.'); paused.current = false; } };
   const group = list.map((x, k) => [x, k]).filter(([x]) => x.author === st?.author).map(([, k]) => k);
@@ -289,6 +305,10 @@ export function StoryView({ list, start, onClose }) {
       <div className="story-bars">{group.map((k, n) => <div key={k} className="story-bar2"><i style={{ width: (n < pos ? 100 : n === pos ? Math.min(100, pct) : 0) + '%' }} /></div>)}</div>
       <div className="story-who"><Avatar user={a} size={36} /><b>{a?.name}</b><small>{timeAgo(st.time)}</small>{st.audience === 'close' && <span className="cf-badge">★ Close friends</span>}</div>
       <button className="icon-btn story-x" aria-label="Close story" onClick={onClose}>✕</button>
+      {st.audioUrl && <>
+        <audio ref={aud} key={st.id} src={st.audioUrl} loop autoPlay muted={muted} preload="auto" />
+        <button className="music-pill" onClick={() => setMuted(!muted)} aria-label={muted ? 'Unmute music' : 'Mute music'}><span className={'eq' + (muted ? ' off' : '')}><i /><i /><i /></span><span className="mt">{st.music || 'Music'}</span>{muted ? '🔇' : '🔊'}</button>
+      </>}
       {st.text && <p className="story-text">{st.text}</p>}
       {online && st.cloud && (st.poll || st.question) && <StorySticker key={st.id} st={st} owner={st.author === s.me} pause={(v) => { paused.current = v; }} />}
       {st.author !== s.me && <StoryReply key={st.id} st={st} pause={(v) => { paused.current = v; }} />}

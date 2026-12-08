@@ -755,3 +755,12 @@ a>.m-ic,.m-ic{flex:0 0 36px!important;width:36px!important;max-width:36px!import
 .ok-line{display:flex;align-items:center;gap:6px;color:#0A8A55;font-weight:700;margin:6px 0}
 
 .fld{margin:6px 0}.fld-row{display:flex;gap:8px;align-items:center}.fld-row .input{flex:1;min-width:0}.fld-row .fv{flex:0 0 108px;font-size:13px;padding:10px 8px}
+
+/* story music */
+.mus-box small{display:block;margin-top:4px}
+.music-pill{position:absolute;left:50%;transform:translateX(-50%);top:84px;z-index:6;display:flex;align-items:center;gap:8px;max-width:78%;background:rgba(10,20,60,.55);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer}
+.music-pill .mt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}.eq i{width:3px;background:#fff;border-radius:2px;animation:eqb .9s ease-in-out infinite}
+.eq i:nth-child(1){height:6px}.eq i:nth-child(2){height:12px;animation-delay:.2s}.eq i:nth-child(3){height:8px;animation-delay:.4s}
+.eq.off i{animation:none;height:4px}
+@keyframes eqb{50%{transform:scaleY(.4)}}

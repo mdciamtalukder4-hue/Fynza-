@@ -89,10 +89,15 @@ export function Toggle({ on, onChange, label, hint }) {
 export function Badge({ on, size = 16 }) {
   if (!on) return null;
   return (
-    <svg className="vbadge" width={size} height={size} viewBox="0 0 24 24" role="img" aria-label="FYNZA Verified" style={{ verticalAlign: '-3px', marginLeft: 4 }}>
+    <svg className="vbadge" width={size} height={size} viewBox="0 0 24 24" role="img" aria-label="FYNZA Verified" style={{ verticalAlign: '-3px', marginLeft: 4, filter: 'drop-shadow(0 1px 2px rgba(7,87,245,.45))' }}>
       <title>FYNZA Verified</title>
-      <path fill="#1F6BFF" d="M12 1.8l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.2l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z" />
-      <path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <defs>
+        <linearGradient id="vbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#38C0FF" /><stop offset=".55" stopColor="#0A66FF" /><stop offset="1" stopColor="#0645D1" /></linearGradient>
+        <linearGradient id="vbs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /></linearGradient>
+      </defs>
+      <path fill="url(#vbg)" d="M12.00 3.00 Q15.21 0.02 16.50 4.21 Q20.77 3.23 19.79 7.50 Q23.98 8.79 21.00 12.00 Q23.98 15.21 19.79 16.50 Q20.77 20.77 16.50 19.79 Q15.21 23.98 12.00 21.00 Q8.79 23.98 7.50 19.79 Q3.23 20.77 4.21 16.50 Q0.02 15.21 3.00 12.00 Q0.02 8.79 4.21 7.50 Q3.23 3.23 7.50 4.21 Q8.79 0.02 12.00 3.00 Z" />
+      <path fill="url(#vbs)" d="M12.00 3.00 Q15.21 0.02 16.50 4.21 Q20.77 3.23 19.79 7.50 Q23.98 8.79 21.00 12.00 Q23.98 15.21 19.79 16.50 Q20.77 20.77 16.50 19.79 Q15.21 23.98 12.00 21.00 Q8.79 23.98 7.50 19.79 Q3.23 20.77 4.21 16.50 Q0.02 15.21 3.00 12.00 Q0.02 8.79 4.21 7.50 Q3.23 3.23 7.50 4.21 Q8.79 0.02 12.00 3.00 Z" />
+      <path d="M7.2 12.4l3.2 3.2 6.4-6.9" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

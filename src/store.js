@@ -581,7 +581,7 @@ export const toggleSave = (postId) => {
 };
 
 // ---------- stories ----------
-export async function addStoryOnline(a) { try { await cloud.createStory(state.me, { text: a.text, imgDataUrl: a.img, bg: a.bg, poll: a.poll, question: a.question, audience: a.audience }); await refreshMedia(); return null; } catch (e) { return e.message; } }
+export async function addStoryOnline(a) { try { await cloud.createStory(state.me, { text: a.text, imgDataUrl: a.img, bg: a.bg, poll: a.poll, question: a.question, audience: a.audience, audioFile: a.audioFile, musicTitle: a.musicTitle }); await refreshMedia(); return null; } catch (e) { return e.message; } }
 export const deleteStory = (id) => {
   const st = state.stories.find((x) => x.id === id);
   set((s) => { s.stories = s.stories.filter((x) => x.id !== id || x.author !== s.me); });
