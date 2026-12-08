@@ -78,15 +78,27 @@ export function TwoFactor({ onDone }) {
   const [enr, setEnr] = useState(null); const [code, setCode] = useState(''); const [ph, setPh] = useState(''); const [busy, setBusy] = useState(false);
   const verified = (list || []).filter((f) => f.status === 'verified');
   const start = async () => { setBusy(true); try { setEnr(await mfaStartEnroll('phone', ph)); setCode(''); } catch (e) { toast(e.message); } setBusy(false); };
+  const startApp = async () => { setBusy(true); try { const f = await mfaStartEnroll('totp'); setEnr({ ...f, kind: 'totp' }); setCode(''); } catch (e) { toast(e.message); } setBusy(false); };
+  const copyKey = async (t) => { try { await navigator.clipboard.writeText(t); toast('Key copied.'); } catch (e) { toast('Press and hold the key to copy it.'); } };
   const finish = async () => { try { await mfaFinishEnroll(enr.id, code); toast('2FA enabled.'); setEnr(null); reload(); onDone && onDone(); } catch (e) { toast(e.message); } };
   const off = async (id) => { if (!confirm('Turn off 2FA? Your account will be less secure.')) return; try { await mfaDisable(id); toast('2FA turned off.'); reload(); } catch (e) { toast(e.message); } };
   return (
     <section className="card pad"><b>Two-step login (2FA)</b>
-      <p className="muted">When you log in, FYNZA sends a 6-digit code by text message to your phone. No extra app needed. Anyone can turn this on themselves.</p>
+      <p className="muted">After your password, FYNZA asks for a 6-digit code. Best way: use an Authenticator app (Google Authenticator, Microsoft Authenticator, Authy). No SMS needed and it works offline.</p>
       {verified.length > 0 ? (
         <>
           <p><IoShieldCheckmark color="#16A34A" /> 2FA is on{verified[0].phone ? ' for ' + verified[0].phone.replace(/.(?=.{3})/g, '•') : ''} (this session: {sessionAal()}).</p>
           {verified.map((f) => <button key={f.id} className="btn ghost danger" onClick={() => off(f.id)}>Turn off 2FA</button>)}
+        </>
+      ) : enr?.kind === 'totp' ? (
+        <>
+          <p><b>1.</b> Tap the button. Your Authenticator app opens and adds FYNZA by itself.</p>
+          <a className="btn primary" href={enr.totp?.uri}>Open Authenticator app</a>
+          <p className="muted">If nothing opens, copy this key and in the app choose "Enter a setup key":</p>
+          <div className="row gap"><code style={{ wordBreak: 'break-all', userSelect: 'all' }}>{enr.totp?.secret}</code><button className="btn ghost sm" onClick={() => copyKey(enr.totp?.secret)}>Copy</button></div>
+          <p><b>2.</b> Type the 6-digit code the app shows:</p>
+          <input className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+          <div className="row gap"><button className="btn primary" disabled={code.length !== 6} onClick={finish}>Turn on</button><button className="btn ghost" onClick={() => setEnr(null)}>Cancel</button></div>
         </>
       ) : enr ? (
         <>
@@ -96,6 +108,9 @@ export function TwoFactor({ onDone }) {
         </>
       ) : (
         <>
+          <button className="btn primary" disabled={busy} onClick={startApp}>{busy ? 'Please wait…' : 'Use an Authenticator app (recommended)'}</button>
+          <hr />
+          <b>Or by text message</b>
           <label className="muted" htmlFor="f2ph">Your mobile number</label>
           <PhoneInput id="f2ph" value={ph} onChange={setPh} />
           <button className="btn primary" disabled={busy || ph.trim().length < 6} onClick={start}>{busy ? 'Sending…' : 'Text me a code'}</button>

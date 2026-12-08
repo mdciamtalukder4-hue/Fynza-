@@ -6,6 +6,7 @@ import {
   isMuted, toggleMute,
 } from './store.js';
 import { askReport, COUNTRIES, countryName } from './monet.jsx';
+import { ViewAsSheet } from './flows.jsx';
 import { Avatar, Sheet, toast, go, back, Empty, LocalNote, Badge, Video } from './ui.jsx';
 import { PostCard, canSee, StoryView, allSeen } from './feed.jsx';
 import * as api from './profileApi.js';
@@ -276,6 +277,7 @@ export function Profile({ id }) {
   const [sv, setSv] = useState(false);
   const [editD, setEditD] = useState(false);
   const [viewSet, setViewSet] = useState(false);
+  const [viewAs, setViewAs] = useState(false);
   const [pro, setPro] = useState(false);
   const [flags, setFlags] = useState({ locked: false, pro: false, cat: '' });
   const [flagsOk, setFlagsOk] = useState(false);
@@ -374,6 +376,7 @@ export function Profile({ id }) {
 
       {edit && <EditProfile user={u} onClose={() => setEdit(false)} />}
       {editD && <EditDetails meId={user.id} d={details} onSaved={setDetails} onClose={() => setEditD(false)} />}
+      {viewAs && <ViewAsSheet onClose={() => setViewAs(false)} />}
       {viewSet && <ViewSettings meId={user.id} d={details} onSaved={setDetails} onClose={() => setViewSet(false)} />}
       {pro && <ProSheet meId={user.id} flags={flags} onChange={setFlags} onClose={() => setPro(false)} />}
       {menu && (
@@ -384,8 +387,9 @@ export function Profile({ id }) {
               {user.cloud ? (
                 <>
                   <button className="menu-item" onClick={() => { setMenu(false); setEditD(true); }}>Edit details</button>
+                  <button className="menu-item" onClick={() => { setMenu(false); setViewAs(true); }}>View as</button>
                   <button className="menu-item" onClick={() => { setMenu(false); toggleLock(); }}>{flags.locked ? 'Unlock profile' : 'Lock profile'}</button>
-                  <button className="menu-item" onClick={() => { setMenu(false); setPro(true); }}>Professional mode: {flags.pro ? 'On' : 'Off'}</button>
+                  <button className="menu-item" onClick={() => { setMenu(false); if (!flags.pro) go('#/pro'); else setPro(true); }}>Professional mode: {flags.pro ? 'On' : 'Off'}</button>
                   <button className="menu-item" onClick={() => { setMenu(false); setViewSet(true); }}>Profile view settings</button>
                 </>
               ) : <div className="pad"><LocalOnly what="Profile lock, Professional mode and details" /></div>}

@@ -3,11 +3,11 @@ import {
   IoPerson, IoShieldCheckmark, IoLockClosed, IoBriefcase, IoStatsChart, IoStar, IoTime, IoEye, IoBan, IoList, IoCash, IoHelpCircle, IoLogOut, IoChevronForward,
   IoCheckmarkCircle, IoImages, IoServer, IoKey, IoCard,
 } from 'react-icons/io5';
-import { useStore, me, mySettings, updateSettings, blockUser, unblockUser, logout, clearDemo, toggleMute } from './store.js';
+import { useStore, me, mySettings, updateSettings, blockUser, unblockUser, logout, clearDemo, toggleMute, addAccount, switchAccount } from './store.js';
 import { Avatar, Sheet, toast, go, Toggle } from './ui.jsx';
 import { Head } from './more.jsx';
 import { ConnectSheet } from './auth.jsx';
-import { isOnline, rest, patchMyProfile, changePassword } from './supabase.js';
+import { isOnline, rest, patchMyProfile, changePassword, listAccounts } from './supabase.js';
 import { IoDownload, IoTrash } from 'react-icons/io5';
 import { PRO_CATS, setPro } from './profileApi.js';
 
@@ -116,7 +116,7 @@ function ProCard({ user }) {
       <p className="muted">Switch your account to a professional profile: show a category under your name and get Insights about your posts, reels and followers.</p>
       {on === null ? <p className="muted">Loading…</p> : (<>
         <label className="toggle-row"><span><b>Category</b></span><select className="input sel" value={cat} onChange={(e) => setCat(e.target.value)}>{PRO_CATS.map((c) => <option key={c}>{c}</option>)}</select></label>
-        {!on && <button className="btn primary big" disabled={busy} onClick={() => apply(true)}><IoBriefcase /> Switch to Professional</button>}
+        {!on && <button className="btn primary big" disabled={busy} onClick={() => go('#/pro')}><IoBriefcase /> Switch to Professional</button>}
         {on && <>
           <p className="ok-line"><IoCheckmarkCircle /> Professional mode is on · {cat}</p>
           <button className="btn ghost" disabled={busy} onClick={() => apply(true)}>Save category</button>
@@ -194,6 +194,16 @@ export function Settings() {
         {blocked.map((u) => <div className="person" key={u.id}><Avatar user={u} size={40} /><b className="grow">{u.name}</b><button className="btn ghost sm" onClick={() => unblockUser(u.id)}>Unblock</button></div>)}
         <small className="muted"><IoBan size={12} /> To block someone, use the ⋯ menu on their profile.</small>
       </Group>
+
+      {isOnline() && user.cloud && <Group title="Accounts on this phone">
+        <div className="person"><Avatar user={user} size={40} /><div className="grow"><b>{user.name}</b><small className="muted">@{user.username} · using now</small></div><IoCheckmarkCircle color="#16A34A" /></div>
+        {listAccounts().filter((a) => a.id !== user.id).map((a) => (
+          <div className="person" key={a.id}><div className="avatar" style={{ width: 40, height: 40, display: 'grid', placeItems: 'center', fontWeight: 700 }}>{(a.name || '?')[0]}</div><div className="grow"><b>{a.name}</b><small className="muted">@{a.username}</small></div>
+            <button className="btn ghost sm" onClick={async () => { const m = await switchAccount(a.id); if (m) toast(m); }}>Switch</button></div>
+        ))}
+        <button className="btn ghost" onClick={() => { addAccount(); go('#/'); }}>Add account</button>
+        <small className="muted">Log in to a second account without logging out of this one. Accounts stay saved on this phone only. Log out removes the current account from the list.</small>
+      </Group>}
 
       <Group title="More">
         <Row icon={IoHelpCircle} color="#475569" title="Help & support" to="#/help" />

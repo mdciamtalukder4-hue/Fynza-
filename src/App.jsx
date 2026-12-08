@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
+import { ProFlow } from './flows.jsx';
 import { useStore, me, refreshAll, notifShown, mySettings } from './store.js';
 import { useHash, go, Avatar, Wordmark, LogoMark, Toaster } from './ui.jsx';
 import { Welcome, Login, Register, Forgot, ResetPassword } from './auth.jsx';
@@ -99,6 +100,7 @@ export default function App() {
     case 'group': page = <GroupPage id={arg} />; break;
     case 'page': page = <PagePage id={arg} />; break;
     case 'settings': page = <Settings />; break;
+    case 'pro': page = <ProFlow />; break;
     case 'help': page = <Help />; break;
     case 'security': page = <SecurityPage />; break;
     case 'verify': page = <VerifyPage />; break;

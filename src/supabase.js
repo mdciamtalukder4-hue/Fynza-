@@ -90,8 +90,26 @@ export const getSession = () => { try { return JSON.parse(localStorage.getItem(S
 const putSession = (s) => {
   if (!s) return localStorage.removeItem(SES_KEY);
   const ses = { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600), user: s.user };
-  localStorage.setItem(SES_KEY, JSON.stringify(ses)); return ses;
+  localStorage.setItem(SES_KEY, JSON.stringify(ses));
+  try { const a = listAccounts(); const i = a.findIndex((x) => x.id === ses.user?.id); if (i >= 0) { a[i].session = ses; localStorage.setItem(ACC_KEY, JSON.stringify(a)); } } catch (e) { /* ignore */ }
+  return ses;
 };
+// ---- more than one account on this phone (Add account / Switch account) ----
+const ACC_KEY = 'fynza_accounts';
+export const listAccounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY) || '[]'); } catch (e) { return []; } };
+export function rememberAccount(p) {
+  const s = getSession(); if (!s || !p?.id) return;
+  const a = listAccounts(); const i = a.findIndex((x) => x.id === p.id);
+  const row = { id: p.id, name: p.name || '', username: p.username || '', avatar: p.avatar_url || p.avatar || '', session: s };
+  if (i >= 0) a[i] = row; else a.push(row);
+  try { localStorage.setItem(ACC_KEY, JSON.stringify(a.slice(0, 5))); } catch (e) { /* ignore */ }
+}
+export function forgetAccount(id) { try { localStorage.setItem(ACC_KEY, JSON.stringify(listAccounts().filter((x) => x.id !== id))); } catch (e) { /* ignore */ } }
+export const detachSession = () => localStorage.removeItem(SES_KEY); // leave this phone's saved account in place, just stop using it
+export function activateAccount(id) {
+  const acc = listAccounts().find((x) => x.id === id); if (!acc) throw new Error('This account was removed from the phone.');
+  localStorage.setItem(SES_KEY, JSON.stringify(acc.session));
+}
 
 export async function validSession() {
   let s = getSession();
@@ -165,6 +183,7 @@ export async function mfaLoginVerify(factorId, token, code) {
 }
 export async function cloudSignOut() {
   const s = getSession(); putSession(null);
+  if (s?.user?.id) forgetAccount(s.user.id);
   if (s) { try { await call('/auth/v1/logout', { method: 'POST', token: s.access_token }); } catch (e) { /* ignore */ } }
 }
 

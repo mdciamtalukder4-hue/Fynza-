@@ -3,7 +3,7 @@
 // In Phase 3 this file is replaced by the real Supabase backend with the same functions.
 import { useSyncExternalStore } from 'react';
 import * as cloud from './cloud.js';
-import { isOnline, cloudSignUp, cloudSignIn, cloudSignOut, usernameAvailable, validSession, fetchMyProfile, patchMyProfile, passwordProblems, mfaLoginVerify, mfaResend, verifyPhoneOtp, resendPhoneOtp, normalizePhone, looksLikePhone } from './supabase.js';
+import { rememberAccount, activateAccount, forgetAccount, detachSession, isOnline, cloudSignUp, cloudSignIn, cloudSignOut, usernameAvailable, validSession, fetchMyProfile, patchMyProfile, passwordProblems, mfaLoginVerify, mfaResend, verifyPhoneOtp, resendPhoneOtp, normalizePhone, looksLikePhone } from './supabase.js';
 
 const KEY = 'fynza_v2';
 const DAY = 86400000;
@@ -123,10 +123,23 @@ export async function login(emailOrUser, password) {
   return null;
 }
 export const logout = () => { cloudSignOut(); set((s) => { s.me = null; }); };
+// Add another account: keep the current one saved on this phone, then show the login page.
+export const addAccount = () => { detachSession(); set((s) => { s.me = null; }); };
+export async function switchAccount(id) {
+  try {
+    activateAccount(id);
+    const ses = await validSession();
+    if (!ses) { forgetAccount(id); return 'This login has expired. Please log in to that account again.'; }
+    const p = await fetchMyProfile();
+    if (!p) return 'Profile not found.';
+    adopt(p, ''); window.location.hash = '#/'; setTimeout(() => window.location.reload(), 50); return null;
+  } catch (e) { return e.message; }
+}
 
 // ---------- online (Supabase) accounts ----------
 function adopt(profile, email) {
   if (profile.banned) { cloudSignOut(); set((s) => { s.me = null; }); throw new Error('Your account has been suspended. Contact an admin.'); }
+  rememberAccount(profile);
   set((s) => {
     const prev = s.users[profile.id] || {};
     s.users = { ...s.users, [profile.id]: cloud.toUser(profile, { email: email || prev.email }) };
