@@ -3,6 +3,7 @@ import { IoArrowBack, IoEllipsisHorizontal, IoPersonAdd, IoChatbubbleEllipses, I
 import {
   useStore, me, updateProfile, recordVisit, areFriends, requestBetween, sendRequest, acceptRequest, declineRequest, unfriend, toggleFollow,
   isBlocked, blockUser, unblockUser, report, openChat, compressImage, mySettings, visitsOfMe, fullTime, fetchUserOnline, loadProfileExtras, openChatOnline, liveStories, getState,
+  isMuted, toggleMute,
 } from './store.js';
 import { askReport, COUNTRIES, countryName } from './monet.jsx';
 import { Avatar, Sheet, toast, go, back, Empty, LocalNote, Badge, Video } from './ui.jsx';
@@ -393,6 +394,7 @@ export function Profile({ id }) {
           ) : (
             <>
               <button className="menu-item" onClick={() => { setMenu(false); askReport('user', id); }}>Report profile</button>
+              <button className="menu-item" onClick={() => { toggleMute(id); setMenu(false); toast(isMuted(getState(), id) ? 'Muted. Their posts are hidden from your feed.' : 'Unmuted.'); }}>{isMuted(s, id) ? 'Unmute' : 'Mute'} {u.name}</button>
               <button className="menu-item danger" onClick={() => { blockUser(id); setMenu(false); toast('Blocked.'); }}>Block {u.name}</button>
             </>
           )}

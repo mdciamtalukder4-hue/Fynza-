@@ -773,3 +773,7 @@ a>.m-ic,.m-ic{flex:0 0 36px!important;width:36px!important;max-width:36px!import
 .music-pill .mt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}.music-pill .mt small{font-weight:500;font-size:10.5px;opacity:.85;max-width:44vw;overflow:hidden;text-overflow:ellipsis}
 
 .danger-fill{background:linear-gradient(180deg,#F0506A,#C81E3C)!important}
+
+/* Dark mode: invert the whole page, then flip photos/videos back so they keep their real colours */
+html.dark{filter:invert(1) hue-rotate(180deg);background:#fff}
+html.dark img,html.dark video,html.dark canvas,html.dark .avatar img,html.dark .story-ring,html.dark iframe,html.dark .no-invert{filter:invert(1) hue-rotate(180deg)}

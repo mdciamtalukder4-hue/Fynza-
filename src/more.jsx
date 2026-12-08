@@ -10,7 +10,7 @@ import {
   visitsOfMe, removeVisit, clearVisits, mySettings, updateSettings, blockUser, unblockUser, compressImage,
 } from './store.js';
 import { Avatar, Sheet, toast, go, back, Empty, Toggle, Video, LocalNote, Badge, ShareWing, RepostLoop } from './ui.jsx';
-import { sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, deletePost, addPost, addPostOnline, deleteReel, toggleFollow, report, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
+import { notifShown, sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, deletePost, addPost, addPostOnline, deleteReel, toggleFollow, report, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
 import { PostCard, canSee, ReactionPicker, RxBurst } from './feed.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { ConnectSheet } from './auth.jsx';
@@ -359,7 +359,7 @@ export function MenuPage() {
 export function Notifications() {
   const s = useStore();
   const user = me(s);
-  const list = s.notifs.filter((n) => n.to === user.id);
+  const list = s.notifs.filter((n) => n.to === user.id && notifShown(s, n));
   const [seen] = useState(() => new Set(list.filter((n) => !n.read).map((n) => n.id)));
   useEffect(() => { markNotifsRead(); }, []);
   const text = (n) => ({ like: 'reacted to your post.', comment: 'commented on your post.', share: 'shared your post.', friend_request: 'sent you a friend request.', visit: 'viewed your profile.', friend_accept: 'accepted your friend request.', system: '' }[n.type] || n.text);

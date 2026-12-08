@@ -62,8 +62,14 @@ export const isBlocked = (s, a, b) => s.blocks.some(([x, y]) => (x === a && y ==
 export const requestBetween = (s, a, b) => s.requests.find((r) => (r.from === a && r.to === b) || (r.from === b && r.to === a));
 export const mySettings = (s = state, id = state.me) => ({
   recordMyVisits: true, keepVisitors: true, autoDeleteDays: 0, profilePublic: true, whoCanMessage: 'everyone',
-  postAudience: 'public', showLastSeen: true, showReadReceipts: true, ...(s.settings[id] || {}),
+  postAudience: 'public', showLastSeen: true, showReadReceipts: true, darkMode: false, mutedUsers: [], notifOff: [], ...(s.settings[id] || {}),
 });
+
+// Notification types the person turned off in Settings are hidden from the list and the unread badge.
+export const NOTIF_GROUPS = { reactions: ['like'], comments: ['comment'], shares: ['share'], requests: ['friend_request'], visits: ['visit'] };
+export const notifShown = (s, n) => { const off = mySettings(s).notifOff || []; return !off.some((g) => (NOTIF_GROUPS[g] || []).includes(n.type)); };
+export const isMuted = (s, id) => (mySettings(s).mutedUsers || []).includes(id);
+export function toggleMute(id) { const cur = mySettings().mutedUsers || []; updateSettings({ mutedUsers: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] }); }
 
 export function timeAgo(t) {
   const d = Math.max(0, now() - t);

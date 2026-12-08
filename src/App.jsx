@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
-import { useStore, me, refreshAll } from './store.js';
+import { useStore, me, refreshAll, notifShown, mySettings } from './store.js';
 import { useHash, go, Avatar, Wordmark, LogoMark, Toaster } from './ui.jsx';
 import { Welcome, Login, Register, Forgot, ResetPassword } from './auth.jsx';
 import { SecurityPage, VerifyPage, AdsPage, CreatorPage, MoneyHub, ReportLayer } from './monet.jsx';
@@ -50,6 +50,8 @@ export default function App() {
   const hash = useHash();
   const [, path = '', arg = ''] = hash.replace(/\?.*$/, '').split('/');
   const user = me(s);
+  const dark = !!(user && mySettings(s).darkMode);
+  useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
   const [tick, setTick] = useState(0);
   const doRefresh = async () => { setTick((t) => t + 1); try { await refreshAll(); } catch (e) { /* errors are shown by the store */ } };
   const pr = usePullRefresh(!!user, doRefresh);
@@ -107,7 +109,7 @@ export default function App() {
     default: page = <Feed />;
   }
   const full = path === 'chat' || path === 'reels';
-  const unread = s.notifs.filter((n) => n.to === user.id && !n.read).length;
+  const unread = s.notifs.filter((n) => n.to === user.id && !n.read && notifShown(s, n)).length;
   const reqs = s.requests.filter((r) => r.to === user.id).length;
   const active = path || 'feed';
 

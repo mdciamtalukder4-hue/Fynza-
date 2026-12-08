@@ -3,7 +3,7 @@ import {
   IoPerson, IoShieldCheckmark, IoLockClosed, IoBriefcase, IoStatsChart, IoStar, IoTime, IoEye, IoBan, IoList, IoCash, IoHelpCircle, IoLogOut, IoChevronForward,
   IoCheckmarkCircle, IoImages, IoServer, IoKey, IoCard,
 } from 'react-icons/io5';
-import { useStore, me, mySettings, updateSettings, blockUser, unblockUser, logout, clearDemo } from './store.js';
+import { useStore, me, mySettings, updateSettings, blockUser, unblockUser, logout, clearDemo, toggleMute } from './store.js';
 import { Avatar, Sheet, toast, go, Toggle } from './ui.jsx';
 import { Head } from './more.jsx';
 import { ConnectSheet } from './auth.jsx';
@@ -134,6 +134,7 @@ export function Settings() {
   const s = useStore(); const user = me(s); const st = mySettings(s);
   const online = !!user.cloud;
   const blocked = s.blocks.filter(([a]) => a === user.id).map(([, b]) => s.users[b]).filter(Boolean);
+  const muted = (st.mutedUsers || []).map((id) => s.users[id]).filter(Boolean);
   const fid = 'FZ-' + String(user.id).replace(/[^a-z0-9]/gi, '').slice(-8).toUpperCase();
   return (
     <div className="stack">
@@ -164,6 +165,22 @@ export function Settings() {
         <Toggle on={st.showReadReceipts} onChange={(v) => updateSettings({ showReadReceipts: v })} label="Read receipts (Seen)" hint="If turned off, others will not see 'Seen' when you read their messages." />
         <Row icon={IoEye} color="#2DB2FF" title="Profile visitors" hint="Who viewed my profile and its privacy" to="#/visitors" />
         {online && <Row icon={IoStar} color="#1FA85A" title="Close friends" hint="Share stories with a smaller list" to="#/close-friends" />}
+      </Group>
+
+      <Group title="Notifications">
+        <small className="muted">Choose what appears in your notification list and the red badge.</small>
+        {[['reactions', 'Reactions on my posts'], ['comments', 'Comments'], ['shares', 'Shares'], ['requests', 'Friend requests'], ['visits', 'Profile visits']].map(([k, label]) => (
+          <Toggle key={k} on={!(st.notifOff || []).includes(k)} label={label} onChange={(v) => updateSettings({ notifOff: v ? (st.notifOff || []).filter((x) => x !== k) : [...(st.notifOff || []), k] })} />
+        ))}
+      </Group>
+
+      <Group title="Display">
+        <Toggle on={!!st.darkMode} onChange={(v) => updateSettings({ darkMode: v })} label="Dark mode" hint="Easier on the eyes at night. Photos and videos keep their real colours." />
+      </Group>
+
+      <Group title="Muted people">
+        {muted.length === 0 && <p className="muted">No muted people. Muting hides someone's posts from your feed without unfriending or blocking them. Use the ⋯ menu on their profile.</p>}
+        {muted.map((u) => <div className="person" key={u.id}><Avatar user={u} size={40} /><b className="grow">{u.name}</b><button className="btn ghost sm" onClick={() => toggleMute(u.id)}>Unmute</button></div>)}
       </Group>
 
       <Group title="Your content & activity">

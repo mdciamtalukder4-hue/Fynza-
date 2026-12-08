@@ -5,6 +5,7 @@ import {
   useStore, me, uid, timeAgo, addPost, addPostOnline, refreshFeed, sameWorld, deletePost, react, addComment, sharePost, toggleSave, addStory, addStoryOnline, deleteStory, liveStories,
   areFriends, isBlocked, compressImage, saveVideo, sendRequest, acceptRequest, declineRequest, requestBetween, report, blockUser, mySettings, saveError,
   fullTime, loadMoreFeed, openPostOnline, ensureUsers, deleteComment, toggleCommentLike, publishNow, openChatOnline, openChat, sendMessage,
+  isMuted,
 } from './store.js';
 import { askReport, SponsoredSlot } from './monet.jsx';
 import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing } from './ui.jsx';
@@ -659,7 +660,7 @@ export function Feed() {
   const user = me(s);
   const [creating, setCreating] = useState(false);
   const [more, setMore] = useState(false);
-  const base = s.posts.filter((p) => canSee(s, p) && !p.groupId && !p.extra);
+  const base = s.posts.filter((p) => canSee(s, p) && !p.groupId && !p.extra && !isMuted(s, p.author));
   const [mode, setModeS] = useState(() => { try { return localStorage.getItem('fynza_feed_mode') === 'latest' ? 'latest' : 'smart'; } catch (e) { return 'smart'; } });
   const setMode = (m) => { setModeS(m); try { localStorage.setItem('fynza_feed_mode', m); } catch (e) { /* ignore */ } };
   // order is recomputed only when the set of posts or the mode changes, so posts do not jump around while you react
