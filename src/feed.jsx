@@ -1,3 +1,4 @@
+import { MusicPicker } from './musicx.jsx';
 import { useRef, useState, useEffect, useMemo } from 'react';
 import { IoImage, IoVideocam, IoEllipsisHorizontal, IoThumbsUp, IoThumbsUpOutline, IoChatbubbleOutline, IoShareSocialOutline, IoBookmark, IoBookmarkOutline, IoGlobeOutline, IoPeopleOutline, IoLockClosedOutline, IoAdd, IoSend, IoAlbumsOutline, IoTimeOutline, IoLinkOutline, IoPaperPlaneOutline } from 'react-icons/io5';
 import {
@@ -177,7 +178,8 @@ function StoryCreate({ onClose }) {
   const [stk, setStk] = useState(null); // null | 'poll' | 'question'
   const [flt, setFlt] = useState('');
   const [close, setClose] = useState(false);
-  const [mus, setMus] = useState(null); // { file, title }
+  const [mus, setMus] = useState(null); // { file, title } or { ext: {url,title,credit}, title }
+  const [mp, setMp] = useState(false);
   const mfile = useRef();
   const [pq, setPq] = useState('');
   const [opts, setOpts] = useState(['', '']);
@@ -197,7 +199,7 @@ function StoryCreate({ onClose }) {
     }
     setBusy(true);
     if (img && flt) img = await bakeFilter(img, flt);
-    const err = cloudMe() ? await addStoryOnline({ text: text.trim(), img, bg, poll, question, audience: close ? 'close' : 'all', audioFile: mus?.file, musicTitle: mus?.title }) : (addStory({ text: text.trim(), img, bg }), null);
+    const err = cloudMe() ? await addStoryOnline({ text: text.trim(), img, bg, poll, question, audience: close ? 'close' : 'all', audioFile: mus?.file, musicTitle: mus?.title, musicExt: mus?.ext }) : (addStory({ text: text.trim(), img, bg }), null);
     setBusy(false);
     if (err) return toast('Story failed: ' + err);
     toast('Story posted — it will stay for 24 hours.'); onClose();
@@ -215,11 +217,14 @@ function StoryCreate({ onClose }) {
       {cloudMe() && (
         <div className="stk-box mus-box">
           <div className="row gap"><b className="grow">♪ Music</b>
-            <button className="btn ghost sm" onClick={() => mfile.current.click()}>{mus ? 'Change' : 'Add song from phone'}</button>
+            <button className="btn primary sm" onClick={() => setMp(true)}>Free music</button>
+            <button className="btn ghost sm" onClick={() => mfile.current.click()}>{mus?.file ? 'Change' : 'My phone'}</button>
             {mus && <button className="btn ghost sm" onClick={() => setMus(null)}>Remove</button>}
             <input ref={mfile} type="file" accept="audio/*" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (!f.type.startsWith('audio/')) return toast('Please choose an audio file.'); if (f.size > 8 * 1024 * 1024) return toast('Song is too big. Choose a file under 8 MB.'); setMus({ file: f, title: f.name.replace(/\.[^.]+$/, '').slice(0, 60) }); }} />
           </div>
-          {mus && <input className="input" maxLength={60} aria-label="Song name" value={mus.title} onChange={(e) => setMus({ ...mus, title: e.target.value })} />}
+          {mus && !mus.ext && <input className="input" maxLength={60} aria-label="Song name" value={mus.title} onChange={(e) => setMus({ ...mus, title: e.target.value })} />}
+          {mus?.ext && <p className="muted">♪ <b>{mus.ext.title}</b></p>}
+          {mp && <MusicPicker onClose={() => setMp(false)} onPick={(x) => setMus({ ext: x, title: x.title })} />}
           <small className="muted">Use only music you own or have the right to share.</small>
         </div>
       )}
@@ -307,7 +312,7 @@ export function StoryView({ list, start, onClose }) {
       <button className="icon-btn story-x" aria-label="Close story" onClick={onClose}>✕</button>
       {st.audioUrl && <>
         <audio ref={aud} key={st.id} src={st.audioUrl} loop autoPlay muted={muted} preload="auto" />
-        <button className="music-pill" onClick={() => setMuted(!muted)} aria-label={muted ? 'Unmute music' : 'Mute music'}><span className={'eq' + (muted ? ' off' : '')}><i /><i /><i /></span><span className="mt">{st.music || 'Music'}</span>{muted ? '🔇' : '🔊'}</button>
+        <button className="music-pill" onClick={() => setMuted(!muted)} aria-label={muted ? 'Unmute music' : 'Mute music'}><span className={'eq' + (muted ? ' off' : '')}><i /><i /><i /></span><span className="mt">{st.music || 'Music'}{st.musicCredit ? <small>{st.musicCredit.split(' · ').slice(0, 2).join(' · ')}</small> : null}</span>{muted ? '🔇' : '🔊'}</button>
       </>}
       {st.text && <p className="story-text">{st.text}</p>}
       {online && st.cloud && (st.poll || st.question) && <StorySticker key={st.id} st={st} owner={st.author === s.me} pause={(v) => { paused.current = v; }} />}
