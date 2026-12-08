@@ -21,8 +21,8 @@ export const setLock = (lock) => rpc('set_profile_lock', { p_lock: !!lock });
 
 // details row: null when it does not exist or RLS hides it from this viewer
 export async function loadDetails(id) {
-  const r = await rest('profile_details?select=*&user_id=eq.' + id);
-  return r[0] || null;
+  const r = await rpc('get_profile_details', { p_id: id }); // per-field privacy is applied on the server
+  return r && typeof r === 'object' ? r : null;
 }
 export function cleanWebsite(v) {
   v = (v || '').trim(); if (!v) return '';
@@ -30,7 +30,7 @@ export function cleanWebsite(v) {
   try { const u = new URL(v); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) return null; return u.href; } catch (e) { return null; }
 }
 export async function saveDetails(meId, d) {
-  const row = { user_id: meId, work: d.work.trim(), education: d.education.trim(), current_city: d.current_city.trim(), hometown: d.hometown.trim(), relationship: d.relationship, website: d.website, birthday: d.birthday || null, details_visibility: d.details_visibility, friends_visibility: d.friends_visibility };
+  const row = { user_id: meId, work: d.work.trim(), education: d.education.trim(), current_city: d.current_city.trim(), hometown: d.hometown.trim(), relationship: d.relationship, website: d.website, birthday: d.birthday || null, country: d.country || '', field_vis: d.field_vis || {}, details_visibility: d.details_visibility, friends_visibility: d.friends_visibility };
   await rest('profile_details?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: row });
   return row;
 }

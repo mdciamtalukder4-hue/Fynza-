@@ -143,6 +143,7 @@ export function Settings() {
 
       <Group title="More">
         <Row icon={IoHelpCircle} color="#475569" title="Help & support" to="#/help" />
+        <Row icon={IoCheckmarkCircle} color="#475569" title="About FYNZA" hint={'Version: ' + process.env.FYNZA_VER} onClick={() => toast('FYNZA ' + process.env.FYNZA_VER)} right={<span />} />
         <Row icon={IoServer} color="#475569" title="Database connection" hint={isOnline() ? (online ? '● Online' : '● Online mode on, local account') : '○ Local mode'} onClick={() => setConn(true)} />
         {s.demoOn && <button className="btn ghost" onClick={() => { clearDemo(); toast('Demo data removed.'); }}>Remove demo people &amp; posts</button>}
         <button className="btn ghost danger" onClick={() => { logout(); go('#/'); }}><IoLogOut /> Log out</button>

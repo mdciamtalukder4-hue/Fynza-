@@ -753,3 +753,5 @@ a>.m-ic,.m-ic{flex:0 0 36px!important;width:36px!important;max-width:36px!import
 .set-tx{flex:1;display:flex;flex-direction:column;min-width:0}
 .set-tx small{color:#6A7BA3;font-size:12.5px}
 .ok-line{display:flex;align-items:center;gap:6px;color:#0A8A55;font-weight:700;margin:6px 0}
+
+.fld{margin:6px 0}.fld-row{display:flex;gap:8px;align-items:center}.fld-row .input{flex:1;min-width:0}.fld-row .fv{flex:0 0 108px;font-size:13px;padding:10px 8px}

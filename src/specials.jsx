@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore, me, mySettings, updateSettings, lockProfile } from './store.js';
 import { mfaFactors } from './supabase.js';
+import { loadDetails, saveDetails } from './profileApi.js';
 import { toast, LocalNote } from './ui.jsx';
 import { Head } from './more.jsx';
 
@@ -12,6 +13,8 @@ export function PrivacyCheckup() {
   const cloud = !!user?.cloud;
   const [mfa, setMfa] = useState(cloud ? null : undefined);
   const [busy, setBusy] = useState('');
+  const [det, setDet] = useState(cloud ? null : undefined);
+  useEffect(() => { if (cloud) loadDetails(user.id).then((d) => setDet(d || {})).catch(() => setDet(undefined)); }, [cloud]); // eslint-disable-line
   useEffect(() => {
     if (!cloud) return undefined;
     let on = true;
@@ -28,6 +31,15 @@ export function PrivacyCheckup() {
     { k: 'read', ok: st.showReadReceipts === false, title: 'Read receipts', now: st.showReadReceipts === false ? 'Read receipts are off.' : 'People can see when you read their messages.', fixLabel: 'Turn off', run: () => updateSettings({ showReadReceipts: false }) },
     { k: 'visits', ok: st.recordMyVisits === false, title: 'Profile visit recording', now: st.recordMyVisits === false ? 'Your visits to profiles are not recorded.' : 'People see when you visit their profile.', fixLabel: 'Stop recording', run: () => updateSettings({ recordMyVisits: false }) },
   ];
+  if (det) {
+    const setD = async (patch) => { const next = { ...det, ...patch }; await saveDetails(user.id, { work: '', education: '', current_city: '', hometown: '', relationship: '', website: '', ...next }); setDet(next); };
+    const fvv = det.field_vis || {};
+    rows.push(
+      { k: 'about', ok: (det.details_visibility || 'public') !== 'public', title: 'Who can open your About section', now: { public: 'Anyone can see the details you share.', friends: 'Only friends can open your About section.', me: 'Only you can open your About section.' }[det.details_visibility || 'public'], fixLabel: 'Friends only', run: () => setD({ details_visibility: 'friends' }), undo: 'Make public', undoRun: () => setD({ details_visibility: 'public' }) },
+      { k: 'frl', ok: (det.friends_visibility || 'public') !== 'public', title: 'Who can see your friends list', now: { public: 'Anyone can see your friends list.', friends: 'Only friends can see your friends list.', me: 'Only you can see your friends list.' }[det.friends_visibility || 'public'], fixLabel: 'Friends only', run: () => setD({ friends_visibility: 'friends' }), undo: 'Make public', undoRun: () => setD({ friends_visibility: 'public' }) },
+      { k: 'byr', ok: (fvv.birth_year || 'me') === 'me', title: 'Birth year', now: (fvv.birth_year || 'me') === 'me' ? 'Only you can see the year you were born.' : 'Your birth year is visible to ' + (fvv.birth_year === 'friends' ? 'friends.' : 'everyone.'), fixLabel: 'Only me', run: () => setD({ field_vis: { ...fvv, birth_year: 'me' } }) },
+    );
+  }
   const showMfa = cloud && mfa !== undefined;
   const total = rows.length + (showMfa ? 1 : 0);
   const score = rows.filter((r) => r.ok).length + (showMfa && mfa ? 1 : 0);

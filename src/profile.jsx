@@ -4,10 +4,11 @@ import {
   useStore, me, updateProfile, recordVisit, areFriends, requestBetween, sendRequest, acceptRequest, declineRequest, unfriend, toggleFollow,
   isBlocked, blockUser, unblockUser, report, openChat, compressImage, mySettings, visitsOfMe, fullTime, fetchUserOnline, loadProfileExtras, openChatOnline, liveStories, getState,
 } from './store.js';
-import { askReport } from './monet.jsx';
+import { askReport, COUNTRIES, countryName } from './monet.jsx';
 import { Avatar, Sheet, toast, go, back, Empty, LocalNote, Badge, Video } from './ui.jsx';
 import { PostCard, canSee, StoryView, allSeen } from './feed.jsx';
 import * as api from './profileApi.js';
+import { rest } from './supabase.js';
 
 function EditProfile({ user, onClose }) {
   const [name, setName] = useState(user.name);
@@ -44,9 +45,9 @@ function EditProfile({ user, onClose }) {
 const LocalOnly = ({ what }) => <div className="local-note">{what} is available with an online account only.</div>;
 
 // ---------- details (About) ----------
-const fmtBirthday = (d) => { try { return new Date(d + 'T00:00:00').toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+const fmtBirthday = (d, noYear) => { try { return new Date(d + 'T00:00:00').toLocaleDateString([], noYear ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
 function DetailsCard({ d, own, onEdit }) {
-  const rows = d ? [['Works at', d.work], ['Studied at', d.education], ['Lives in', d.current_city], ['From', d.hometown], ['Relationship', d.relationship], ['Website', d.website], ['Birthday', d.birthday && fmtBirthday(d.birthday)]].filter((r) => r[1]) : [];
+  const rows = d ? [['Works at', d.work], ['Studied at', d.education], ['Lives in', d.current_city], ['From', d.hometown], ['Country', d.country && countryName(d.country)], ['Relationship', d.relationship], ['Website', d.website], ['Birthday', d.birthday && fmtBirthday(d.birthday, d.hide_year || (own && (d.field_vis?.birth_year || 'me') === 'hidden'))]].filter((r) => r[1]) : [];
   if (!rows.length && !own) return null;
   return (
     <div className="card pad pv2-about">
@@ -60,28 +61,40 @@ function DetailsCard({ d, own, onEdit }) {
 function VisSelect({ id, value, onChange }) {
   return <select id={id} className="input" value={value} onChange={(e) => onChange(e.target.value)}>{api.VIS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>;
 }
+const FIELDS = [['work', 'Work', 'Where do you work?'], ['education', 'Education', 'School or university'], ['current_city', 'Current city', ''], ['hometown', 'Hometown', ''], ['country', 'Country', ''], ['relationship', 'Relationship', ''], ['website', 'Website', 'https://example.com'], ['birthday', 'Birthday (day and month)', '']];
 function EditDetails({ meId, d, onSaved, onClose }) {
-  const [f, setF] = useState({ work: '', education: '', current_city: '', hometown: '', relationship: '', website: '', details_visibility: 'public', friends_visibility: 'public', ...(d || {}), birthday: d?.birthday || '' });
+  const [f, setF] = useState({ work: '', education: '', current_city: '', hometown: '', country: '', relationship: '', website: '', details_visibility: 'public', friends_visibility: 'public', ...(d || {}), birthday: d?.birthday || '' });
+  const [fv, setFv] = useState({ birthday: 'public', birth_year: 'me', ...(d?.field_vis || {}) });
   const [busy, setBusy] = useState(false);
+  useEffect(() => { // first time: bring in the birthday given at sign-up
+    if (f.birthday) return; rest('profile_private?select=birthday').then((r) => r?.[0]?.birthday && setF((x) => ({ ...x, birthday: x.birthday || r[0].birthday }))).catch(() => {});
+  }, []); // eslint-disable-line
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const vis = (k) => <select aria-label={k + ' visibility'} className="input fv" value={fv[k] || 'public'} onChange={(e) => setFv({ ...fv, [k]: e.target.value })}>{api.VIS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>;
   const save = async () => {
     const w = api.cleanWebsite(f.website);
     if (w === null) return toast('Website must be a valid http or https address.');
     setBusy(true);
-    try { const row = await api.saveDetails(meId, { ...f, website: w }); toast('Details saved.'); onSaved(row); onClose(); }
+    try { const row = await api.saveDetails(meId, { ...f, website: w, field_vis: fv }); toast('Details saved.'); onSaved(row); onClose(); }
     catch (e) { toast('Could not save: ' + e.message); setBusy(false); }
   };
   return (
     <Sheet title="Edit details" onClose={onClose}>
-      <label htmlFor="dw">Work</label><input id="dw" className="input" maxLength={80} value={f.work} onChange={set('work')} />
-      <label htmlFor="de">Education</label><input id="de" className="input" maxLength={80} value={f.education} onChange={set('education')} />
-      <label htmlFor="dc">Current city</label><input id="dc" className="input" maxLength={60} value={f.current_city} onChange={set('current_city')} />
-      <label htmlFor="dh">Hometown</label><input id="dh" className="input" maxLength={60} value={f.hometown} onChange={set('hometown')} />
-      <label htmlFor="dr">Relationship</label>
-      <select id="dr" className="input" value={f.relationship} onChange={set('relationship')}>{api.REL.map((r) => <option key={r} value={r}>{r || 'Not set'}</option>)}</select>
-      <label htmlFor="dp">Website</label><input id="dp" className="input" inputMode="url" maxLength={120} placeholder="https://example.com" value={f.website} onChange={set('website')} />
-      <label htmlFor="db">Birthday</label><input id="db" type="date" className="input" value={f.birthday} onChange={set('birthday')} />
-      <label htmlFor="dv">Who can see my details</label><VisSelect id="dv" value={f.details_visibility} onChange={(v) => setF({ ...f, details_visibility: v })} />
+      <p className="muted small">Choose who sees each detail: Public, Friends or Only me.</p>
+      {FIELDS.map(([k, label, ph]) => (
+        <div key={k} className="fld">
+          <label htmlFor={'d_' + k}>{label}</label>
+          <div className="fld-row">
+            {k === 'relationship' ? <select id="d_relationship" className="input" value={f.relationship} onChange={set('relationship')}>{api.REL.map((r) => <option key={r} value={r}>{r || 'Not set'}</option>)}</select>
+              : k === 'country' ? <select id="d_country" className="input" value={f.country} onChange={set('country')}><option value="">Not set</option>{COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}</select>
+              : k === 'birthday' ? <input id="d_birthday" type="date" className="input" value={f.birthday} onChange={set('birthday')} />
+              : <input id={'d_' + k} className="input" maxLength={k === 'website' ? 120 : 80} placeholder={ph} inputMode={k === 'website' ? 'url' : undefined} value={f[k]} onChange={set(k)} />}
+            {vis(k)}
+          </div>
+        </div>
+      ))}
+      <div className="fld"><label>Birth year</label><div className="fld-row"><span className="muted small grow">Show the year of your birthday to:</span>{vis('birth_year')}</div></div>
+      <label htmlFor="dv">Overall: who can open my About section</label><VisSelect id="dv" value={f.details_visibility} onChange={(v) => setF({ ...f, details_visibility: v })} />
       <label htmlFor="df">Who can see my friends list</label><VisSelect id="df" value={f.friends_visibility} onChange={(v) => setF({ ...f, friends_visibility: v })} />
       <button className="btn primary big" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
     </Sheet>
