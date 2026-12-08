@@ -8,8 +8,27 @@ const MOODS = ['Chill', 'Happy', 'Upbeat', 'Lo-fi', 'Piano', 'Acoustic', 'Cinema
 export const licLabel = (l, v) => (l ? ('CC ' + String(l).toUpperCase() + (v ? ' ' + v : '')).replace('CC CC0', 'CC0').replace('CC PDM', 'Public domain') : '');
 export const isHttps = (u) => /^https:\/\/[A-Za-z0-9.-]+\//.test(u || '');
 
+// Trending: real chart songs (30-second previews) through Apple's public iTunes API. No key needed.
+const CH = { us: 'Global / US', gb: 'UK', in: 'India', ca: 'Canada', au: 'Australia' };
+async function chart(cc) {
+  const r = await fetch(`https://rss.applemarketingtools.com/api/v2/${cc}/music/most-played/50/songs.json`);
+  if (!r.ok) throw new Error('Charts are not available right now.');
+  const ids = ((await r.json()).feed?.results || []).map((x) => x.id).join(',');
+  const l = await fetch(`https://itunes.apple.com/lookup?id=${ids}&entity=song&country=${cc}`);
+  if (!l.ok) throw new Error('Charts are not available right now.');
+  return mapIt((await l.json()).results);
+}
+async function itSearch(term) {
+  const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=30`);
+  if (!r.ok) throw new Error('Music search is not available right now.');
+  return mapIt((await r.json()).results);
+}
+const mapIt = (a) => (a || []).filter((x) => x.previewUrl && isHttps(x.previewUrl)).map((x) => ({ id: 'it' + x.trackId, url: x.previewUrl, title: x.trackName, creator: x.artistName, art: x.artworkUrl60, apple: true, duration: 30000 }));
+
 export function MusicPicker({ onPick, onClose }) {
-  const [q, setQ] = useState('chill');
+  const [tab, setTab] = useState('top');
+  const [cc, setCc] = useState('us');
+  const [q, setQ] = useState('');
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
   const [play, setPlay] = useState('');
@@ -17,6 +36,8 @@ export function MusicPicker({ onPick, onClose }) {
   const run = async (term) => {
     setRows(null); setErr('');
     try {
+      if (tab === 'top') { setRows(term ? await itSearch(term) : await chart(cc)); return; }
+      term = term || 'chill';
       const u = `${API}?q=${encodeURIComponent(term)}&category=music&license=cc0,by,pdm&page_size=20&mature=false`;
       const r = await fetch(u, { headers: { Accept: 'application/json' } });
       if (!r.ok) throw new Error(r.status === 429 ? 'Too many searches. Try again in a minute.' : 'Music search is not available right now.');
@@ -24,7 +45,8 @@ export function MusicPicker({ onPick, onClose }) {
       setRows((j.results || []).filter((x) => isHttps(x.url) && x.title).slice(0, 20));
     } catch (e) { setErr(e.message || 'Could not load music.'); setRows([]); }
   };
-  useEffect(() => { run('chill'); return () => { aud.current?.pause(); }; }, []); // eslint-disable-line
+  useEffect(() => { aud.current?.pause(); setPlay(''); setQ(''); run(''); }, [tab, cc]); // eslint-disable-line
+  useEffect(() => () => { aud.current?.pause(); }, []);
   const toggle = (x) => {
     const a = aud.current; if (!a) return;
     if (play === x.id) { a.pause(); setPlay(''); return; }
@@ -32,17 +54,19 @@ export function MusicPicker({ onPick, onClose }) {
   };
   const pick = (x) => {
     aud.current?.pause();
-    const lic = licLabel(x.license, x.license_version);
-    onPick({ url: x.url, title: String(x.title).slice(0, 60), credit: (`${x.creator || 'Unknown artist'} · ${lic} · ${x.foreign_landing_url || ''}`).slice(0, 290) });
+    const lic = x.apple ? '30s preview via Apple Music' : licLabel(x.license, x.license_version);
+    onPick({ url: x.url, title: String(x.title).slice(0, 60), credit: (`${x.creator || 'Unknown artist'} · ${lic}${x.foreign_landing_url ? ' · ' + x.foreign_landing_url : ''}`).slice(0, 290) });
     onClose();
   };
   return (
-    <Sheet title="Free music" onClose={onClose}>
+    <Sheet title="Music" onClose={onClose}>
+      <div className="row gap"><button className={'btn sm ' + (tab === 'top' ? 'primary' : 'ghost')} onClick={() => setTab('top')}>Trending songs</button><button className={'btn sm ' + (tab === 'free' ? 'primary' : 'ghost')} onClick={() => setTab('free')}>Free library</button></div>
+      {tab === 'top' && <div className="row gap mood-row">{Object.keys(CH).map((k) => <button key={k} className={'btn sm ' + (cc === k && !q ? 'primary' : 'ghost')} onClick={() => setCc(k)}>{CH[k]}</button>)}</div>}
       <form className="row gap" onSubmit={(e) => { e.preventDefault(); if (q.trim()) run(q.trim()); }}>
         <input className="input grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs, mood or artist" aria-label="Search music" />
         <button className="btn primary">Search</button>
       </form>
-      <div className="row gap mood-row">{MOODS.map((m) => <button key={m} className="btn ghost sm" onClick={() => { setQ(m); run(m); }}>{m}</button>)}</div>
+      {tab === 'free' && <div className="row gap mood-row">{MOODS.map((m) => <button key={m} className="btn ghost sm" onClick={() => { setQ(m); run(m); }}>{m}</button>)}</div>}
       <audio ref={aud} onEnded={() => setPlay('')} />
       {rows === null && <p className="muted">Loading…</p>}
       {err && <p className="muted">{err}</p>}
@@ -51,12 +75,13 @@ export function MusicPicker({ onPick, onClose }) {
         {(rows || []).map((x) => (
           <div className="mus-item" key={x.id}>
             <button className="mus-play" aria-label={play === x.id ? 'Pause preview' : 'Play preview'} onClick={() => toggle(x)}>{play === x.id ? '❚❚' : '▶'}</button>
-            <div className="grow mus-meta"><b>{x.title}</b><small>{x.creator || 'Unknown artist'} · {licLabel(x.license, x.license_version)}{x.duration ? ' · ' + Math.round(x.duration / 1000) + 's' : ''}</small></div>
+            {x.art && <img src={x.art} alt="" width="40" height="40" style={{ borderRadius: 8 }} />}
+            <div className="grow mus-meta"><b>{x.title}</b><small>{x.creator || 'Unknown artist'} · {x.apple ? '30s preview' : licLabel(x.license, x.license_version)}{x.duration ? ' · ' + Math.round(x.duration / 1000) + 's' : ''}</small></div>
             <button className="btn primary sm" onClick={() => pick(x)}>Use</button>
           </div>
         ))}
       </div>
-      <small className="muted">Songs come from Openverse. Each keeps its artist credit, which is shown on your story as the license asks.</small>
+      <small className="muted">{tab === 'top' ? 'Trending songs are 30-second previews provided by Apple. The artist name is shown on your story.' : 'Free library songs come from Openverse. Each keeps its artist credit, which is shown on your story as the license asks.'}</small>
     </Sheet>
   );
 }
