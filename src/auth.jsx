@@ -137,7 +137,7 @@ export function Login() {
     if (r && r.mfa) setMfa(r.mfa); else if (r) setErr(r); else go('#/feed');
   };
   if (mfa) return (
-    <AuthFrame title="Two-step verification" sub={mfa.type === 'phone' ? 'We sent a 6-digit code by text message to ' + (mfa.phone ? mfa.phone.replace(/.(?=.{3})/g, '•') : 'your phone') + '.' : 'Enter the 6-digit code from your authenticator app.'}>
+    <AuthFrame title="Two-step verification" sub={mfa.type === 'phone' ? 'We sent a 6-digit code by text message to ' + (mfa.phone ? mfa.phone.replace(/.(?=.{3})/g, '•') : 'your phone') + '.' : 'Enter the login code from FYNZA on the phone where you turned 2FA on: Settings, Security, Login code.'}>
       <form onSubmit={submit} className="form">
         <label htmlFor="mfc">Code</label>
         <input id="mfc" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />

@@ -3,6 +3,7 @@
 // In Phase 3 this file is replaced by the real Supabase backend with the same functions.
 import { useSyncExternalStore } from 'react';
 import * as cloud from './cloud.js';
+import { totpCode, getKey, uidFromToken } from './totp.js';
 import { rememberAccount, activateAccount, forgetAccount, detachSession, isOnline, cloudSignUp, cloudSignIn, cloudSignOut, usernameAvailable, validSession, fetchMyProfile, patchMyProfile, passwordProblems, mfaLoginVerify, mfaResend, verifyPhoneOtp, resendPhoneOtp, normalizePhone, looksLikePhone } from './supabase.js';
 
 const KEY = 'fynza_v2';
@@ -305,6 +306,10 @@ export async function resendPhoneCode(phone = pendingPhone) { try { await resend
 async function cloudLogin(key, password) {
   try {
     const r = await cloudSignIn(key, password);
+    if (r?.mfa && r.mfa.type === 'totp') { // this phone holds the key: no typing needed
+      const secret = getKey(uidFromToken(r.mfa.token));
+      if (secret) { try { await mfaLoginVerify(r.mfa.factorId, r.mfa.token, await totpCode(secret)); return finishCloudLogin(key); } catch (e) { /* fall back to typing the code */ } }
+    }
     if (r?.mfa) { pendingMfa = { ...r.mfa, email: key }; return { mfa: { type: r.mfa.type, phone: r.mfa.phone } }; }
     return finishCloudLogin(key);
   } catch (e) { return e.message; }
