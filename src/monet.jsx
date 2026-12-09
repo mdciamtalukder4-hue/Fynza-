@@ -159,7 +159,7 @@ export function SecurityPage() {
     <NeedOnline>{() => (
       <div className="stack">
         <Head title="Security" />
-        <section className="card pad"><b>Your security</b><p className="muted">Passwords are hashed in Supabase Auth; we never see them. 5 wrong login attempts lock the account for 15 minutes. Private messages are encrypted in transit (HTTPS) and protected by access control in the database — but end-to-end encryption is not available yet.</p></section>
+        <section className="card pad"><b>Your security</b><p className="muted">Passwords are stored encrypted (hashed); we never see them. 5 wrong login attempts lock the account for 15 minutes. Private messages are encrypted in transit (HTTPS) and protected by access control in the database — but end-to-end encryption is not available yet.</p></section>
         <PasswordBox />
         <TwoFactor />
         <section className="card pad"><b>Logout from all devices</b><p className="muted">If you suspect someone has accessed your account, press this, then change your password.</p>

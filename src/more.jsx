@@ -460,11 +460,7 @@ export function Settings() {
         {blocked.length === 0 && <p className="muted">No blocked users.</p>}
         {blocked.map((u) => <div className="person" key={u.id}><Avatar user={u} size={40} /><b className="grow">{u.name}</b><button className="btn ghost sm" onClick={() => unblockUser(u.id)}>Unblock</button></div>)}
       </section>
-      <section className="card pad"><b>Database</b>
-        <p className="muted">{isOnline() ? (user.cloud ? '● Online: your account, name and bio are saved to Supabase. Posts, photos, messages, etc. are still on this phone only (they will go online in Phase 4+).' : '● Online mode is on, but you are using a local account. Log out and create an online account.') : '○ Local mode: all data stays in this browser only. Connect the database to go online.'}</p>
-        <button className="btn ghost" onClick={() => setConn(true)}>{isOnline() ? 'Database connection' : 'Connect database'}</button>
-        {conn && <ConnectSheet onClose={() => setConn(false)} />}
-      </section>
+      
       <section className="card pad"><b>Data</b>
         <p className="muted">Demo users and posts are samples only.</p>
         {s.demoOn && <button className="btn ghost" onClick={() => { clearDemo(); toast('Demo data removed.'); }}>Remove demo people &amp; posts</button>}

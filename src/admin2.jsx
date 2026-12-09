@@ -146,7 +146,7 @@ function Payments() {
   const gl = (sets || []).find((x) => x.key === 'payments_enabled')?.value === 'true';
   return (
     <>
-      <section className="card pad"><b>Global payment switch: {gl ? 'ON' : 'OFF'}</b><p className="muted">This cannot be turned on from the app — a developer will turn it on in the Supabase SQL editor once the merchant account and integration are ready. Each method can be turned on/off separately, but it will not turn on unless it is &quot;integration ready&quot;.</p></section>
+      <section className="card pad"><b>Global payment switch: {gl ? 'ON' : 'OFF'}</b><p className="muted">This cannot be turned on from the app — a developer will turn it on in the secure admin console once the merchant account and integration are ready. Each method can be turned on/off separately, but it will not turn on unless it is &quot;integration ready&quot;.</p></section>
       <Err e={err} />
       <section className="card pad"><b>Payment methods</b>
         {(rows || []).map((m) => (

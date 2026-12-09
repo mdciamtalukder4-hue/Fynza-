@@ -71,9 +71,7 @@ export function Welcome() {
       <div className="welcome-card">
         <button className="btn primary big" onClick={() => go('#/register')}>Get Started</button>
         <button className="btn link" onClick={() => go('#/login')}>Log In</button>
-        <button className="link-btn center" onClick={() => setConn(true)}>{isOnline() ? '● Online mode (Supabase) — change' : '○ Local mode (only this phone) — Connect database'}</button>
       </div>
-      {conn && <ConnectSheet onClose={() => setConn(false)} />}
     </div>
   );
 }
