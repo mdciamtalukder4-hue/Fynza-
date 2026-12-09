@@ -310,7 +310,7 @@ export function StoryView({ list, start, onClose }) {
       <button className="icon-btn story-x" aria-label="Close story" onClick={onClose}>✕</button>
       {st.audioUrl && <>
         <audio ref={aud} key={st.id} src={st.audioUrl} loop autoPlay muted={muted} preload="auto" />
-        <button className="music-pill" onClick={() => setMuted(!muted)} aria-label={muted ? 'Unmute music' : 'Mute music'}><span className={'eq' + (muted ? ' off' : '')}><i /><i /><i /></span><span className="mt">{st.music || 'Music'}{st.musicCredit ? <small>{st.musicCredit.split(' · ').slice(0, 2).join(' · ')}</small> : null}</span>{muted ? '🔇' : '🔊'}</button>
+        <button className="music-pill" onClick={() => setMuted(!muted)} aria-label={muted ? 'Unmute music' : 'Mute music'}>{st.musicArt ? <img className="mp-art" src={st.musicArt} alt="" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}<span className={'eq' + (muted ? ' off' : '')}><i /><i /><i /></span><span className="mt">{st.music || 'Music'}{st.musicCredit ? <small>{st.musicCredit.split(' · ').slice(0, 2).join(' · ')}</small> : null}</span>{muted ? '🔇' : '🔊'}</button>
       </>}
       {st.text && <p className="story-text">{st.text}</p>}
       {online && st.cloud && (st.poll || st.question) && <StorySticker key={st.id} st={st} owner={st.author === s.me} pause={(v) => { paused.current = v; }} />}

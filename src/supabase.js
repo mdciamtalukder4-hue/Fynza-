@@ -111,17 +111,28 @@ export function activateAccount(id) {
   localStorage.setItem(SES_KEY, JSON.stringify(acc.session));
 }
 
+let refreshing = null; // one refresh at a time, so parallel requests never burn the same refresh token
 export async function validSession() {
-  let s = getSession();
+  const s = getSession();
   if (!s) return null;
   if (s.expires_at - 60 > Date.now() / 1000) return s;
-  try {
-    const r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } });
-    return putSession(r);
-  } catch (e) {
-    if (e.status === 400 || e.status === 401 || e.status === 403) { putSession(null); return null; } // refresh token no longer valid
-    return s; // offline: keep old session for now
-  }
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    try {
+      const r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } });
+      return putSession(r);
+    } catch (e) {
+      const now = getSession();
+      if (now && now.refresh_token !== s.refresh_token) return now; // another tab/request already refreshed
+      if (e.status === 400 || e.status === 401 || e.status === 403) {
+        // only sign out when the server clearly says the token is dead; keep session on doubt
+        if (/refresh_token_not_found|already_used|session_not_found|invalid_grant/i.test((e.raw?.error_code || '') + ' ' + (e.raw?.msg || e.raw?.message || ''))) { putSession(null); return null; }
+        return s;
+      }
+      return s; // offline: keep old session for now
+    } finally { setTimeout(() => { refreshing = null; }, 0); }
+  })();
+  return refreshing;
 }
 
 // ---------- auth ----------

@@ -36,7 +36,7 @@ async function itSearch(term, cc = 'us') {
   if (!r.ok) throw new Error('Music search is not available right now.');
   return mapIt((await r.json()).results);
 }
-const mapIt = (a) => (a || []).filter((x) => x.previewUrl && isHttps(x.previewUrl)).map((x) => ({ id: 'it' + x.trackId, url: x.previewUrl, title: x.trackName, creator: x.artistName, art: x.artworkUrl60, apple: true, duration: 30000 }));
+const mapIt = (a) => (a || []).filter((x) => x.previewUrl && isHttps(x.previewUrl)).map((x) => ({ id: 'it' + x.trackId, url: x.previewUrl, title: x.trackName, creator: x.artistName, art: String(x.artworkUrl100 || x.artworkUrl60 || '').replace('http://','https://'), apple: true, duration: 30000 }));
 
 export function MusicPicker({ onPick, onClose }) {
   const [tab, setTab] = useState('you');
@@ -68,7 +68,7 @@ export function MusicPicker({ onPick, onClose }) {
   const pick = (x) => {
     aud.current?.pause(); if (x.creator) remember(x.creator);
     const lic = x.apple ? '30s preview via Apple Music' : licLabel(x.license, x.license_version);
-    onPick({ url: x.url, title: String(x.title).slice(0, 60), credit: (`${x.creator || 'Unknown artist'} · ${lic}${x.foreign_landing_url ? ' · ' + x.foreign_landing_url : ''}`).slice(0, 290) });
+    onPick({ art: x.art || '', url: x.url, title: String(x.title).slice(0, 60), credit: (`${x.creator || 'Unknown artist'} · ${lic}${x.foreign_landing_url ? ' · ' + x.foreign_landing_url : ''}`).slice(0, 290) });
     onClose();
   };
   return (
@@ -88,7 +88,7 @@ export function MusicPicker({ onPick, onClose }) {
         {(rows || []).map((x) => (
           <div className="mus-item" key={x.id}>
             <button className="mus-play" aria-label={play === x.id ? 'Pause preview' : 'Play preview'} onClick={() => toggle(x)}>{play === x.id ? '❚❚' : '▶'}</button>
-            {x.art && <img src={x.art} alt="" width="40" height="40" style={{ borderRadius: 8 }} />}
+            <span className="mus-art">{x.art ? <img src={x.art} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : <i>♪</i>}</span>
             <div className="grow mus-meta"><b>{x.title}</b><small>{x.creator || 'Unknown artist'} · {x.apple ? '30s preview' : licLabel(x.license, x.license_version)}{x.duration ? ' · ' + Math.round(x.duration / 1000) + 's' : ''}</small></div>
             <button className="btn primary sm" onClick={() => pick(x)}>Use</button>
           </div>
