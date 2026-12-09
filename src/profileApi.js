@@ -6,7 +6,7 @@ const rpc = (name, body = {}) => rest('rpc/' + name, { method: 'POST', body });
 
 export const REL = ['', 'Single', 'In a relationship', 'Engaged', 'Married', 'Complicated'];
 export const VIS = [['public', 'Public'], ['friends', 'Friends'], ['me', 'Only me']];
-export const PRO_CATS = ['Creator', 'Digital creator', 'Video creator', 'Blogger', 'Gamer', 'Photographer', 'Artist', 'Musician/band', 'Actor', 'Comedian', 'Author', 'Journalist', 'Athlete', 'Fitness trainer', 'Chef', 'Fashion & beauty', 'Travel', 'Educator', 'Public figure', 'Entrepreneur', 'Business', 'Local business', 'Product/service', 'Community', 'Other'];
+export const PRO_CATS = ['Creator', 'Digital creator', 'Video creator', 'Blogger', 'Gamer', 'Photographer', 'Artist', 'Musician/band', 'Actor', 'Comedian', 'Author', 'Journalist', 'Athlete', 'Fitness trainer', 'Chef', 'Fashion & beauty', 'Travel', 'Educator', 'Public figure', 'Entrepreneur', 'Businessman', 'Business owner', 'Business', 'Local business', 'Product/service', 'Community', 'Other'];
 
 // profile flags (locked / professional mode); readable by anyone who can read the profile
 export async function loadFlags(id) {
