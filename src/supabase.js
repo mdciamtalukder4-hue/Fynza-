@@ -195,7 +195,7 @@ export async function mfaLoginVerify(factorId, token, code) {
 export async function cloudSignOut() {
   const s = getSession(); putSession(null);
   if (s?.user?.id) forgetAccount(s.user.id);
-  if (s) { try { await call('/auth/v1/logout', { method: 'POST', token: s.access_token }); } catch (e) { /* ignore */ } }
+  if (s) { try { await call('/auth/v1/logout?scope=local', { method: 'POST', token: s.access_token }); } catch (e) { /* ignore */ } }
 }
 
 // ---------- data ----------

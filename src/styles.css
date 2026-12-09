@@ -814,3 +814,6 @@ html.dark .sched-label{background:#40300F;color:#FFD58A;border-color:transparent
 html.dark .seg{background:var(--tint)}
 html.dark .stk-box{background:var(--tint)}
 html.dark .why-line{background:var(--tint)}
+
+.viewas-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0757F5;color:#fff;padding:8px 14px;border-radius:14px;font-size:14px}
+.viewas-bar .btn{background:#fff;color:#0757F5;min-height:32px}

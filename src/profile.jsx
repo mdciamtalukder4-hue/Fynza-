@@ -6,7 +6,7 @@ import {
   isMuted, toggleMute,
 } from './store.js';
 import { askReport, COUNTRIES, countryName } from './monet.jsx';
-import { ViewAsSheet } from './flows.jsx';
+import { ViewAsSheet, detailsAs } from './flows.jsx';
 import { Avatar, Sheet, toast, go, back, Empty, LocalNote, Badge, Video } from './ui.jsx';
 import { PostCard, canSee, StoryView, allSeen } from './feed.jsx';
 import * as api from './profileApi.js';
@@ -268,7 +268,8 @@ export function Profile({ id }) {
   const s = useStore();
   const user = me(s);
   const u = s.users[id];
-  const own = id === user.id;
+  const [asMode, setAsMode] = useState(null); // 'public' | 'friend': preview of my profile as others see it
+  const own = id === user.id && !asMode;
   const online = !!user.cloud && !!u?.cloud;
   const pst = liveStories(s).filter((x) => x.author === id && !!x.cloud === !!user.cloud).sort((p, q) => p.time - q.time);
   const [tab, setTab] = useState('posts');
@@ -300,12 +301,12 @@ export function Profile({ id }) {
     return <Empty title="This profile is not available">{iBlocked && <button className="btn primary sm" onClick={() => { unblockUser(id); toast('Unblocked.'); }}>Unblock {u.name}</button>}</Empty>;
   }
 
-  const friend = areFriends(s, user.id, id);
+  const friend = asMode ? asMode === 'friend' : areFriends(s, user.id, id);
   const req = requestBetween(s, user.id, id);
   const following = s.follows.some(([a, b]) => a === user.id && b === id);
   const locked = !own && !friend && online && flags.locked;
   const hidden = !own && mySettings(s, id).profilePublic === false && !friend;
-  const posts = s.posts.filter((p) => p.author === id && canSee(s, p) && !p.groupId);
+  const posts = s.posts.filter((p) => p.author === id && !p.groupId && (asMode ? (!!p.cloud === !!user.cloud && (p.aud === 'public' || (asMode === 'friend' && p.aud === 'friends'))) : canSee(s, p)));
   const friends = s.friends.filter(([a, b]) => a === id || b === id).map(([a, b]) => s.users[a === id ? b : a]).filter(Boolean);
   const followers = s.follows.filter(([, b]) => b === id).length;
   const photos = posts.filter((p) => p.img);
@@ -318,7 +319,14 @@ export function Profile({ id }) {
     catch (e) { toast('Could not change lock: ' + e.message); }
   };
 
-  const actions = own ? (
+  const shownDetails = asMode ? detailsAs(details, asMode) : details;
+  const actions = asMode ? (
+    <>
+      <button className="btn primary" disabled>{asMode === 'friend' ? 'Friends' : 'Add Friend'}</button>
+      <button className="btn ghost" disabled>Message</button>
+      <button className="btn ghost" disabled>Follow</button>
+    </>
+  ) : own ? (
     <>
       <button className="btn primary" onClick={() => setEdit(true)}>Edit profile</button>
       <a className="btn ghost" href="#/visitors"><IoEye /> Who viewed my profile{visits > 0 && <i className="count">{visits}</i>}</a>
@@ -336,10 +344,11 @@ export function Profile({ id }) {
 
   return (
     <div className="stack">
+      {asMode && <div className="viewas-bar"><span>Viewing your profile as <b>{asMode === 'friend' ? 'a friend' : 'the public'}</b></span><button className="btn sm" onClick={() => setAsMode(null)}>Exit</button></div>}
       <div className="profile-head card">
         <div className="cover" style={u.cover ? { background: `center/cover url(${u.cover})` } : undefined}>
           <button className="icon-btn dark" aria-label="Back" onClick={() => back()}><IoArrowBack size={22} /></button>
-          <button className="icon-btn dark right" aria-label="More" onClick={() => setMenu(true)}><IoEllipsisHorizontal size={22} /></button>
+          <button className="icon-btn dark right" aria-label="More" style={asMode ? { display: 'none' } : undefined} onClick={() => setMenu(true)}><IoEllipsisHorizontal size={22} /></button>
         </div>
         <div className="p-info">
           <div className="p-avatar">{pst.length ? <button className="p-story" aria-label="View story" onClick={() => setSv(true)}><Avatar user={u} size={104} ring seen={allSeen(pst)} /></button> : <Avatar user={u} size={112} />}</div>
@@ -348,7 +357,7 @@ export function Profile({ id }) {
           <p className="muted">@{u.username}</p>
           {online && flags.pro && flags.cat && !locked && <p className="pv2-cat"><IoBriefcase size={13} /> {flags.cat}</p>}
           {!locked && u.bio && <p className="bio">{u.bio}</p>}
-          {online && !locked && details && (details.work || details.current_city) && <p className="pv2-line muted">{[details.work && '💼 ' + details.work, details.current_city && '📍 ' + details.current_city].filter(Boolean).join('  ·  ')}</p>}
+          {online && !locked && shownDetails && (shownDetails.work || shownDetails.current_city) && <p className="pv2-line muted">{[shownDetails.work && '💼 ' + shownDetails.work, shownDetails.current_city && '📍 ' + shownDetails.current_city].filter(Boolean).join('  ·  ')}</p>}
           <div className="p-actions">{actions}</div>
           {!locked && <div className="p-stats"><span><b>{posts.length}</b> Posts</span>{(own || !u.cloud) && <span><b>{friends.length}</b> Friends</span>}<span><b>{followers}</b> Followers</span></div>}
         </div>
@@ -365,7 +374,7 @@ export function Profile({ id }) {
             {tab === 'about' && (
               <>
                 <div className="card pad"><p><b>Name:</b> {u.name}</p><p><b>Username:</b> @{u.username}</p><p><b>Bio:</b> {u.bio || '—'}</p><p><b>Joined:</b> {fullTime(u.created)}</p></div>
-                {online && <DetailsCard d={details} own={own} onEdit={() => setEditD(true)} />}
+                {online && <DetailsCard d={shownDetails} own={own} onEdit={() => setEditD(true)} />}
               </>
             )}
             {tab === 'friends' && <FriendsTab id={id} own={own} u={u} s={s} friends={friends} />}
@@ -376,7 +385,7 @@ export function Profile({ id }) {
 
       {edit && <EditProfile user={u} onClose={() => setEdit(false)} />}
       {editD && <EditDetails meId={user.id} d={details} onSaved={setDetails} onClose={() => setEditD(false)} />}
-      {viewAs && <ViewAsSheet onClose={() => setViewAs(false)} />}
+      {viewAs && <ViewAsSheet onClose={() => setViewAs(false)} onPreview={(w) => { setViewAs(false); setAsMode(w); setTab('posts'); window.scrollTo(0, 0); }} />}
       {viewSet && <ViewSettings meId={user.id} d={details} onSaved={setDetails} onClose={() => setViewSet(false)} />}
       {pro && <ProSheet meId={user.id} flags={flags} onChange={setFlags} onClose={() => setPro(false)} />}
       {menu && (

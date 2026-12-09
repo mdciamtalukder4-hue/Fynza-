@@ -8,7 +8,16 @@ import { PRO_CATS, setPro, loadDetails } from './profileApi.js';
 // ---------- View as: what other people see on my About ----------
 const ROWS = [['work', 'Work'], ['education', 'Education'], ['current_city', 'Lives in'], ['hometown', 'From'], ['country', 'Country'], ['relationship', 'Relationship'], ['website', 'Website'], ['birthday', 'Birthday']];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export function ViewAsSheet({ onClose }) {
+export function detailsAs(d, who) {
+  if (!d) return d;
+  const ok = (lvl) => lvl === 'public' || (who === 'friend' && lvl === 'friends');
+  const fv = d.field_vis || {};
+  if (!ok(d.details_visibility || 'public')) return { ...d, work: '', education: '', current_city: '', hometown: '', country: '', relationship: '', website: '', birthday: '' };
+  const o = { ...d, hide_year: !ok(fv.birth_year || 'me') };
+  for (const [k] of ROWS) if (!ok(fv[k] || 'public')) o[k] = '';
+  return o;
+}
+export function ViewAsSheet({ onClose, onPreview }) {
   const s = useStore(); const user = me(s);
   const [d, setD] = useState(undefined); const [who, setWho] = useState('public');
   useEffect(() => { loadDetails(user.id).then(setD).catch(() => setD(null)); }, [user.id]);
@@ -33,6 +42,7 @@ export function ViewAsSheet({ onClose }) {
         {d && shown.length === 0 && <p className="muted">Nothing is visible to {who === 'public' ? 'the public' : 'friends'}.</p>}
         {shown.map(([l, v]) => <div className="person" key={l}><b style={{ minWidth: 100 }}>{l}</b><span className="grow">{v}</span></div>)}
       </div>
+      {onPreview && <button className="btn primary big" onClick={() => onPreview(who === 'friends' ? 'friend' : 'public')}>See my whole profile as {who === 'friends' ? 'a friend' : 'the public'}</button>}
       <small className="muted">Change who sees each item in Edit details. Birth year stays hidden unless you choose to show it.</small>
     </Sheet>
   );
