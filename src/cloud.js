@@ -119,8 +119,8 @@ export async function loadProfile(id) {
 }
 
 // ---------- Phase 5: friends, follows, notifications, visitors, settings, blocks ----------
-const settingsFromRow = (r) => r && ({ recordMyVisits: r.record_my_visits, keepVisitors: r.keep_visitors, autoDeleteDays: r.auto_delete_days, whoCanMessage: r.who_can_message, whoCanRequest: r.who_can_request || 'everyone', postAudience: r.post_audience, showLastSeen: r.show_last_seen !== false, showReadReceipts: r.show_read_receipts !== false });
-const settingsToRow = { recordMyVisits: 'record_my_visits', keepVisitors: 'keep_visitors', autoDeleteDays: 'auto_delete_days', whoCanMessage: 'who_can_message', whoCanRequest: 'who_can_request', postAudience: 'post_audience', showLastSeen: 'show_last_seen', showReadReceipts: 'show_read_receipts' };
+const settingsFromRow = (r) => r && ({ recordMyVisits: r.record_my_visits, keepVisitors: r.keep_visitors, autoDeleteDays: r.auto_delete_days, whoCanMessage: r.who_can_message, whoCanRequest: r.who_can_request || 'everyone', whoCanComment: r.who_can_comment || 'everyone', postAudience: r.post_audience, showLastSeen: r.show_last_seen !== false, showReadReceipts: r.show_read_receipts !== false });
+const settingsToRow = { recordMyVisits: 'record_my_visits', keepVisitors: 'keep_visitors', autoDeleteDays: 'auto_delete_days', whoCanMessage: 'who_can_message', whoCanRequest: 'who_can_request', whoCanComment: 'who_can_comment', postAudience: 'post_audience', showLastSeen: 'show_last_seen', showReadReceipts: 'show_read_receipts' };
 
 export async function loadSocial(meId) {
   const [fr, fol, notes, visits, st, blocks, me] = await Promise.all([

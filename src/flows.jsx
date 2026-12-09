@@ -97,7 +97,7 @@ export function ProFlow() {
       <div className="row gap" style={{ alignItems: 'center' }}><button className="icon-btn" aria-label="Back" onClick={() => (i ? setI(i - 1) : go('#/settings'))}><IoArrowBack size={22} /></button><b>Professional mode</b></div>
       <div style={{ display: 'flex', gap: 6, margin: '12px 0' }}>{Array.from({ length: STEPS }).map((_, k) => <i key={k} style={{ flex: 1, height: 5, borderRadius: 3, background: k <= i ? '#0757F5' : 'rgba(128,128,128,.35)' }} />)}</div>
       {pages[i]}
-      <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, padding: 12, background: 'var(--bg, #fff)' }}><button className="btn primary big" style={{ width: '100%' }} disabled={busy} onClick={next}>{i === STEPS - 1 ? (busy ? 'Turning on…' : 'Turn on') : 'Next'}</button></div>
+      <div style={{ position: 'sticky', bottom: 70, marginTop: 18, padding: '8px 0', background: 'var(--bg, #fff)', zIndex: 5 }}><button className="btn primary big" style={{ width: '100%' }} disabled={busy} onClick={next}>{i === STEPS - 1 ? (busy ? 'Turning on…' : 'Turn on') : 'Next'}</button></div>
     </div>
   );
 }
