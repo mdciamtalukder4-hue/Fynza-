@@ -181,7 +181,6 @@ function StoryCreate({ onClose }) {
   const [close, setClose] = useState(false);
   const [mus, setMus] = useState(null); // { file, title } or { ext: {url,title,credit}, title }
   const [mp, setMp] = useState(false);
-  const mfile = useRef();
   const [pq, setPq] = useState('');
   const [opts, setOpts] = useState(['', '']);
   const [qp, setQp] = useState('Ask me anything');
@@ -218,10 +217,8 @@ function StoryCreate({ onClose }) {
       {cloudMe() && (
         <div className="stk-box mus-box">
           <div className="row gap"><b className="grow">♪ Music</b>
-            <button className="btn primary sm" onClick={() => setMp(true)}>Free music</button>
-            <button className="btn ghost sm" onClick={() => mfile.current.click()}>{mus?.file ? 'Change' : 'My phone'}</button>
+            <button className="btn primary sm" onClick={() => setMp(true)}>{mus?.title ? 'Change music' : 'Add music'}</button>
             {mus && <button className="btn ghost sm" onClick={() => setMus(null)}>Remove</button>}
-            <input ref={mfile} type="file" accept="audio/*" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (!f.type.startsWith('audio/')) return toast('Please choose an audio file.'); if (f.size > 8 * 1024 * 1024) return toast('Song is too big. Choose a file under 8 MB.'); setMus({ file: f, title: f.name.replace(/\.[^.]+$/, '').slice(0, 60) }); }} />
           </div>
           {mus && !mus.ext && <input className="input" maxLength={60} aria-label="Song name" value={mus.title} onChange={(e) => setMus({ ...mus, title: e.target.value })} />}
           {mus?.ext && <p className="muted">♪ <b>{mus.ext.title}</b></p>}
