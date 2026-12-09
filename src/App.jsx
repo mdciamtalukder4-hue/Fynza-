@@ -110,7 +110,7 @@ export default function App() {
     case 'search': page = <SearchPage />; break;
     default: page = <Feed />;
   }
-  const full = path === 'chat' || path === 'reels';
+  const full = path === 'chat' || path === 'reels' || path === 'pro';
   const unread = s.notifs.filter((n) => n.to === user.id && !n.read && notifShown(s, n)).length;
   const reqs = s.requests.filter((r) => r.to === user.id).length;
   const active = path || 'feed';

@@ -339,7 +339,7 @@ export async function initCloud() {
   const ses = await validSession();
   if (!ses) { set((s) => { s.me = null; }); return; }
   try { const p = await fetchMyProfile(); if (p) adopt(p, u.email); } catch (e) { /* offline: keep local copy */ }
-  if (!pollTimer) pollTimer = setInterval(() => { if (!document.hidden && state.me && state.users[state.me]?.cloud) refreshAll(); }, 45000);
+  if (!pollTimer) pollTimer = setInterval(() => { if (!document.hidden && state.me && state.users[state.me]?.cloud) refreshAll(); }, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
 }
 let pollTimer = null;
@@ -628,7 +628,7 @@ export const reactReel = (id, type) => {
   set((s) => { s.reels = s.reels.map((x) => { if (x.id !== id) return x; const rx = { ...(x.reactions || {}) }; if (next) rx[s.me] = next; else delete rx[s.me]; return { ...x, reactions: rx, likes: Object.keys(rx) }; }); });
   if (r.cloud) track(cloud.setReelReaction(state.me, id, next)).catch((e) => { errorHandler('Could not react: ' + e.message); refreshMedia(); });
 };
-export const toggleReelLike = (id) => reactReel(id, 'like');
+export const toggleReelLike = (id) => reactReel(id, 'love');
 export function addReelComment(id, text, parentId) {
   const r = state.reels.find((x) => x.id === id); if (!r || !text.trim()) return;
   if (r.cloud) return track(cloud.createReelComment(state.me, id, text.trim(), parentId)).then(() => refreshMedia()).catch((e) => errorHandler('Could not comment: ' + e.message));

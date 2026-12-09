@@ -170,7 +170,7 @@ function ReelItem({ r, auto }) {
   const unmute = (e) => { e.stopPropagation(); saveSound(true); setMuted(false); setForced(false); const v = vid(); if (v) { v.muted = false; if (v.paused) v.play().catch(() => {}); } };
   const press = () => { lp.current = false; clearTimeout(timer.current); timer.current = setTimeout(() => { lp.current = true; setPicker(true); }, 420); };
   const rel = () => clearTimeout(timer.current);
-  const likeClick = () => { if (lp.current) { lp.current = false; return; } if (picker) setPicker(false); else reactReel(r.id, mine || 'like'); };
+  const likeClick = () => { if (lp.current) { lp.current = false; return; } if (picker) setPicker(false); else reactReel(r.id, mine || 'love'); };
   const seek = (e) => { const v = vid(); if (!v || !v.duration) return; const b = e.currentTarget.getBoundingClientRect(); const f = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)); v.currentTime = f * v.duration; if (bar.current) bar.current.style.transform = 'scaleX(' + f + ')'; };
   const link = location.origin + location.pathname + '#/reels/' + r.id;
   const doShare = async (how) => {

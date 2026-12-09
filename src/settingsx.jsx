@@ -8,7 +8,7 @@ import { Avatar, Sheet, toast, go, Toggle } from './ui.jsx';
 import { Head } from './more.jsx';
 import { ConnectSheet } from './auth.jsx';
 import { isOnline, rest, patchMyProfile, changePassword, listAccounts } from './supabase.js';
-import { IoDownload, IoTrash } from 'react-icons/io5';
+import { IoDownload, IoTrash, IoPeople, IoSettings, IoNotifications, IoMoon, IoVolumeMute, IoGlobe } from 'react-icons/io5';
 import { PRO_CATS, setPro } from './profileApi.js';
 
 const Row = ({ icon: I, color = '#0757F5', title, hint, to, onClick, right }) => (
@@ -136,6 +136,7 @@ export function Settings() {
   const blocked = s.blocks.filter(([a]) => a === user.id).map(([, b]) => s.users[b]).filter(Boolean);
   const muted = (st.mutedUsers || []).map((id) => s.users[id]).filter(Boolean);
   const fid = 'FZ-' + String(user.id).replace(/[^a-z0-9]/gi, '').slice(-8).toUpperCase();
+  const R = (icon, title, hint, sh, color) => <Row icon={icon} color={color} title={title} hint={hint} onClick={() => setSheet(sh)} />;
   return (
     <div className="stack">
       <Head title="Settings & Privacy" />
@@ -145,17 +146,49 @@ export function Settings() {
         <IoChevronForward color="#8A99B8" />
       </section>
 
-      <Group title="Account">
+      <Group title="Your account">
         {online ? <Row icon={IoPerson} title="Personal details" hint="Name, bio, birthday, gender" onClick={() => setSheet('personal')} /> : <p className="muted">Personal details are available for online accounts.</p>}
         {online && <Row icon={IoKey} color="#6D5BFF" title="Change password" onClick={() => setSheet('pw')} />}
         <Row icon={IoShieldCheckmark} color="#00A86B" title="Password & security" hint="Two-step login, devices, login alerts" to="#/security" />
         <Row icon={IoCheckmarkCircle} color="#14A0FF" title="FYNZA Verified" to="#/verify" />
-        <Row icon={IoDownload} color="#475569" title="Download your information" hint="Profile, posts, stories and friends as a file" onClick={() => downloadMyInfo(s, user)} />
-        {online && <Row icon={IoTrash} color="#D6334A" title="Delete account" hint="Permanently remove your account" onClick={() => setSheet('del')} />}
+        {isOnline() && user.cloud && R(IoPeople, 'Accounts on this phone', 'Add account or switch account', 'accts', '#0A3DC4')}
       </Group>
 
-      {online && <ProCard user={user} />}
+      <Group title="Tools and resources">
+        <Row icon={IoLockClosed} color="#0A3DC4" title="Privacy checkup" hint="Review who sees what" to="#/privacy-checkup" />
+        {R(IoSettings, 'Default audience settings', 'Who sees your new posts, public profile, friend requests', 'privacy', '#475569')}
+        <Row icon={IoDownload} color="#475569" title="Download your information" hint="Profile, posts, stories and friends as a file" onClick={() => downloadMyInfo(s, user)} />
+      </Group>
 
+      <Group title="Preferences">
+        {R(IoNotifications, 'Notifications', 'Choose what you get notified about', 'notifs', '#F59E0B')}
+        {R(IoMoon, 'Dark mode', st.darkMode ? 'On' : 'Off', 'display', '#475569')}
+        {R(IoList, 'Content and activity', 'Saved, activity log, story archive', 'content', '#475569')}
+        {R(IoVolumeMute, 'Muted people', muted.length + ' muted', 'muted', '#475569')}
+      </Group>
+
+      <Group title="Audience and visibility">
+        {online && <ProCard user={user} />}
+        {R(IoGlobe, 'Profile and who can contact you', 'Public profile, messages, active status, read receipts', 'privacy', '#2DB2FF')}
+        <Row icon={IoEye} color="#2DB2FF" title="Profile visitors" hint="Who viewed my profile and its privacy" to="#/visitors" />
+        {online && <Row icon={IoStar} color="#1FA85A" title="Close friends" hint="Share stories with a smaller list" to="#/close-friends" />}
+        {R(IoBan, 'Blocking', blocked.length + ' blocked', 'blocked', '#D6334A')}
+      </Group>
+
+      <Group title="More">
+        <Row icon={IoHelpCircle} color="#475569" title="Help & support" to="#/help" />
+        <Row icon={IoCheckmarkCircle} color="#475569" title="About FYNZA" hint={'Version: ' + process.env.FYNZA_VER} onClick={() => toast('FYNZA ' + process.env.FYNZA_VER)} right={<span />} />
+        <Row icon={IoServer} color="#475569" title="Database connection" hint={isOnline() ? (online ? '● Online' : '● Online mode on, local account') : '○ Local mode'} onClick={() => setConn(true)} />
+        {online && <Row icon={IoTrash} color="#D6334A" title="Delete account" hint="Permanently remove your account" onClick={() => setSheet('del')} />}
+        {s.demoOn && <button className="btn ghost" onClick={() => { clearDemo(); toast('Demo data removed.'); }}>Remove demo people &amp; posts</button>}
+        <button className="btn ghost danger" onClick={() => { logout(); go('#/'); }}><IoLogOut /> Log out</button>
+      </Group>
+
+      {conn && <ConnectSheet onClose={() => setConn(false)} />}
+      {sheet === 'personal' && <Personal user={user} onClose={() => setSheet('')} />}
+      {sheet === 'pw' && <PasswordSheet onClose={() => setSheet('')} />}
+      {sheet === 'del' && <DeleteSheet onClose={() => setSheet('')} />}
+      {sheet === 'privacy' && <Sheet title="Audience & privacy" onClose={() => setSheet('')}>
       <Group title="Privacy">
         <Row icon={IoLockClosed} color="#0A3DC4" title="Privacy checkup" hint="Review who sees what" to="#/privacy-checkup" />
         <Toggle on={st.profilePublic} onChange={(v) => updateSettings({ profilePublic: v })} label="Public profile" hint="If turned off, only friends can see your posts and info." />
@@ -167,35 +200,34 @@ export function Settings() {
         <Row icon={IoEye} color="#2DB2FF" title="Profile visitors" hint="Who viewed my profile and its privacy" to="#/visitors" />
         {online && <Row icon={IoStar} color="#1FA85A" title="Close friends" hint="Share stories with a smaller list" to="#/close-friends" />}
       </Group>
-
+      </Sheet>}
+      {sheet === 'notifs' && <Sheet title="Notifications" onClose={() => setSheet('')}>
       <Group title="Notifications">
         <small className="muted">Choose what appears in your notification list and the red badge.</small>
         {[['reactions', 'Reactions on my posts'], ['comments', 'Comments'], ['shares', 'Shares'], ['requests', 'Friend requests'], ['visits', 'Profile visits']].map(([k, label]) => (
           <Toggle key={k} on={!(st.notifOff || []).includes(k)} label={label} onChange={(v) => updateSettings({ notifOff: v ? (st.notifOff || []).filter((x) => x !== k) : [...(st.notifOff || []), k] })} />
         ))}
       </Group>
-
+      </Sheet>}
+      {sheet === 'display' && <Sheet title="Display" onClose={() => setSheet('')}>
       <Group title="Display">
         <Toggle on={!!st.darkMode} onChange={(v) => updateSettings({ darkMode: v })} label="Dark mode" hint="Easier on the eyes at night. Photos and videos keep their real colours." />
       </Group>
-
+      </Sheet>}
+      {sheet === 'muted' && <Sheet title="Muted people" onClose={() => setSheet('')}>
       <Group title="Muted people">
         {muted.length === 0 && <p className="muted">No muted people. Muting hides someone's posts from your feed without unfriending or blocking them. Use the ⋯ menu on their profile.</p>}
         {muted.map((u) => <div className="person" key={u.id}><Avatar user={u} size={40} /><b className="grow">{u.name}</b><button className="btn ghost sm" onClick={() => toggleMute(u.id)}>Unmute</button></div>)}
       </Group>
-
-      <Group title="Your content & activity">
-        <Row icon={IoTime} color="#475569" title="Activity log" to="#/activity" />
-        {online && <Row icon={IoImages} color="#475569" title="Story archive" to="#/archive" />}
-        <Row icon={IoList} color="#475569" title="Saved" to="#/saved" />
-      </Group>
-
+      </Sheet>}
+      {sheet === 'blocked' && <Sheet title="Blocking" onClose={() => setSheet('')}>
       <Group title="Blocked people">
         {blocked.length === 0 && <p className="muted">No blocked users.</p>}
         {blocked.map((u) => <div className="person" key={u.id}><Avatar user={u} size={40} /><b className="grow">{u.name}</b><button className="btn ghost sm" onClick={() => unblockUser(u.id)}>Unblock</button></div>)}
         <small className="muted"><IoBan size={12} /> To block someone, use the ⋯ menu on their profile.</small>
       </Group>
-
+      </Sheet>}
+      {sheet === 'accts' && <Sheet title="Accounts on this phone" onClose={() => setSheet('')}>
       {isOnline() && user.cloud && <Group title="Accounts on this phone">
         <div className="person"><Avatar user={user} size={40} /><div className="grow"><b>{user.name}</b><small className="muted">@{user.username} · using now</small></div><IoCheckmarkCircle color="#16A34A" /></div>
         {listAccounts().filter((a) => a.id !== user.id).map((a) => (
@@ -205,19 +237,14 @@ export function Settings() {
         <button className="btn ghost" onClick={() => { addAccount(); go('#/'); }}>Add account</button>
         <small className="muted">Log in to a second account without logging out of this one. Accounts stay saved on this phone only. Log out removes the current account from the list.</small>
       </Group>}
-
-      <Group title="More">
-        <Row icon={IoHelpCircle} color="#475569" title="Help & support" to="#/help" />
-        <Row icon={IoCheckmarkCircle} color="#475569" title="About FYNZA" hint={'Version: ' + process.env.FYNZA_VER} onClick={() => toast('FYNZA ' + process.env.FYNZA_VER)} right={<span />} />
-        <Row icon={IoServer} color="#475569" title="Database connection" hint={isOnline() ? (online ? '● Online' : '● Online mode on, local account') : '○ Local mode'} onClick={() => setConn(true)} />
-        {s.demoOn && <button className="btn ghost" onClick={() => { clearDemo(); toast('Demo data removed.'); }}>Remove demo people &amp; posts</button>}
-        <button className="btn ghost danger" onClick={() => { logout(); go('#/'); }}><IoLogOut /> Log out</button>
+      </Sheet>}
+      {sheet === 'content' && <Sheet title="Your content & activity" onClose={() => setSheet('')}>
+      <Group title="Your content & activity">
+        <Row icon={IoTime} color="#475569" title="Activity log" to="#/activity" />
+        {online && <Row icon={IoImages} color="#475569" title="Story archive" to="#/archive" />}
+        <Row icon={IoList} color="#475569" title="Saved" to="#/saved" />
       </Group>
-
-      {conn && <ConnectSheet onClose={() => setConn(false)} />}
-      {sheet === 'personal' && <Personal user={user} onClose={() => setSheet('')} />}
-      {sheet === 'pw' && <PasswordSheet onClose={() => setSheet('')} />}
-      {sheet === 'del' && <DeleteSheet onClose={() => setSheet('')} />}
+      </Sheet>}
     </div>
   );
 }

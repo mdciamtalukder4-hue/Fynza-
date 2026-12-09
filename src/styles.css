@@ -777,3 +777,4 @@ a>.m-ic,.m-ic{flex:0 0 36px!important;width:36px!important;max-width:36px!import
 /* Dark mode: invert the whole page, then flip photos/videos back so they keep their real colours */
 html.dark{filter:invert(1) hue-rotate(180deg);background:#fff}
 html.dark img,html.dark video,html.dark canvas,html.dark .avatar img,html.dark .story-ring,html.dark iframe,html.dark .no-invert{filter:invert(1) hue-rotate(180deg)}
+html.dark .vbadge,html.dark .rxi,html.dark .rx-emoji,html.dark .rx-stack,html.dark .emoji,html.dark .rxp-b svg,html.dark .rx-burst{filter:invert(1) hue-rotate(180deg) !important}
