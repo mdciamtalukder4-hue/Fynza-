@@ -19,6 +19,8 @@ export function detailsAs(d, who) {
 }
 export function ViewAsSheet({ onClose, onPreview }) {
   const s = useStore(); const user = me(s);
+  const myFriends = s.friends.filter(([a, b]) => a === user.id || b === user.id).map(([a, b]) => s.users[a === user.id ? b : a]).filter(Boolean);
+  const [q, setQ] = useState(''); const [pick, setPick] = useState(false);
   const [d, setD] = useState(undefined); const [who, setWho] = useState('public');
   useEffect(() => { loadDetails(user.id).then(setD).catch(() => setD(null)); }, [user.id]);
   const ok = (lvl) => lvl === 'public' || (who === 'friends' && lvl === 'friends');
@@ -42,6 +44,10 @@ export function ViewAsSheet({ onClose, onPreview }) {
         {d && shown.length === 0 && <p className="muted">Nothing is visible to {who === 'public' ? 'the public' : 'friends'}.</p>}
         {shown.map(([l, v]) => <div className="person" key={l}><b style={{ minWidth: 100 }}>{l}</b><span className="grow">{v}</span></div>)}
       </div>
+      {onPreview && !pick && <button className="btn ghost big" onClick={() => setPick(true)}>View as a specific person</button>}
+      {onPreview && pick && <div className="card pad"><b>Choose a friend</b><input className="input" placeholder="Search your friends" value={q} onChange={(e) => setQ(e.target.value)} />
+        {myFriends.filter((x) => (x.name || '').toLowerCase().includes(q.toLowerCase())).slice(0, 30).map((x) => <button key={x.id} className="menu-item" onClick={() => onPreview('friend', x.name)}>{x.name}</button>)}
+        {!myFriends.length && <p className="muted">You have no friends yet.</p>}</div>}
       {onPreview && <button className="btn primary big" onClick={() => onPreview(who === 'friends' ? 'friend' : 'public')}>See my whole profile as {who === 'friends' ? 'a friend' : 'the public'}</button>}
       <small className="muted">Change who sees each item in Edit details. Birth year stays hidden unless you choose to show it.</small>
     </Sheet>

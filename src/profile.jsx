@@ -268,6 +268,7 @@ export function Profile({ id }) {
   const s = useStore();
   const user = me(s);
   const u = s.users[id];
+  const [asName, setAsName] = useState('');
   const [asMode, setAsMode] = useState(null); // 'public' | 'friend': preview of my profile as others see it
   const own = id === user.id && !asMode;
   const online = !!user.cloud && !!u?.cloud;
@@ -344,7 +345,7 @@ export function Profile({ id }) {
 
   return (
     <div className="stack">
-      {asMode && <div className="viewas-bar"><span>Viewing your profile as <b>{asMode === 'friend' ? 'a friend' : 'the public'}</b></span><button className="btn sm" onClick={() => setAsMode(null)}>Exit</button></div>}
+      {asMode && <div className="viewas-bar"><span>Viewing your profile as <b>{asName || (asMode === 'friend' ? 'a friend' : 'the public')}</b></span><button className="btn sm" onClick={() => setAsMode(null)}>Exit</button></div>}
       <div className="profile-head card">
         <div className="cover" style={u.cover ? { background: `center/cover url(${u.cover})` } : undefined}>
           <button className="icon-btn dark" aria-label="Back" onClick={() => back()}><IoArrowBack size={22} /></button>
@@ -385,7 +386,7 @@ export function Profile({ id }) {
 
       {edit && <EditProfile user={u} onClose={() => setEdit(false)} />}
       {editD && <EditDetails meId={user.id} d={details} onSaved={setDetails} onClose={() => setEditD(false)} />}
-      {viewAs && <ViewAsSheet onClose={() => setViewAs(false)} onPreview={(w) => { setViewAs(false); setAsMode(w); setTab('posts'); window.scrollTo(0, 0); }} />}
+      {viewAs && <ViewAsSheet onClose={() => setViewAs(false)} onPreview={(w, nm) => { setViewAs(false); setAsName(nm || ''); setAsMode(w); setTab('posts'); window.scrollTo(0, 0); }} />}
       {viewSet && <ViewSettings meId={user.id} d={details} onSaved={setDetails} onClose={() => setViewSet(false)} />}
       {pro && <ProSheet meId={user.id} flags={flags} onChange={setFlags} onClose={() => setPro(false)} />}
       {menu && (
