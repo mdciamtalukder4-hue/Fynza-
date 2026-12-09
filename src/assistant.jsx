@@ -5,10 +5,10 @@ import { useStore, me } from './store.js';
 import { callFunction } from './supabase.js';
 
 // FYNZA Assistant: chat with Claude (Anthropic) or Grok (xAI) through a server function; the API keys never reach the app.
-const AIS = [['free', 'Free AI'], ['claude', 'Claude'], ['grok', 'Grok']];
+const AIS = [['gemini', 'Gemini'], ['free', 'Free AI'], ['claude', 'Claude'], ['grok', 'Grok']];
 export function Assistant() {
   const s = useStore();
-  const [ai, setAi] = useState(() => { try { return localStorage.getItem('fz_ai') || 'free'; } catch (e) { return 'claude'; } });
+  const [ai, setAi] = useState(() => { try { return localStorage.getItem('fz_ai') || 'gemini'; } catch (e) { return 'claude'; } });
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,7 +22,9 @@ export function Assistant() {
     const next = [...msgs, { role: 'user', content: t }];
     setMsgs(next); setText(''); setBusy(true);
     try {
-      const r = await callFunction('ai-chat', { provider: ai, messages: next });
+      let r;
+      try { r = await callFunction('ai-chat', { provider: ai, messages: next }); }
+      catch (x1) { if (ai === 'gemini' && /not set up/i.test(x1.message)) r = await callFunction('ai-chat', { provider: 'free', messages: next }); else throw x1; }
       setMsgs([...next, { role: 'assistant', content: r.text || '(no answer)', ai }]);
     } catch (x) { setMsgs([...next, { role: 'error', content: x.message }]); }
     setBusy(false);
@@ -31,7 +33,7 @@ export function Assistant() {
     <div className="stack ai-page"><Head title="AI Assistant" />
       <div className="tabs card" role="tablist">{AIS.map(([k, l]) => <button key={k} role="tab" aria-selected={ai === k} className={ai === k ? 'on' : ''} onClick={() => setAi(k)}>{l}</button>)}</div>
       <section className="card pad ai-box">
-        {!msgs.length && <p className="muted">Ask {ai === 'grok' ? 'Grok' : ai === 'claude' ? 'Claude' : 'the free AI'} anything: write a post, reply to a comment, get ideas, or translate. Answers come from an AI and can be wrong. Please do not share passwords or private details. You can send up to 30 messages a day.</p>}
+        {!msgs.length && <p className="muted">Ask {ai === 'grok' ? 'Grok' : ai === 'claude' ? 'Claude' : ai === 'gemini' ? 'Gemini' : 'the free AI'} anything: write a post, reply to a comment, get ideas, or translate. Answers come from an AI and can be wrong. Please do not share passwords or private details. You can send up to 30 messages a day.</p>}
         {msgs.map((m, i) => <div key={i} className={'ai-msg ' + m.role}><small className="muted">{m.role === 'user' ? 'You' : m.role === 'error' ? 'Problem' : (m.ai === 'grok' ? 'Grok' : 'Claude')}</small><p style={{ whiteSpace: 'pre-wrap' }}>{m.content}</p></div>)}
         {busy && <p className="muted">Thinking…</p>}
         <div ref={end} />
