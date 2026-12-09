@@ -18,8 +18,9 @@ async function chart(cc) {
   if (!l.ok) throw new Error('Charts are not available right now.');
   return mapIt((await l.json()).results);
 }
-async function itSearch(term) {
-  const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=30`);
+const GENRES = [['Bangla hits', 'bangla song', 'in'], ['Hindi hits', 'hindi hits arijit', 'in'], ['English pop', 'top pop hits', 'us'], ['Hip hop', 'hip hop hits', 'us'], ['Phonk', 'phonk', 'us'], ['Lo-fi', 'lofi chill', 'us'], ['Nasheed', 'nasheed', 'us'], ['Arabic', 'arabic pop', 'us'], ['K-pop', 'kpop', 'us'], ['Romantic', 'romantic songs', 'in']];
+async function itSearch(term, cc = 'us') {
+  const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=40&country=${cc}`);
   if (!r.ok) throw new Error('Music search is not available right now.');
   return mapIt((await r.json()).results);
 }
@@ -36,7 +37,11 @@ export function MusicPicker({ onPick, onClose }) {
   const run = async (term) => {
     setRows(null); setErr('');
     try {
-      if (tab === 'top') { setRows(term ? await itSearch(term) : await chart(cc)); return; }
+      if (tab === 'top') {
+        if (term) { const g = GENRES.find((x) => x[0] === term); setRows(await (g ? itSearch(g[1], g[2]) : itSearch(term, cc))); return; }
+        try { setRows(await chart(cc)); } catch (e) { setRows(await itSearch('top hits', cc)); }
+        return;
+      }
       term = term || 'chill';
       const u = `${API}?q=${encodeURIComponent(term)}&category=music&license=cc0,by,pdm&page_size=20&mature=false`;
       const r = await fetch(u, { headers: { Accept: 'application/json' } });
@@ -61,6 +66,7 @@ export function MusicPicker({ onPick, onClose }) {
   return (
     <Sheet title="Music" onClose={onClose}>
       <div className="row gap"><button className={'btn sm ' + (tab === 'top' ? 'primary' : 'ghost')} onClick={() => setTab('top')}>Trending songs</button><button className={'btn sm ' + (tab === 'free' ? 'primary' : 'ghost')} onClick={() => setTab('free')}>Free library</button></div>
+      {tab === 'top' && <div className="row gap mood-row">{GENRES.map(([n]) => <button key={n} className={'btn sm ' + (q === n ? 'primary' : 'ghost')} onClick={() => { setQ(n); run(n); }}>{n}</button>)}</div>}
       {tab === 'top' && <div className="row gap mood-row">{Object.keys(CH).map((k) => <button key={k} className={'btn sm ' + (cc === k && !q ? 'primary' : 'ghost')} onClick={() => setCc(k)}>{CH[k]}</button>)}</div>}
       <form className="row gap" onSubmit={(e) => { e.preventDefault(); if (q.trim()) run(q.trim()); }}>
         <input className="input grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search songs, mood or artist" aria-label="Search music" />
