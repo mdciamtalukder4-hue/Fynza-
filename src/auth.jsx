@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IoArrowBack, IoEye, IoEyeOff } from 'react-icons/io5';
+import { startLoginApproval, waitLoginApproval } from './store.js';
 import { register, login, loginMfa, cancelMfa, resendMfaCode, confirmPhoneCode, resendPhoneCode } from './store.js';
 import { isOnline, getConfig, validateConfig, testConnection, saveConfig, clearConfig, requestPasswordReset, finishRecovery, passwordProblems, requestPhoneReset, verifyPhoneOtp, normalizePhone, looksLikePhone, MIN_PW } from './supabase.js';
 import { LogoMark, Wordmark, go, Sheet, toast, PhoneInput } from './ui.jsx';
@@ -129,6 +130,17 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   const [mfa, setMfa] = useState(null);
   const [code, setCode] = useState('');
+  const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    if (!mfa || mfa.type === 'phone') return undefined;
+    let on = true; let t;
+    startLoginApproval().then((id) => {
+      if (!on || !id) return; setAsked(true);
+      const tick = async () => { const r = await waitLoginApproval(); if (!on) return; if (r === 'done') go('#/feed'); else if (r === 'denied') { setAsked(false); setErr('The login was blocked on your other phone.'); } else t = setTimeout(tick, 2000); };
+      t = setTimeout(tick, 2000);
+    });
+    return () => { on = false; clearTimeout(t); };
+  }, [mfa]);
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr('');
     const r = mfa ? await loginMfa(code) : await login(f.id, f.pw); setBusy(false);
@@ -136,10 +148,11 @@ export function Login() {
   };
   if (mfa) return (
     <AuthFrame title="Two-step verification" sub={mfa.type === 'phone' ? 'We sent a 6-digit code by text message to ' + (mfa.phone ? mfa.phone.replace(/.(?=.{3})/g, '•') : 'your phone') + '.' : 'Enter the login code from FYNZA on the phone where you turned 2FA on: Settings, Security, Login code.'}>
+      {asked && <div className="card pad" style={{ marginBottom: 12 }}><b>Check your other phone</b><p className="muted">We asked the phone where you are already logged in to approve this login. Open FYNZA there and tap Approve. This page continues by itself.</p></div>}
       <form onSubmit={submit} className="form">
-        <label htmlFor="mfc">Code or recovery key</label>
+        <label htmlFor="mfc">Or type a code / recovery key</label>
         <input id="mfc" autoComplete="one-time-code" maxLength={48} value={code} onChange={(e) => setCode(mfa.type === 'phone' ? e.target.value.replace(/\D/g, '') : e.target.value.replace(/[^A-Za-z2-7\d\s-]/g, ''))} required autoFocus />
-        {mfa.type !== 'phone' && <small className="muted">Lost your phone? Paste the recovery key you saved when you turned on 2FA. This phone will then make the codes by itself.</small>}
+        {mfa.type !== 'phone' && <small className="muted">No other phone? Paste the recovery key you saved when you turned on 2FA. This phone will then make the codes by itself.</small>}
         {err && <div className="form-error" role="alert">{err}</div>}
         <button className="btn primary big" disabled={busy || code.replace(/[\s-]/g, '').length < 6}>{busy ? 'Please wait…' : 'Verify'}</button>
         {mfa.type === 'phone' && <button type="button" className="btn link" onClick={async () => { const m = await resendMfaCode(); setErr(m || ''); if (!m) toast('Code sent again.'); }}>Send the code again</button>}

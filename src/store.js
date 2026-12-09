@@ -3,6 +3,7 @@
 // In Phase 3 this file is replaced by the real Supabase backend with the same functions.
 import { useSyncExternalStore } from 'react';
 import * as cloud from './cloud.js';
+import * as mfaApi from './supabase.js';
 import { totpCode, getKey, saveKey, uidFromToken } from './totp.js';
 import { rememberAccount, activateAccount, forgetAccount, detachSession, isOnline, cloudSignUp, cloudSignIn, cloudSignOut, usernameAvailable, validSession, fetchMyProfile, patchMyProfile, passwordProblems, mfaLoginVerify, mfaResend, verifyPhoneOtp, resendPhoneOtp, normalizePhone, looksLikePhone } from './supabase.js';
 
@@ -315,6 +316,37 @@ async function cloudLogin(key, password) {
   } catch (e) { return e.message; }
 }
 let pendingMfa = null;
+// the new phone asks the logged-in phone to approve the login (no typing)
+export async function startLoginApproval() {
+  if (!pendingMfa) return null;
+  try { const row = await mfaApi.createLoginRequest(pendingMfa.token); pendingMfa.reqId = row.id; return row.id; } catch (e) { return null; }
+}
+export async function waitLoginApproval() {
+  if (!pendingMfa?.reqId) return 'none';
+  try {
+    const r = await mfaApi.readLoginRequest(pendingMfa.token, pendingMfa.reqId);
+    if (!r) return 'none';
+    if (r.status === 'denied') return 'denied';
+    if (r.status === 'approved' && r.code) {
+      await mfaLoginVerify(pendingMfa.factorId, pendingMfa.token, r.code);
+      const k = pendingMfa.email; mfaApi.dropLoginRequest(pendingMfa.token, pendingMfa.reqId); pendingMfa = null; await finishCloudLogin(k); return 'done';
+    }
+    return 'wait';
+  } catch (e) { return 'wait'; }
+}
+let asking = false;
+export async function checkLoginAsk() {
+  const meId = state.me; const u = state.users[meId];
+  if (asking || !u?.cloud || !getKey(meId)) return;
+  if (state.loginAsk && Date.now() - new Date(state.loginAsk.created_at).getTime() < 5 * 60000) return;
+  asking = true;
+  try { const [row] = await mfaApi.pendingLoginRequests(); if (row) set((s) => { s.loginAsk = row; }); } catch (e) { /* ignore */ } finally { asking = false; }
+}
+export async function answerLogin(ok) {
+  const row = state.loginAsk; if (!row) return;
+  set((s) => { s.loginAsk = null; });
+  try { await mfaApi.answerLoginRequest(row.id, ok ? 'approved' : 'denied', ok ? await totpCode(getKey(state.me)) : null); return true; } catch (e) { errorHandler('Could not answer: ' + e.message); return false; }
+}
 export async function loginMfa(code) {
   if (!pendingMfa) return 'Please log in again.';
   try {
@@ -344,7 +376,7 @@ export async function initCloud() {
   if (!ses) { set((s) => { s.me = null; }); return; }
   try { const p = await fetchMyProfile(); if (p) adopt(p, u.email); } catch (e) { /* offline: keep local copy */ }
   if (!pollTimer) pollTimer = setInterval(() => { if (!document.hidden && state.me && state.users[state.me]?.cloud) refreshAll(); }, 15000);
-  if (!reactTimer) reactTimer = setInterval(() => { if (!document.hidden) refreshReactions(); }, 5000);
+  if (!reactTimer) reactTimer = setInterval(() => { if (!document.hidden) { refreshReactions(); checkLoginAsk(); } }, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshAll(); refreshReactions(); } });
 }
 let pollTimer = null, reactTimer = null;

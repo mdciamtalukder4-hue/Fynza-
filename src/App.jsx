@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
 import { ProFlow } from './flows.jsx';
-import { useStore, me, refreshAll, notifShown, mySettings } from './store.js';
+import { answerLogin, useStore, me, refreshAll, notifShown, mySettings } from './store.js';
 import { useHash, go, Avatar, Wordmark, LogoMark, Toaster } from './ui.jsx';
 import { Welcome, Login, Register, Forgot, ResetPassword } from './auth.jsx';
 import { SecurityPage, VerifyPage, AdsPage, CreatorPage, MoneyHub, ReportLayer } from './monet.jsx';
@@ -117,6 +117,15 @@ export default function App() {
 
   return (
     <div className={'shell' + (full ? ' shell-full' : '') + (active === 'reels' ? ' on-reels' : '')}>
+      {s.loginAsk && Date.now() - new Date(s.loginAsk.created_at).getTime() < 5 * 60000 && (
+        <div className="login-ask" role="alertdialog" aria-label="Approve login">
+          <div className="card pad">
+            <b>Is this you logging in?</b>
+            <p className="muted">A login to your account was just started on <b>{s.loginAsk.device || 'a new device'}</b>. Only approve if it is you.</p>
+            <div className="row gap"><button className="btn primary" onClick={() => answerLogin(true)}>Approve</button><button className="btn ghost" onClick={() => answerLogin(false)}>Not me</button></div>
+          </div>
+        </div>
+      )}
       <header className="topbar">
         <a href="#/feed" className="brand" aria-label="FYNZA Home"><LogoMark size={34} /><Wordmark color="#fff" size={26} /></a>
         <nav className="desk-tabs" aria-label="Main">

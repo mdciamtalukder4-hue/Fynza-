@@ -192,6 +192,20 @@ export async function mfaLoginVerify(factorId, token, code) {
   delete pendingCh[factorId];
   const ses = putSession(r); afterLogin(); return ses;
 }
+// ---- "Approve on your other phone" (like Facebook login approval) ----
+const dev = () => { const u = navigator.userAgent || ''; const m = u.match(/Android[^;)]*;\s*([^;)]*)/); return (m ? m[1] : /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Windows/.test(u) ? 'Windows PC' : /Mac/.test(u) ? 'Mac' : 'Web browser').slice(0, 60); };
+export const createLoginRequest = async (token) => (await call('/rest/v1/login_requests', { method: 'POST', token, headers: { Prefer: 'return=representation' }, body: { device: dev() } }))[0];
+export const readLoginRequest = async (token, id) => (await call('/rest/v1/login_requests?select=id,status,code&id=eq.' + id, { token }))[0];
+export const dropLoginRequest = (token, id) => call('/rest/v1/login_requests?id=eq.' + id, { method: 'DELETE', token }).catch(() => {});
+export async function pendingLoginRequests() {
+  const s = await validSession(); if (!s) return [];
+  const since = new Date(Date.now() - 5 * 60000).toISOString();
+  return call('/rest/v1/login_requests?select=id,device,created_at&status=eq.pending&created_at=gt.' + since + '&order=created_at.desc&limit=1', { token: s.access_token });
+}
+export async function answerLoginRequest(id, status, code) {
+  const s = await validSession(); if (!s) throw new Error('Please log in again.');
+  await call('/rest/v1/login_requests?id=eq.' + id, { method: 'PATCH', token: s.access_token, body: { status, code: code || null } });
+}
 export async function cloudSignOut() {
   const s = getSession(); putSession(null);
   if (s?.user?.id) forgetAccount(s.user.id);
