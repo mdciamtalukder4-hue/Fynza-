@@ -137,10 +137,11 @@ export function Login() {
   if (mfa) return (
     <AuthFrame title="Two-step verification" sub={mfa.type === 'phone' ? 'We sent a 6-digit code by text message to ' + (mfa.phone ? mfa.phone.replace(/.(?=.{3})/g, '•') : 'your phone') + '.' : 'Enter the login code from FYNZA on the phone where you turned 2FA on: Settings, Security, Login code.'}>
       <form onSubmit={submit} className="form">
-        <label htmlFor="mfc">Code</label>
-        <input id="mfc" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />
+        <label htmlFor="mfc">Code or recovery key</label>
+        <input id="mfc" autoComplete="one-time-code" maxLength={48} value={code} onChange={(e) => setCode(mfa.type === 'phone' ? e.target.value.replace(/\D/g, '') : e.target.value.replace(/[^A-Za-z2-7\d\s-]/g, ''))} required autoFocus />
+        {mfa.type !== 'phone' && <small className="muted">Lost your phone? Paste the recovery key you saved when you turned on 2FA. This phone will then make the codes by itself.</small>}
         {err && <div className="form-error" role="alert">{err}</div>}
-        <button className="btn primary big" disabled={busy || code.length !== 6}>{busy ? 'Please wait…' : 'Verify'}</button>
+        <button className="btn primary big" disabled={busy || code.replace(/[\s-]/g, '').length < 6}>{busy ? 'Please wait…' : 'Verify'}</button>
         {mfa.type === 'phone' && <button type="button" className="btn link" onClick={async () => { const m = await resendMfaCode(); setErr(m || ''); if (!m) toast('Code sent again.'); }}>Send the code again</button>}
         <button type="button" className="btn link" onClick={() => { cancelMfa(); setMfa(null); setCode(''); }}>Cancel</button>
       </form>

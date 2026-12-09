@@ -3,7 +3,7 @@
 // In Phase 3 this file is replaced by the real Supabase backend with the same functions.
 import { useSyncExternalStore } from 'react';
 import * as cloud from './cloud.js';
-import { totpCode, getKey, uidFromToken } from './totp.js';
+import { totpCode, getKey, saveKey, uidFromToken } from './totp.js';
 import { rememberAccount, activateAccount, forgetAccount, detachSession, isOnline, cloudSignUp, cloudSignIn, cloudSignOut, usernameAvailable, validSession, fetchMyProfile, patchMyProfile, passwordProblems, mfaLoginVerify, mfaResend, verifyPhoneOtp, resendPhoneOtp, normalizePhone, looksLikePhone } from './supabase.js';
 
 const KEY = 'fynza_v2';
@@ -317,7 +317,11 @@ async function cloudLogin(key, password) {
 let pendingMfa = null;
 export async function loginMfa(code) {
   if (!pendingMfa) return 'Please log in again.';
-  try { await mfaLoginVerify(pendingMfa.factorId, pendingMfa.token, code); const k = pendingMfa.email; pendingMfa = null; return finishCloudLogin(k); }
+  try {
+    let c = String(code).trim();
+    const recovery = c.replace(/[\s-]/g, '').toUpperCase();
+    if (recovery.length >= 16) { c = await totpCode(recovery); try { await mfaLoginVerify(pendingMfa.factorId, pendingMfa.token, c); saveKey(uidFromToken(pendingMfa.token), recovery); } catch (e2) { return 'That recovery key is not correct.'; } const k0 = pendingMfa.email; pendingMfa = null; return finishCloudLogin(k0); }
+    await mfaLoginVerify(pendingMfa.factorId, pendingMfa.token, c); const k = pendingMfa.email; pendingMfa = null; return finishCloudLogin(k); }
   catch (e) { return /expired|invalid|incorrect/i.test(e.message) ? 'Wrong or expired code. Try again.' : e.message; }
 }
 export const cancelMfa = () => { pendingMfa = null; };
