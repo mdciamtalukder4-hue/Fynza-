@@ -30,3 +30,19 @@ export function UpdateBanner() {
     </div>
   );
 }
+
+// latest published Android build (also used on the web so the version is visible there)
+export function useLatestApk() {
+  const [v, setV] = useState(null);
+  useEffect(() => {
+    let dead = false;
+    fetch(API, { headers: { Accept: 'application/vnd.github+json' } }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (dead || !j) return;
+      const n = parseInt(String(j.tag_name || '').replace(/^apk-/, ''), 10);
+      const a = (j.assets || []).find((x) => /^FYNZA-v.*\.apk$/i.test(x.name)) || (j.assets || []).find((x) => /\.apk$/i.test(x.name));
+      if (n && a) setV({ n, url: a.browser_download_url, mb: (a.size / 1048576).toFixed(1) });
+    }).catch(() => {});
+    return () => { dead = true; };
+  }, []);
+  return v;
+}

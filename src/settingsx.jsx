@@ -3,6 +3,7 @@ import {
   IoPerson, IoShieldCheckmark, IoLockClosed, IoBriefcase, IoStatsChart, IoStar, IoTime, IoEye, IoBan, IoList, IoCash, IoHelpCircle, IoLogOut, IoChevronForward,
   IoCheckmarkCircle, IoImages, IoServer, IoKey, IoCard,
 } from 'react-icons/io5';
+import { useLatestApk } from './update.jsx';
 import { useStore, me, mySettings, updateSettings, blockUser, unblockUser, logout, clearDemo, toggleMute, addAccount, switchAccount } from './store.js';
 import { Avatar, Sheet, toast, go, Toggle } from './ui.jsx';
 import { Head } from './more.jsx';
@@ -133,6 +134,7 @@ export function Settings() {
   const [conn, setConn] = useState(false); const [sheet, setSheet] = useState('');
   const s = useStore(); const user = me(s); const st = mySettings(s);
   const online = !!user.cloud;
+  const apk = useLatestApk();
   const blocked = s.blocks.filter(([a]) => a === user.id).map(([, b]) => s.users[b]).filter(Boolean);
   const muted = (st.mutedUsers || []).map((id) => s.users[id]).filter(Boolean);
   const fid = 'FZ-' + String(user.id).replace(/[^a-z0-9]/gi, '').slice(-8).toUpperCase();
@@ -178,7 +180,7 @@ export function Settings() {
       <Group title="More">
         <Row icon={IoHelpCircle} color="#475569" title="Help & support" to="#/help" />
         <Row icon={IoCheckmarkCircle} color="#475569" title="About FYNZA" hint={'Version: ' + process.env.FYNZA_VER} onClick={() => toast('FYNZA ' + process.env.FYNZA_VER)} right={<span />} />
-        <Row icon={IoServer} color="#475569" title="Database connection" hint={isOnline() ? (online ? '● Online' : '● Online mode on, local account') : '○ Local mode'} onClick={() => setConn(true)} />
+        {apk && <Row icon={IoCheckmarkCircle} color="#1F4FE0" title={'Android app: latest v1.' + apk.n} hint={'Tap to download (' + apk.mb + ' MB)'} onClick={() => window.open(apk.url, '_blank')} right={<span />} />}
         {online && <Row icon={IoTrash} color="#D6334A" title="Delete account" hint="Permanently remove your account" onClick={() => setSheet('del')} />}
         {s.demoOn && <button className="btn ghost" onClick={() => { clearDemo(); toast('Demo data removed.'); }}>Remove demo people &amp; posts</button>}
         <button className="btn ghost danger" onClick={() => { logout(); go('#/'); }}><IoLogOut /> Log out</button>

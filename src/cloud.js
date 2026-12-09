@@ -401,3 +401,12 @@ export const adminPostAsOfficial = (body) => rpcP('admin_post_as_official', { p_
 export const closeFriendsOf = (meId) => rest('close_friends?select=friend_id&owner_id=eq.' + meId);
 export const addCloseFriend = (meId, id) => rest('close_friends', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { owner_id: meId, friend_id: id } });
 export const removeCloseFriend = (meId, id) => rest(`close_friends?owner_id=eq.${meId}&friend_id=eq.${id}`, { method: 'DELETE' });
+
+// light, fast poll: only the reactions of the posts currently loaded (so everyone sees new reactions within seconds)
+export async function reactionsFor(ids) {
+  if (!ids.length) return {};
+  const rows = await rest('post_reactions?select=post_id,user_id,type&post_id=' + inList(ids.slice(0, 80)));
+  const rx = {}; ids.slice(0, 80).forEach((i) => { rx[i] = {}; });
+  rows.forEach((r) => { (rx[r.post_id] ||= {})[r.user_id] = r.type; });
+  return rx;
+}

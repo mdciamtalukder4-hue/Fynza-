@@ -340,9 +340,10 @@ export async function initCloud() {
   if (!ses) { set((s) => { s.me = null; }); return; }
   try { const p = await fetchMyProfile(); if (p) adopt(p, u.email); } catch (e) { /* offline: keep local copy */ }
   if (!pollTimer) pollTimer = setInterval(() => { if (!document.hidden && state.me && state.users[state.me]?.cloud) refreshAll(); }, 15000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
+  if (!reactTimer) reactTimer = setInterval(() => { if (!document.hidden) refreshReactions(); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshAll(); refreshReactions(); } });
 }
-let pollTimer = null;
+let pollTimer = null, reactTimer = null;
 
 // ---------- demo data ----------
 const DEMO = [
@@ -532,6 +533,18 @@ export const deletePost = (id) => {
   set((s) => { s.posts = s.posts.filter((x) => x.id !== id || x.author !== s.me); });
   if (p?.cloud && p.author === state.me) cloud.deletePostOnline(p).catch((e) => { errorHandler('Could not delete: ' + e.message); refreshFeed(); });
 };
+let reactWrites = 0;
+export async function refreshReactions() {
+  const meId = state.me;
+  if (!meId || !state.users[meId]?.cloud || reactWrites) return;
+  const ids = state.posts.filter((p) => p.cloud).map((p) => p.id);
+  if (!ids.length) return;
+  try {
+    const rx = await cloud.reactionsFor(ids);
+    if (reactWrites) return;
+    set((s) => { s.posts = s.posts.map((p) => (rx[p.id] && JSON.stringify(rx[p.id]) !== JSON.stringify(p.reactions) ? { ...p, reactions: rx[p.id] } : p)); });
+  } catch (e) { /* try again next time */ }
+}
 export function react(postId, type) {
   set((s) => {
     s.posts = s.posts.map((p) => {
@@ -543,7 +556,7 @@ export function react(postId, type) {
     });
   });
   const p = state.posts.find((x) => x.id === postId);
-  if (p?.cloud) cloud.setReaction(state.me, postId, p.reactions[state.me] || null).catch((e) => { errorHandler('Could not save reaction: ' + e.message); refreshFeed(); });
+  if (p?.cloud) { reactWrites++; cloud.setReaction(state.me, postId, p.reactions[state.me] || null).then(() => setTimeout(refreshReactions, 300)).catch((e) => { errorHandler('Could not save reaction: ' + e.message); refreshFeed(); }).finally(() => { reactWrites--; }); }
 }
 export function addComment(postId, text, parentId) {
   if (state.posts.find((p) => p.id === postId)?.cloud) {
