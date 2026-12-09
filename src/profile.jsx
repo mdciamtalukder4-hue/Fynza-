@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IoArrowBack, IoEllipsisHorizontal, IoPersonAdd, IoChatbubbleEllipses, IoCamera, IoEye, IoCheckmark, IoLockClosed, IoAdd, IoPlay, IoBriefcase } from 'react-icons/io5';
+import { IoArrowBack, IoEllipsisHorizontal, IoPersonAdd, IoChatbubbleEllipses, IoCamera, IoEye, IoCheckmark, IoLockClosed, IoAdd, IoPlay, IoBriefcase, IoPeople, IoLink } from 'react-icons/io5';
 import {
   useStore, me, updateProfile, recordVisit, areFriends, requestBetween, sendRequest, acceptRequest, declineRequest, unfriend, toggleFollow,
   isBlocked, blockUser, unblockUser, report, openChat, compressImage, mySettings, visitsOfMe, fullTime, fetchUserOnline, loadProfileExtras, openChatOnline, liveStories, getState,
@@ -313,7 +313,9 @@ export function Profile({ id }) {
   const photos = posts.filter((p) => p.img);
   const reels = s.reels.filter((r) => r.author === id && !!r.cloud === !!user.cloud);
   const visits = own ? visitsOfMe(s).length : 0;
-  const tabs = ['posts', 'about', 'friends', 'photos', 'reels'];
+  const proView = online && flagsOk && flags.pro && !locked;
+  const tabs = proView ? ['all', 'photos', 'reels'] : ['posts', 'about', 'friends', 'photos', 'reels'];
+  const cur = proView && !['photos', 'reels'].includes(tab) ? 'all' : (!proView && tab === 'all' ? 'posts' : tab);
   const toggleLock = async () => {
     const next = !flags.locked;
     try { await api.setLock(next); setFlags({ ...flags, locked: next }); toast(next ? 'Profile locked.' : 'Profile unlocked.'); }
@@ -360,10 +362,11 @@ export function Profile({ id }) {
           {!locked && u.bio && <p className="bio">{u.bio}</p>}
           {online && !locked && shownDetails && (shownDetails.work || shownDetails.current_city) && <p className="pv2-line muted">{[shownDetails.work && '💼 ' + shownDetails.work, shownDetails.current_city && '📍 ' + shownDetails.current_city].filter(Boolean).join('  ·  ')}</p>}
           <div className="p-actions">{actions}</div>
-          {!locked && <div className="p-stats"><span><b>{posts.length}</b> Posts</span>{(own || !u.cloud) && <span><b>{friends.length}</b> Friends</span>}<span><b>{followers}</b> Followers</span></div>}
+          {proView && <p className="pro-stats"><b>{followers}</b> followers · <b>{posts.length}</b> posts</p>}
+          {!locked && !proView && <div className="p-stats"><span><b>{posts.length}</b> Posts</span>{(own || !u.cloud) && <span><b>{friends.length}</b> Friends</span>}<span><b>{followers}</b> Followers</span></div>}
         </div>
         {!locked && <div className="tabs" role="tablist">
-          {tabs.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
+          {tabs.map((t) => <button key={t} role="tab" aria-selected={cur === t} className={cur === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
         </div>}
       </div>
 
@@ -371,16 +374,29 @@ export function Profile({ id }) {
         : hidden ? <Empty title="This profile is private" text="Only friends can see it." /> : (
           <>
             {online && flagsOk && <Highlights userId={id} own={own} />}
-            {tab === 'posts' && (posts.length ? posts.map((p) => <PostCard key={p.id} post={p} />) : <Empty title="No posts" />)}
-            {tab === 'about' && (
+            {cur === 'all' && (
+              <>
+                <div className="card pad pro-box"><b>Details</b>
+                  {flags.cat && <p className="pro-row"><IoBriefcase size={18} /> {flags.cat}</p>}
+                  <p className="pro-row"><IoPeople size={18} /> {followers} followers · {friends.length || 0} friends</p>
+                  {shownDetails?.current_city && <p className="pro-row">📍 {shownDetails.current_city}</p>}
+                  {shownDetails?.work && <p className="pro-row">💼 {shownDetails.work}</p>}
+                </div>
+                {shownDetails?.website && <div className="card pad pro-box"><b>Links</b><p className="pro-row"><IoLink size={18} /> <a href={/^https?:/.test(shownDetails.website) ? shownDetails.website : 'https://' + shownDetails.website} target="_blank" rel="noreferrer">{shownDetails.website}</a></p></div>}
+                <div className="card pad pro-box"><b>Contact info</b><p className="pro-row"><IoChatbubbleEllipses size={18} /> FYNZA · @{u.username}</p></div>
+                {posts.length ? posts.map((pp) => <PostCard key={pp.id} post={pp} />) : <Empty title="No posts" />}
+              </>
+            )}
+            {cur === 'posts' && (posts.length ? posts.map((p) => <PostCard key={p.id} post={p} />) : <Empty title="No posts" />)}
+            {cur === 'about' && (
               <>
                 <div className="card pad"><p><b>Name:</b> {u.name}</p><p><b>Username:</b> @{u.username}</p><p><b>Bio:</b> {u.bio || '—'}</p><p><b>Joined:</b> {fullTime(u.created)}</p></div>
                 {online && <DetailsCard d={shownDetails} own={own} onEdit={() => setEditD(true)} />}
               </>
             )}
-            {tab === 'friends' && <FriendsTab id={id} own={own} u={u} s={s} friends={friends} />}
-            {tab === 'photos' && (photos.length ? <div className="photo-grid">{photos.map((p) => <img key={p.id} src={p.img} alt="" />)}</div> : <Empty title="No photos" />)}
-            {tab === 'reels' && (reels.length ? <div className="pv2-reels">{reels.map((r) => <a key={r.id} className="pv2-reel" href={'#/reels/' + r.id}><Video vkey={r.videoKey} url={r.videoUrl} className="pv2-thumb" controls={false} muted preload="metadata" onLoadedMetadata={(e) => { try { e.currentTarget.currentTime = 0.1; } catch (x) { /* ignore */ } }} /><IoPlay size={22} /><span>{r.caption || 'Reel'}</span></a>)}</div> : <Empty title="No reels" />)}
+            {cur === 'friends' && <FriendsTab id={id} own={own} u={u} s={s} friends={friends} />}
+            {cur === 'photos' && (photos.length ? <div className="photo-grid">{photos.map((p) => <img key={p.id} src={p.img} alt="" />)}</div> : <Empty title="No photos" />)}
+            {cur === 'reels' && (reels.length ? <div className="pv2-reels">{reels.map((r) => <a key={r.id} className="pv2-reel" href={'#/reels/' + r.id}><Video vkey={r.videoKey} url={r.videoUrl} className="pv2-thumb" controls={false} muted preload="metadata" onLoadedMetadata={(e) => { try { e.currentTarget.currentTime = 0.1; } catch (x) { /* ignore */ } }} /><IoPlay size={22} /><span>{r.caption || 'Reel'}</span></a>)}</div> : <Empty title="No reels" />)}
           </>
         )}
 

@@ -30,7 +30,7 @@ async function forYou() {
   if (!out.length) throw new Error('Could not load songs. Check your internet and try again.');
   return out;
 }
-const GENRES = [['Bangla hits', 'bangla song', 'in'], ['Hindi hits', 'hindi hits arijit', 'in'], ['English pop', 'top pop hits', 'us'], ['Hip hop', 'hip hop hits', 'us'], ['Phonk', 'phonk', 'us'], ['Lo-fi', 'lofi chill', 'us'], ['Nasheed', 'nasheed', 'us'], ['Arabic', 'arabic pop', 'us'], ['K-pop', 'kpop', 'us'], ['Romantic', 'romantic songs', 'in']];
+const GENRES = [['Bangla hits', 'bangla song', 'in'], ['Hindi hits', 'hindi hits arijit', 'in'], ['English pop', 'top pop hits', 'us'], ['Hip hop', 'hip hop hits', 'us'], ['Phonk', 'phonk', 'us'], ['Lo-fi', 'lofi chill', 'us'], ['Nasheed', 'nasheed', 'us'], ['Arabic', 'arabic pop', 'us'], ['K-pop', 'kpop', 'us'], ['Romantic', 'romantic songs', 'in'], ['Bangla band', 'bangla band song', 'in'], ['Arijit Singh', 'arijit singh', 'in'], ['Sad songs', 'sad songs', 'in'], ['Punjabi', 'punjabi songs', 'in'], ['Tamil', 'tamil hits', 'in'], ['Taylor Swift', 'taylor swift', 'us'], ['The Weeknd', 'the weeknd', 'us'], ['Bruno Mars', 'bruno mars', 'us'], ['Rock', 'rock classics', 'us'], ['EDM', 'edm party', 'us'], ['R&B', 'rnb hits', 'us'], ['Workout', 'workout music', 'us'], ['Party', 'party hits', 'us'], ['Latin', 'latin hits', 'us'], ['Afrobeats', 'afrobeats', 'us'], ['Classical', 'classical piano', 'us'], ['Turkish', 'turkish pop', 'tr'], ['Indonesian', 'indonesia pop', 'id']];
 async function itSearch(term, cc = 'us') {
   const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=40&country=${cc}`);
   if (!r.ok) throw new Error('Music search is not available right now.');

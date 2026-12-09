@@ -144,7 +144,7 @@ export async function loadSocial(meId) {
     friends: fr.filter((f) => f.status === 'accepted').map((f) => [f.requester_id, f.addressee_id]),
     requests: fr.filter((f) => f.status === 'pending').map((f) => ({ from: f.requester_id, to: f.addressee_id, time: T(f.created_at) })),
     follows: [...fol, ...followers].map((f) => [f.follower_id, f.following_id]),
-    notifs: notes.map((n) => ({ id: n.id, to: meId, type: n.type, from: n.actor_id, postId: n.post_id, time: T(n.created_at), read: n.read })),
+    notifs: notes.map((n) => ({ id: n.id, to: meId, type: n.type, from: n.actor_id, postId: n.post_id, text: n.text || '', time: T(n.created_at), read: n.read })),
     visits: visits.map((v) => ({ id: v.id, profile: meId, visitor: v.visitor_id, time: T(v.visited_at) })),
     blocks: blocks.map((b) => [b.blocker_id, b.blocked_id]),
     settings: { ...settingsFromRow(st[0]), profilePublic: me[0] ? me[0].is_public : true },

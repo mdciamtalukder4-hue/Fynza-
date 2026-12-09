@@ -362,7 +362,8 @@ export function Notifications() {
   const list = s.notifs.filter((n) => n.to === user.id && notifShown(s, n));
   const [seen] = useState(() => new Set(list.filter((n) => !n.read).map((n) => n.id)));
   useEffect(() => { markNotifsRead(); }, []);
-  const text = (n) => ({ like: 'reacted to your post.', comment: 'commented on your post.', share: 'shared your post.', friend_request: 'sent you a friend request.', visit: 'viewed your profile.', friend_accept: 'accepted your friend request.', system: '' }[n.type] || n.text);
+  const clean = (n) => { const u = s.users[n.from]; let t = n.text || ''; if (u && t.startsWith(u.name)) t = t.slice(u.name.length).trim(); return t; };
+  const text = (n) => n.type === 'system' ? clean(n) : ({ like: 'reacted to your post.', comment: 'commented on your post.', share: 'shared your post.', friend_request: 'sent you a friend request.', visit: 'viewed your profile.', friend_accept: 'accepted your friend request.' }[n.type] || n.text || 'sent you a notification.');
   return (
     <div className="stack">
       <Head title="Notifications" />
@@ -370,8 +371,8 @@ export function Notifications() {
         {list.length === 0 && <p className="muted">No notifications.</p>}
         {list.map((n) => { const u = s.users[n.from]; return (
           <div key={n.id} className={'person notif' + (seen.has(n.id) ? ' new' : '')}>
-            {u ? <Avatar user={u} size={48} /> : <span className="g-icon"><IoFlag size={24} /></span>}
-            <div className="grow"><span>{u && <a className="name" href={'#/profile/' + u.id}>{u.name} </a>}{text(n)}</span><small className="muted">{timeAgo(n.time)}</small>
+            {u ? <Avatar user={u} size={48} /> : <span className="g-icon"><IoShieldCheckmark size={24} color="#1F4FE0" /></span>}
+            <div className="grow" onClick={() => { if (n.postId) go('#/post/' + n.postId); }} style={n.postId ? { cursor: 'pointer' } : undefined}><span>{u && <a className="name" href={'#/profile/' + u.id} onClick={(e) => e.stopPropagation()}>{u.name} </a>}{!u && n.type === 'system' && <b>Security alert: </b>}{text(n)}</span><small className="muted">{timeAgo(n.time)}</small>
               {n.type === 'friend_request' && requestBetween(s, n.from, user.id) && <div className="row gap"><button className="btn primary sm" onClick={() => acceptRequest(n.from)}>Confirm</button><button className="btn ghost sm" onClick={() => declineRequest(n.from)}>Delete</button></div>}
             </div></div>); })}
       </section>

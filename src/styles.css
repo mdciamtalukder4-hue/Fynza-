@@ -820,3 +820,8 @@ html.dark .why-line{background:var(--tint)}
 
 .login-ask{position:fixed;inset:0;z-index:999;background:rgba(5,12,40,.6);display:grid;place-items:center;padding:20px}
 .login-ask .card{max-width:360px;width:100%}
+
+.pro-stats{text-align:center;margin:6px 0;font-size:15px}
+.pro-box{display:grid;gap:8px}
+.pro-row{display:flex;align-items:center;gap:10px;margin:0}
+.pro-row a{color:var(--blue);font-weight:600;word-break:break-all}
