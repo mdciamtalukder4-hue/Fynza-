@@ -138,15 +138,15 @@ function Stories({ creating, setCreating }) {
   return (
     <>
       <div className="stories" aria-label="Stories">
-        <button className="story add" onClick={() => setCreating(true)} aria-label="Create story">
-          <Avatar user={user} size={64} /><i className="plus"><IoAdd size={16} /></i><span>Create Story</span>
-        </button>
+        {!authors.includes(user.id) && <button className="story add" onClick={() => setCreating(true)} aria-label="Create story">
+          <Avatar user={user} size={64} /><i className="plus"><IoAdd size={16} /></i><span>Your story</span>
+        </button>}
         {authors.map((au) => {
           const a = s.users[au];
           const first = ordered.find((x) => x.author === au);
           return (
             <button key={au} className="story" onClick={() => setView(ordered.indexOf(first))}>
-              <Avatar user={a} size={64} ring seen={allSeen(visible.filter((x) => x.author === au))} /><span>{au === user.id ? 'Your story' : a?.name.split(' ')[0]}</span>
+              <Avatar user={a} size={64} ring seen={allSeen(visible.filter((x) => x.author === au))} />{au === user.id && <i className="plus" role="button" aria-label="Add to your story" onClick={(e) => { e.stopPropagation(); setCreating(true); }}><IoAdd size={16} /></i>}<span>{au === user.id ? 'Your story' : a?.name.split(' ')[0]}</span>
             </button>
           );
         })}
@@ -296,6 +296,7 @@ export function StoryView({ list, start, onClose }) {
   const paused = useRef(false);
   const down = useRef(0);
   const [vw, setVw] = useState(null); // viewers list sheet
+  const [dots, setDots] = useState(false);
   const st = list[i];
   const online = !!me(s)?.cloud;
   const [muted, setMuted] = useState(false);
@@ -336,7 +337,15 @@ export function StoryView({ list, start, onClose }) {
       {st.author !== s.me && <StoryReply key={st.id} st={st} pause={(v) => { paused.current = v; }} />}
       {st.author === s.me && online && <button className="btn ghost sm story-views" onClick={showViewers}>👁 Viewers</button>}
       {vw && <Sheet title={'Seen by ' + vw.length} onClose={() => { setVw(null); paused.current = false; }}>{vw.length ? vw.map((v) => <a key={v.id} className="menu-item" href={'#/profile/' + v.id}><Avatar user={{ name: v.name, avatar: v.avatar_url }} size={32} /> <span className="grow">{v.name}</span> {v.emoji && <span style={{ fontSize: 22 }}>{v.emoji}</span>} <small className="muted">{timeAgo(new Date(v.viewed_at).getTime())}</small></a>) : <p className="muted pad">No one has seen this story yet.</p>}</Sheet>}
-      {st.author === s.me && <button className="btn ghost sm story-del" onClick={() => { deleteStory(st.id); onClose(); toast('Story deleted.'); }}>Delete</button>}
+      <button className="icon-btn story-dots" aria-label="More" onClick={() => { paused.current = true; setDots(true); }}>⋯</button>
+      {dots && <Sheet title="Story" onClose={() => { setDots(false); paused.current = false; }}>
+        {st.author === s.me ? <>
+          {online && <button className="menu-item" onClick={() => { setDots(false); showViewers(); }}>Viewers</button>}
+          <button className="menu-item danger" onClick={() => { deleteStory(st.id); setDots(false); onClose(); toast('Story deleted.'); }}>Delete story</button>
+        </> : <>
+          <button className="menu-item" onClick={() => { setDots(false); paused.current = false; askReport('user', st.author); }}>Report story</button>
+        </>}
+      </Sheet>}
     </div>
   );
 }
@@ -437,32 +446,38 @@ export function Composer({ onStory }) {
     } catch (e) { toast('Could not post. Please try again.'); }
     setBusy(false);
   };
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const h = (e) => {
+      if (e.detail === 'photo') imgRef.current && imgRef.current.click();
+      if (e.detail === 'video') vidRef.current && vidRef.current.click();
+      if (e.detail === 'schedule' && user.cloud) { setOpen(true); setSched(true); setWhen((w) => w || minV()); }
+    };
+    window.addEventListener('fynza-create', h);
+    return () => window.removeEventListener('fynza-create', h);
+  }, [user.cloud]); // eslint-disable-line
+  const active = open || !!text || !!img || !!vid || sched;
   return (
     <section className="card composer">
-      <div className="row gap">
-        <Avatar user={user} size={44} onClick={() => go('#/profile/' + user.id)} />
-        <textarea className="comp-input" rows={text.length > 60 ? 3 : 1} placeholder="What's on your mind?" value={text} onChange={(e) => setText(e.target.value)} aria-label="Write a post" />
+      <div className="row gap comp-row">
+        <Avatar user={user} size={38} onClick={() => go('#/profile/' + user.id)} />
+        <textarea className="comp-input" rows={text.length > 60 ? 3 : 1} placeholder="What's on your mind?" value={text} onFocus={() => setOpen(true)} onChange={(e) => setText(e.target.value)} aria-label="Write a post" />
+        <button className="comp-mini" aria-label="Add photo" onClick={() => imgRef.current.click()}><IoImage size={20} color="#16A34A" /></button>
       </div>
       {img && <div className="preview"><img src={img} alt="" /><button className="icon-btn x" aria-label="Remove photo" onClick={() => setImg('')}>✕</button></div>}
       {vid && <div className="preview"><span className="chip">🎬 {vid.name}</span><button className="icon-btn x" aria-label="Remove video" onClick={() => setVid(null)}>✕</button></div>}
-      <div className="comp-quick">
-        <button className="btn ghost sm" onClick={() => imgRef.current.click()}><IoImage color="#16A34A" /> Photo</button>
-        <button className="btn ghost sm" onClick={() => vidRef.current.click()}><IoVideocam color="#DB2777" /> Video</button>
-        <button className="btn ghost sm" onClick={onStory}><IoAlbumsOutline color="#7C3AED" /> Story</button>
-        {user.cloud && <button className={'btn ghost sm' + (sched ? ' on' : '')} aria-pressed={sched} onClick={() => { setSched(!sched); if (!sched && !when) setWhen(minV()); }}><IoTimeOutline color="#EA580C" /> Schedule</button>}
-        <input ref={imgRef} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) setImg(await compressImage(f)); e.target.value = ''; }} />
-        <input ref={vidRef} type="file" accept="video/*" hidden onChange={(e) => { const f = e.target.files[0]; if (f) { if (f.size > (user.cloud ? 45e6 : 60e6)) toast('Video must be under ' + (user.cloud ? '45' : '60') + ' MB.'); else setVid(f); } e.target.value = ''; }} />
-      </div>
+      <input ref={imgRef} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) { setImg(await compressImage(f)); setOpen(true); } e.target.value = ''; }} />
+      <input ref={vidRef} type="file" accept="video/*" hidden onChange={(e) => { const f = e.target.files[0]; if (f) { if (f.size > (user.cloud ? 45e6 : 60e6)) toast('Video must be under ' + (user.cloud ? '45' : '60') + ' MB.'); else { setVid(f); setOpen(true); } } e.target.value = ''; }} />
       {user.cloud && sched && (
         <div className="sched-row"><label>Publish on <input type="datetime-local" className="input" value={when} min={minV()} max={maxV()} onChange={(e) => setWhen(e.target.value)} aria-label="Schedule date and time" /></label>
           <small className="muted">Time Capsule: only you can see it until then (up to 1 year ahead).</small></div>
       )}
-      <div className="comp-actions">
+      {active && <div className="comp-actions">
         <select className="aud" value={aud} onChange={(e) => setAud(e.target.value)} aria-label="Audience">
           <option value="public">🌐 Public</option><option value="friends">👥 Friends</option><option value="me">🔒 Only me</option>
         </select>
         <button className="btn primary sm" disabled={busy || (!text.trim() && !img && !vid)} onClick={post}>{user.cloud && sched ? 'Schedule' : 'Post'}</button>
-      </div>
+      </div>}
     </section>
   );
 }
@@ -686,7 +701,7 @@ export function Feed() {
   useEffect(() => {
     const h = (e) => { if (e.detail === 'story') setCreating(true); if (e.detail === 'post') { const el = document.querySelector('.composer textarea, .composer input'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } } };
     window.addEventListener('fynza-create', h);
-    if (window.__fzCreate) { const d = window.__fzCreate; window.__fzCreate = null; setTimeout(() => h({ detail: d }), 300); }
+    if (window.__fzCreate) { const d = window.__fzCreate; window.__fzCreate = null; setTimeout(() => window.dispatchEvent(new CustomEvent('fynza-create', { detail: d })), 400); }
     return () => window.removeEventListener('fynza-create', h);
   }, []);
   const [more, setMore] = useState(false);
@@ -701,7 +716,6 @@ export function Feed() {
   const posts = rows;
   return (
     <div className="stack">
-      {user.cloud ? <div className="local-note">☁️ Online mode: posts, likes, comments, saves and stories are all stored in the database.</div> : null}
       <WelcomeCard />
       <Composer onStory={() => setCreating(true)} />
       <Stories creating={creating} setCreating={setCreating} />
