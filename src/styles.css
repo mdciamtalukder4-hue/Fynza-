@@ -910,3 +910,5 @@ html.dark .why-line{background:var(--tint)}
 .ai-input{position:sticky;bottom:72px;z-index:20;background:var(--card)}
 .ai-page{padding-bottom:20px}
 .ai-fab{position:fixed;z-index:120;width:50px;height:50px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;font-size:24px;background:linear-gradient(145deg,#7C3AED,#2563EB);box-shadow:0 4px 14px rgba(60,40,200,.5),inset 0 2px 0 rgba(255,255,255,.4);touch-action:none;transition:left .18s,top .18s}
+.stories{gap:14px;padding:4px 4px 8px}
+.story{flex:0 0 74px}

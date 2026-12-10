@@ -429,7 +429,7 @@ export function Profile({ id }) {
               {user.cloud ? (
                 <>
                   <button className="menu-item" onClick={() => { setMenu(false); setEditD(true); }}>Edit details</button>
-                  <button className="menu-item" onClick={() => { setMenu(false); setViewAs(true); }}>View as</button>
+                  <button className="menu-item" onClick={() => { setMenu(false); setAsName('the public'); setAsMode('public'); setTab('posts'); window.scrollTo(0, 0); }}>View as</button>
                   <button className="menu-item" onClick={() => { setMenu(false); toggleLock(); }}>{flags.locked ? 'Unlock profile' : 'Lock profile'}</button>
                   <button className="menu-item" onClick={() => { setMenu(false); if (!flags.pro) go('#/pro'); else setPro(true); }}>Professional mode: {flags.pro ? 'On' : 'Off'}</button>
                   <button className="menu-item" onClick={() => { setMenu(false); setViewSet(true); }}>Profile view settings</button>
