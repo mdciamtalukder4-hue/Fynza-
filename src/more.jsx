@@ -6,7 +6,7 @@ import {
 } from 'react-icons/io5';
 import {
   useStore, me, timeAgo, fullTime, areFriends, isBlocked, requestBetween, sendRequest, acceptRequest, declineRequest, logout, clearDemo,
-  createGroup, toggleGroup, createPage, togglePage, addReel, reactReel, addReelComment, deleteReelComment, countReelShare, saveVideo, openChat, createGroupChat, sendMessage, markNotifsRead,
+  createGroup, toggleGroup, createPage, togglePage, addReel, reactReel, addReelComment, deleteReelComment, countReelShare, saveVideo, openChat, createGroupChat, sendMessage, markNotifsRead, deleteNotif, clearNotifs,
   visitsOfMe, removeVisit, clearVisits, mySettings, updateSettings, blockUser, unblockUser, compressImage,
 } from './store.js';
 import { Avatar, Sheet, toast, go, back, Empty, Toggle, Video, LocalNote, Badge, ShareWing, RepostLoop } from './ui.jsx';
@@ -369,12 +369,15 @@ export function Notifications() {
       <Head title="Notifications" />
       <section className="card pad">
         {list.length === 0 && <p className="muted">No notifications.</p>}
-        {list.map((n) => { const u = s.users[n.from]; return (
+        {list.length > 0 && <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn ghost sm" onClick={() => { if (window.confirm('Delete all notifications?')) clearNotifs(); }}>Clear all</button></div>}
+        {list.map((n) => { const u = s.users[n.from]; const target = n.postId ? '#/post/' + n.postId : (n.type === 'visit' || n.type === 'friend_request' || n.type === 'friend_accept') && u ? '#/profile/' + u.id : ''; return (
           <div key={n.id} className={'person notif' + (seen.has(n.id) ? ' new' : '')}>
             {u ? <Avatar user={u} size={48} /> : <span className="g-icon"><IoShieldCheckmark size={24} color="#1F4FE0" /></span>}
-            <div className="grow" onClick={() => { if (n.postId) go('#/post/' + n.postId); }} style={n.postId ? { cursor: 'pointer' } : undefined}><span>{u && <a className="name" href={'#/profile/' + u.id} onClick={(e) => e.stopPropagation()}>{u.name} </a>}{!u && n.type === 'system' && <b>Security alert: </b>}{text(n)}</span><small className="muted">{timeAgo(n.time)}</small>
+            <div className="grow" onClick={() => { if (target) go(target); }} style={target ? { cursor: 'pointer' } : undefined}><span>{u && <b className="name">{u.name} </b>}{!u && n.type === 'system' && <b>Security alert: </b>}{text(n)}</span><small className="muted">{timeAgo(n.time)}</small>
               {n.type === 'friend_request' && requestBetween(s, n.from, user.id) && <div className="row gap"><button className="btn primary sm" onClick={() => acceptRequest(n.from)}>Confirm</button><button className="btn ghost sm" onClick={() => declineRequest(n.from)}>Delete</button></div>}
-            </div></div>); })}
+            </div>
+            <button className="icon-btn" aria-label="Delete notification" onClick={() => deleteNotif(n.id)}><IoTrash size={20} /></button>
+          </div>); })}
       </section>
     </div>
   );

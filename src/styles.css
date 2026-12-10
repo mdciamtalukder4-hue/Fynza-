@@ -825,3 +825,15 @@ html.dark .why-line{background:var(--tint)}
 .pro-box{display:grid;gap:8px}
 .pro-row{display:flex;align-items:center;gap:10px;margin:0}
 .pro-row a{color:var(--blue);font-weight:600;word-break:break-all}
+
+@keyframes rx-haha-idle{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-7deg) scale(1.07)}40%{transform:rotate(7deg) scale(1.07)}60%{transform:rotate(-5deg) scale(1.04)}80%{transform:rotate(5deg) scale(1.04)}}
+@keyframes rx-angry-idle{0%,100%{transform:translateX(0) scale(1)}15%{transform:translateX(-2px) scale(1.05)}30%{transform:translateX(2px) scale(1.05)}45%{transform:translateX(-2px)}60%{transform:translateX(2px)}}
+.rxi-haha,.rxi-angry{transform-origin:50% 60%}
+.rxp .rxi-haha,.rx-on.rxi-haha,.rx-burst .rxi-haha{animation:rx-haha-idle 1.1s ease-in-out infinite}
+.rxp .rxi-angry,.rx-on.rxi-angry,.rx-burst .rxi-angry{animation:rx-angry-idle .7s ease-in-out infinite}
+
+.pd-head{display:flex;align-items:center;gap:12px}
+.pd-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pd-tool{display:grid;gap:2px;padding:14px;border-radius:16px;background:var(--tint);color:var(--ink);text-decoration:none}
+.pd-tool.off{opacity:.55}
+.studio-box small{display:block;font-weight:700;font-size:12px}

@@ -163,6 +163,8 @@ export const followOnline = (meId, id, on) => on
   : rest(`follows?follower_id=eq.${meId}&following_id=eq.${id}`, { method: 'DELETE' });
 export const followersOf = (id) => rest(`follows?select=follower_id,following_id&following_id=eq.${id}`);
 export const markRead = (meId) => rest(`notifications?user_id=eq.${meId}&read=eq.false`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { read: true } });
+export const deleteNotif = (id) => rest('notifications?id=eq.' + id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+export const clearNotifs = (meId) => rest('notifications?user_id=eq.' + meId, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
 export const visit = (profileId) => rest('rpc/record_visit', { method: 'POST', body: { p_profile: profileId } });
 export const deleteVisit = (id) => rest('profile_visits?id=eq.' + id, { method: 'DELETE' });
 export const clearVisitsOnline = (meId) => rest('profile_visits?profile_id=eq.' + meId, { method: 'DELETE' });

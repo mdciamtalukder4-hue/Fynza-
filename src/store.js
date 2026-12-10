@@ -781,6 +781,15 @@ const localTogglePage = (id) => set((s) => {
 });
 
 // ---------- notifications ----------
+export const deleteNotif = (id) => {
+  set((s) => { s.notifs = s.notifs.filter((n) => n.id !== id); });
+  if (state.users[state.me]?.cloud) track(cloud.deleteNotif(id)).catch(() => {});
+};
+export const clearNotifs = () => {
+  const meId = state.me;
+  set((s) => { s.notifs = s.notifs.filter((n) => n.to !== meId); });
+  if (state.users[meId]?.cloud) track(cloud.clearNotifs(meId)).catch(() => {});
+};
 export const markNotifsRead = () => {
   const had = state.notifs.some((n) => n.to === state.me && !n.read);
   set((s) => { s.notifs = s.notifs.map((n) => (n.to === s.me ? { ...n, read: true } : n)); });

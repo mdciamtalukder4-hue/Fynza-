@@ -229,30 +229,72 @@ export function ActivityLog() {
 export function Studio() {
   const s = useStore();
   const u = me(s);
+  const [tab, setTab] = useState('overview');
+  const [cat, setCat] = useState('');
+  useEffect(() => { if (u?.cloud) import('./profileApi.js').then((m) => m.loadFlags(u.id)).then((f) => setCat(f.cat || '')).catch(() => {}); }, [u?.id]);
+  const DAY = 86400000; const now = Date.now();
   const mine = s.posts.filter((p) => p.author === s.me && !(p.text || '').includes('[[reel:'));
   const rx = (p) => Object.keys(p.reactions || {}).length;
   const cm = (p) => (p.comments || []).reduce((n, c) => n + 1 + (c.replies || []).length, 0);
-  const tot = mine.reduce((a, p) => ({ r: a.r + rx(p), c: a.c + cm(p) }), { r: 0, c: 0 });
+  const win = (from, to) => mine.filter((p) => p.time >= now - to * DAY && p.time < now - from * DAY);
+  const cur = win(0, 28); const prev = win(28, 56);
+  const sum = (l, f) => l.reduce((n, p) => n + f(p), 0);
+  const visits = s.visits.filter((v) => v.profile === s.me);
+  const vCur = visits.filter((v) => now - v.time < 28 * DAY).length; const vPrev = visits.filter((v) => now - v.time >= 28 * DAY && now - v.time < 56 * DAY).length;
   const reels = (s.reels || []).filter((r) => r.author === s.me);
-  const reelLikes = reels.reduce((n, r) => n + (r.likes ? (Array.isArray(r.likes) ? r.likes.length : Number(r.likes) || 0) : 0), 0);
-  const followers = s.follows.filter(([, b]) => b === s.me).length;
-  const friends = s.friends.filter((f) => (Array.isArray(f) ? f.includes(s.me) : true)).length;
-  const top = [...mine].sort((a, b) => rx(b) + 2 * cm(b) - (rx(a) + 2 * cm(a)))[0];
-  const Box = ({ n, t }) => <div className="studio-box"><b>{n}</b><span>{t}</span></div>;
+  const followersList = s.follows.filter(([, b]) => b === s.me).map(([a]) => s.users[a]).filter(Boolean);
+  const friendsList = s.friends.filter(([a, b]) => a === s.me || b === s.me).map(([a, b]) => s.users[a === s.me ? b : a]).filter(Boolean);
+  const Delta = ({ a, b }) => { if (!b && !a) return <small className="muted">—</small>; if (!b) return <small style={{ color: '#16A34A' }}>new</small>; const d = Math.round(((a - b) / b) * 100); return <small style={{ color: d >= 0 ? '#16A34A' : '#DC2626' }}>{d >= 0 ? '▲' : '▼'} {Math.abs(d)}%</small>; };
+  const Box = ({ n, t, a, b }) => <div className="studio-box"><b>{n}</b><span>{t}</span>{a !== undefined && <Delta a={a} b={b} />}</div>;
+  const ranked = [...mine].sort((a, b) => rx(b) + 2 * cm(b) - (rx(a) + 2 * cm(a)));
+  const tabs = [['overview', 'Overview'], ['content', 'Content'], ['audience', 'Audience'], ['tools', 'Tools']];
   return (
     <div className="stack">
-      <Head title="Creator Studio" />
-      <section className="card pad">
-        <b>{u?.name}</b>
-        <div className="studio-grid">
-          <Box n={mine.length} t="Posts" /><Box n={reels.length} t="Reels" /><Box n={tot.r} t="Reactions on posts" />
-          <Box n={tot.c} t="Comments on posts" /><Box n={reelLikes} t="Likes on reels" /><Box n={followers} t="Followers" /><Box n={friends} t="Friends" />
-        </div>
+      <Head title="Professional dashboard" />
+      <section className="card pad pd-head">
+        <Avatar user={u} size={56} />
+        <div className="grow"><b>{u?.name}</b><small className="muted" style={{ display: 'block' }}>{cat || 'Professional mode'} · @{u?.username}</small></div>
+        <a className="btn ghost sm" href={'#/profile/' + u?.id}>View profile</a>
       </section>
-      <section className="card pad">
-        <b>Your top post</b>
-        {top ? <><p className="post-text">{top.text || 'Photo or video post'}</p><p className="muted">{rx(top)} reactions · {cm(top)} comments · {new Date(top.time).toLocaleDateString()}</p><a className="btn ghost sm" href={'#/post/' + top.id}>Open post</a></> : <p className="muted">Share your first post and its numbers show up here.</p>}
-      </section>
+      <div className="tabs card" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+      {tab === 'overview' && (<>
+        <section className="card pad"><b>Last 28 days</b><small className="muted" style={{ display: 'block' }}>Compared with the 28 days before. Numbers come from real activity on FYNZA.</small>
+          <div className="studio-grid">
+            <Box n={vCur} t="Profile visits" a={vCur} b={vPrev} />
+            <Box n={sum(cur, rx)} t="Reactions" a={sum(cur, rx)} b={sum(prev, rx)} />
+            <Box n={sum(cur, cm)} t="Comments" a={sum(cur, cm)} b={sum(prev, cm)} />
+            <Box n={cur.length} t="Posts shared" a={cur.length} b={prev.length} />
+            <Box n={followersList.length} t="Followers" />
+            <Box n={friendsList.length} t="Friends" />
+          </div>
+          <p className="muted">Post views (reach) are not counted yet. We will add them once enough people use FYNZA.</p>
+        </section>
+        <section className="card pad"><b>Your top post</b>
+          {ranked[0] ? <><p className="post-text">{ranked[0].text || 'Photo or video post'}</p><p className="muted">{rx(ranked[0])} reactions · {cm(ranked[0])} comments · {new Date(ranked[0].time).toLocaleDateString()}</p><a className="btn ghost sm" href={'#/post/' + ranked[0].id}>Open post</a></> : <p className="muted">Share your first post and its numbers show up here.</p>}
+        </section>
+      </>)}
+      {tab === 'content' && (
+        <section className="card pad"><b>Your content</b><small className="muted" style={{ display: 'block' }}>{mine.length} posts · {reels.length} reels. Best performing first.</small>
+          {!ranked.length && <p className="muted">No posts yet.</p>}
+          {ranked.slice(0, 30).map((p) => <a key={p.id} className="person" href={'#/post/' + p.id}><div className="grow"><span>{(p.text || 'Photo or video post').slice(0, 90)}</span><small className="muted">{new Date(p.time).toLocaleDateString()} · {rx(p)} reactions · {cm(p)} comments</small></div></a>)}
+        </section>
+      )}
+      {tab === 'audience' && (
+        <section className="card pad"><b>Followers ({followersList.length})</b>
+          {!followersList.length && <p className="muted">No followers yet. Share posts and reels to grow your audience.</p>}
+          {followersList.slice(0, 50).map((f) => <a key={f.id} className="person" href={'#/profile/' + f.id}><Avatar user={f} size={42} /><div className="grow"><b className="name">{f.name}</b><small className="muted" style={{ display: 'block' }}>@{f.username}</small></div></a>)}
+        </section>
+      )}
+      {tab === 'tools' && (
+        <section className="card pad pd-tools">
+          <a className="pd-tool" href="#/feed"><b>Create post</b><small className="muted">Write on your home feed</small></a>
+          <a className="pd-tool" href="#/events"><b>Events</b><small className="muted">Plan and share events</small></a>
+          <a className="pd-tool" href="#/visitors"><b>Profile visitors</b><small className="muted">Who looked at your profile</small></a>
+          <a className="pd-tool" href="#/settings"><b>Settings</b><small className="muted">Privacy and audience</small></a>
+          <div className="pd-tool off"><b>Monetization</b><small className="muted">Coming soon</small></div>
+          <div className="pd-tool off"><b>Ads</b><small className="muted">Coming soon</small></div>
+        </section>
+      )}
     </div>
   );
 }

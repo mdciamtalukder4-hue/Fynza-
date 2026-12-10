@@ -1,4 +1,6 @@
 import { useId } from 'react';
+import HAHA_IMG from './assets/rx-haha.png';
+import ANGRY_IMG from './assets/rx-angry.png';
 
 // FYNZA reaction icons: round glossy faces, warm radial gradients, thick features. Original vector art, inline SVG.
 const INK = '#4A2A0C';
@@ -38,7 +40,7 @@ const FRONT = {
 export function RxIcon({ type = 'like', size = 24, animate = false, className = '' }) {
   const id = 'rg' + useId().replace(/[^a-zA-Z0-9]/g, '');
   if (!ART[type]) type = 'like'; // unknown/old reaction types fall back to Like
-  if (type === 'haha' || type === 'angry') return <img className={'rxi rxi-' + type + (animate ? ' rx-on' : '') + (className ? ' ' + className : '')} src={'rx/' + type + '.png'} width={size} height={size} alt="" draggable="false" style={{ objectFit: 'contain' }} />;
+  if (type === 'haha' || type === 'angry') return <img className={'rxi rxi-' + type + (animate ? ' rx-on' : '') + (className ? ' ' + className : '')} src={type === 'haha' ? HAHA_IMG : ANGRY_IMG} width={size} height={size} alt="" draggable="false" style={{ objectFit: 'contain' }} />;
   const c = COL[type]; const rc = RING[type];
   return (
     <svg className={'rxi rxi-' + type + (animate ? ' rx-on' : '') + (className ? ' ' + className : '')} width={size} height={size} viewBox="-6 -8 60 62" aria-hidden="true" focusable="false">
