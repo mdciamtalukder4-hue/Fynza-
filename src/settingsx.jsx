@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   IoPerson, IoShieldCheckmark, IoLockClosed, IoBriefcase, IoStatsChart, IoStar, IoTime, IoEye, IoBan, IoList, IoCash, IoHelpCircle, IoLogOut, IoChevronForward,
   IoCheckmarkCircle, IoImages, IoServer, IoKey, IoCard,
@@ -137,11 +137,24 @@ export function Settings() {
   const apk = useLatestApk();
   const blocked = s.blocks.filter(([a]) => a === user.id).map(([, b]) => s.users[b]).filter(Boolean);
   const muted = (st.mutedUsers || []).map((id) => s.users[id]).filter(Boolean);
+  const [q, setQ] = useState('');
+  const wrapRef = useRef(null);
+  useEffect(() => {
+    const root = wrapRef.current; if (!root) return;
+    const k = q.trim().toLowerCase();
+    root.querySelectorAll('section.set-group').forEach((g) => {
+      let any = false;
+      g.querySelectorAll('.set-row').forEach((r) => { const ok = !k || r.textContent.toLowerCase().includes(k); r.style.display = ok ? '' : 'none'; if (ok) any = true; });
+      const nested = g.querySelector('section.set-group');
+      g.style.display = !k || any || nested ? '' : 'none';
+    });
+  }, [q, sheet]);
   const fid = 'FZ-' + String(user.id).replace(/[^a-z0-9]/gi, '').slice(-8).toUpperCase();
   const R = (icon, title, hint, sh, color) => <Row icon={icon} color={color} title={title} hint={hint} onClick={() => setSheet(sh)} />;
   return (
-    <div className="stack">
+    <div className="stack" ref={wrapRef}>
       <Head title="Settings & Privacy" />
+      <input className="set-search" type="search" placeholder="Search settings" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search settings" />
       <section className="card pad set-me" onClick={() => go('#/profile/' + user.id)}>
         <Avatar user={user} size={64} />
         <div className="grow"><b>{user.name}</b><div className="muted">@{user.username}</div><small className="muted">ID {fid}</small></div>

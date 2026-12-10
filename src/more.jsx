@@ -7,7 +7,7 @@ import {
 import {
   useStore, me, timeAgo, fullTime, areFriends, isBlocked, requestBetween, sendRequest, acceptRequest, declineRequest, logout, clearDemo,
   createGroup, toggleGroup, createPage, togglePage, addReel, reactReel, addReelComment, deleteReelComment, countReelShare, saveVideo, openChat, createGroupChat, sendMessage, markNotifsRead, deleteNotif, clearNotifs,
-  visitsOfMe, removeVisit, clearVisits, mySettings, updateSettings, blockUser, unblockUser, compressImage,
+  visitsOfMe, removeVisit, clearVisits, addAccount, mySettings, updateSettings, blockUser, unblockUser, compressImage,
 } from './store.js';
 import { Avatar, Sheet, toast, go, back, Empty, Toggle, Video, LocalNote, Badge, ShareWing, RepostLoop } from './ui.jsx';
 import { notifShown, sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, deletePost, addPost, addPostOnline, deleteReel, toggleFollow, report, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
@@ -321,35 +321,60 @@ export function Reels() {
 export function MenuPage() {
   const s = useStore();
   const user = me(s);
+  const st = mySettings(s);
+  const [open, setOpen] = useState({ set: true, help: true });
   const reqs = s.requests.filter((r) => r.to === user.id).length;
-  const items = [
-    ['Friends', '#/friends', IoPeople, '#2563EB', reqs],
+  const tiles = [
+    ['Creator Dashboard', '#/studio', IoStatsChart, '#0EA5E9'],
+    ['Messages', '#/messenger', IoChatbubbleOutline, '#7C3AED'],
     ['Groups', '#/groups', IoPeopleCircle, '#2563EB'],
-    ['Pages', '#/pages', IoFlag, '#E11D48'],
+    ['Friends', '#/friends', IoPeople, '#0891B2', reqs],
     ['Reels', '#/reels', IoPlayCircle, '#EA580C'],
     ['Marketplace', '#/market', IoStorefront, '#0891B2'],
-    ['Saved', '#/saved', IoBookmark, '#4F46E5'],
-    ['Privacy Checkup', '#/privacy-checkup', IoShieldCheckmark, '#16A34A'],
     ['AI Assistant', '#/assistant', IoSparkles, '#7C3AED'],
-    ['Events', '#/events', IoCalendar, '#F59E0B'],
+    ['Pages', '#/pages', IoFlag, '#E11D48'],
+    ['Saved', '#/saved', IoBookmark, '#4F46E5'],
     ['Memories', '#/memories', IoTime, '#8B5CF6'],
-    ['Creator Studio', '#/studio', IoStatsChart, '#0EA5E9'],
+    ['Events', '#/events', IoCalendar, '#F59E0B'],
     ['Close friends', '#/close-friends', IoPeople, '#16A34A'],
     ['Story archive', '#/archive', IoTime, '#F97316'],
     ['Activity Log', '#/activity', IoList, '#64748B'],
-    ['Who viewed my profile', '#/visitors', IoEye, '#0EA5E9'],
-    ...(user.cloud && user.role === 'admin' ? [['Admin dashboard', '#/admin', IoShieldCheckmark, '#7C3AED']] : []),
+    ['Profile visitors', '#/visitors', IoEye, '#0EA5E9'],
+    ['Privacy Checkup', '#/privacy-checkup', IoShieldCheckmark, '#16A34A'],
     ['Verified, Ads & Creators', '#/earn', IoShieldCheckmark, '#1D4ED8'],
-    ['Security', '#/security', IoShieldCheckmark, '#16A34A'],
-    ['Settings & Privacy', '#/settings', IoSettings, '#475569'],
-    ['Help & Support', '#/help', IoHelpCircle, '#0891B2'],
+    ...(user.cloud && user.role === 'admin' ? [['Admin dashboard', '#/admin', IoShieldCheckmark, '#7C3AED']] : []),
   ];
+  const invite = async () => {
+    const url = 'https://fynza-os.vercel.app';
+    try { if (navigator.share) { await navigator.share({ title: 'FYNZA', text: 'Join me on FYNZA', url }); return; } } catch (e) { return; }
+    try { await navigator.clipboard.writeText(url); toast('Link copied. Send it to your friends.'); } catch (e) { toast(url); }
+  };
+  const Sec = ({ k, title, icon: I, children }) => (
+    <section className="card mn-sec">
+      <button className="mn-h" onClick={() => setOpen({ ...open, [k]: !open[k] })} aria-expanded={!!open[k]}><I size={22} /><span>{title}</span><IoChevronForward style={{ transform: open[k] ? 'rotate(-90deg)' : 'rotate(90deg)' }} /></button>
+      {open[k] && children}
+    </section>
+  );
   return (
-    <div className="stack">
-      <a className="card profile-row" href={'#/profile/' + user.id}><Avatar user={user} size={56} /><div className="grow"><b>{user.name}</b><small className="muted">View Profile</small></div><IoChevronForward /></a>
-      <section className="card menu-list">
-        {items.map(([l, h, I, c, n]) => <a key={l} href={h}><span className="m-ic" style={{ background: 'linear-gradient(145deg,' + c + 'bb,' + c + ')' }}><I size={20} color="#fff" /></span><span>{l}</span>{n > 0 && <i className="badge static">{n}</i>}<IoChevronForward className="chev" /></a>)}
-        <button onClick={() => { logout(); go('#/'); }}><IoLogOut size={26} color="#475569" /><span>Log Out</span></button>
+    <div className="stack mn-top">
+      <a className="card mn-prof" href={'#/profile/' + user.id}><Avatar user={user} size={52} /><div className="grow"><b>{user.name}</b><small className="muted" style={{ display: 'block' }}>View your profile</small></div><IoChevronForward className="chev" /></a>
+      <button className="card mn-prof" onClick={invite} style={{ border: 0, textAlign: 'left', color: 'inherit' }}><span className="m-ic" style={{ background: 'linear-gradient(145deg,#F43F5Ebb,#F43F5E)' }}><IoHeart size={20} color="#fff" /></span><b className="grow">Invite friends</b></button>
+      <div className="mn-grid">
+        {tiles.map(([l, h, I, c, n]) => <a key={l} className="mn-tile" href={h}><span className="m-ic" style={{ background: 'linear-gradient(145deg,' + c + 'bb,' + c + ')' }}><I size={20} color="#fff" /></span><span>{l}</span>{n > 0 && <i className="badge">{n}</i>}</a>)}
+      </div>
+      <Sec k="set" title="Settings & privacy" icon={IoSettings}>
+        <a href="#/settings"><span>Settings</span></a>
+        <a href="#/security"><span>Password & security</span></a>
+        <a href="#/earn"><span>Orders and payments</span><small className="muted">Coming soon</small></a>
+        <div style={{ padding: '0 16px', borderTop: '1px solid var(--line)' }}><Toggle on={!!st.darkMode} onChange={(v) => updateSettings({ darkMode: v })} label="Dark mode" /></div>
+      </Sec>
+      <Sec k="help" title="Help & support" icon={IoHelpCircle}>
+        <a href="#/help"><span>Help</span></a>
+        <a href="#/settings"><span>About FYNZA</span></a>
+      </Sec>
+      <section className="card mn-sec">
+        {user.cloud && <button className="mn-row" onClick={() => { addAccount(); go('#/'); }}><IoPersonAdd size={22} /><span>Add account</span></button>}
+        <button className="mn-row" onClick={() => { logout(); go('#/'); }}><IoLogOut size={22} /><span>Log out</span></button>
       </section>
     </div>
   );
@@ -476,7 +501,10 @@ export function Settings() {
 
 export function Help() {
   const q = [
-    ['Is this data visible to everyone?', 'No. In Phase 2 all data is only in your browser. An online database arrives in Phase 3.'],
+    ['Who can see my posts?', 'Only the audience you pick for each post: Public, Friends or Only me. Check Settings → Default audience settings, or run Privacy Checkup.'],
+    ['How do I stay logged in safely?', 'Turn on two-step login in Settings → Password & security. Log in on a second phone and approve from the first.'],
+    ['How do I turn on Professional mode?', 'Settings → Professional mode → Switch to Professional. Then open Creator Dashboard from the Menu.'],
+    ['How do I preview my profile as someone else?', 'Open your profile, tap the ⋯ menu and choose View as.'],
     ['How do I add a friend?', 'Tap Add Friend on the Friends page or on a profile.'],
     ['How do I see my profile visitors?', 'Menu → Who viewed my profile. It has history, total visits and privacy controls.'],
     ['How do I report or block someone?', 'From the ⋯ menu on their profile or post.'],

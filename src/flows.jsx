@@ -55,7 +55,7 @@ export function ViewAsSheet({ onClose, onPreview }) {
 }
 
 // ---------- Professional mode: guided set-up ----------
-const STEPS = 5;
+const STEPS = 4;
 export function ProFlow() {
   const s = useStore(); const user = me(s); const st = mySettings(s);
   const [i, setI] = useState(0); const [cat, setCat] = useState('Creator'); const [busy, setBusy] = useState(false);
@@ -70,50 +70,51 @@ export function ProFlow() {
   };
   const next = () => (i === STEPS - 1 ? finish() : setI(i + 1));
   const Feat = ({ icon: I, t, d }) => <div className="person" style={{ alignItems: 'flex-start' }}><I size={26} color="#0757F5" /><div className="grow"><b>{t}</b><p className="muted" style={{ margin: '2px 0 0' }}>{d}</p></div></div>;
+  const myGroups = (s.groups || []).filter((g) => (g.members || []).includes(user.id)).length;
   const pages = [
     <>
       <h2>Turn on Professional mode</h2>
       <p className="muted">Add tools to your profile so you can grow as a creator on FYNZA.</p>
-      <Feat icon={IoBarChart} t="See content insights" d="Learn about your audience and how your posts and reels perform." />
-      <Feat icon={IoPeople} t="Grow your audience" d="Anyone can follow you and see your public content." />
+      <Feat icon={IoBarChart} t="See content insights" d="Learn about your audience and how your posts perform." />
+      <Feat icon={IoPeople} t="Grow your audience" d="Your followers can see your public content in their feed. You can still share privately with friends." />
       <Feat icon={IoBrush} t="Show your category" d="Your category appears under your name on your profile." />
       <label className="toggle-row"><span><b>Your category</b></span><select className="input sel" value={cat} onChange={(e) => setCat(e.target.value)}>{PRO_CATS.map((c) => <option key={c}>{c}</option>)}</select></label>
+      <label className="toggle-row"><span><b>Who can see your new posts</b></span><select className="input sel" value={aud} onChange={(e) => setAud(e.target.value)}><option value="public">Public</option><option value="friends">Friends</option></select></label>
     </>,
     <>
-      <h2>Default audience</h2>
-      <p className="muted">This sets the audience for your new posts and reels. You can change it for any single post.</p>
-      {[['public', 'Public', 'Anyone can see what you share. Suggested for creators.', IoGlobe], ['friends', 'Friends', 'Only your friends can see what you share.', IoPeople]].map(([v, t, d, I]) => (
-        <button key={v} className={'card pad choice' + (aud === v ? ' on' : '')} style={{ textAlign: 'left', width: '100%', border: aud === v ? '2px solid #0757F5' : undefined }} onClick={() => setAud(v)}>
-          <div className="person"><I size={26} /><div className="grow"><b>{t}</b><p className="muted" style={{ margin: 0 }}>{d}</p></div>{aud === v && <IoCheckmarkCircle color="#0757F5" size={24} />}</div>
-        </button>
-      ))}
+      <h2>Now the fun stuff</h2>
+      <p className="muted">What you are into and what you have to offer.</p>
+      <b>Communities</b>
+      <a className="person" href="#/groups" style={{ color: 'inherit', textDecoration: 'none' }}><IoPeople size={26} /><div className="grow"><b>Your groups</b><p className="muted" style={{ margin: 0 }}>{myGroups ? 'You are in ' + myGroups + ' group' + (myGroups > 1 ? 's' : '') + '. Tap to manage.' : 'Join or create a group to build a community.'}</p></div></a>
+      <b>Offers</b>
+      <div className="person" style={{ opacity: 0.55 }}><IoCash size={26} /><div className="grow"><b>Promotions or affiliate links</b><p className="muted" style={{ margin: 0 }}>Coming soon</p></div></div>
+      <b>Hobbies and interests</b>
+      <p className="muted" style={{ margin: 0 }}>Add them later: Profile → ⋯ → Edit details.</p>
     </>,
     <>
-      <h2>Review your choices</h2>
-      <p className="muted">These will be saved when you finish.</p>
-      <Feat icon={IoGlobe} t="Who can see your new posts and reels" d={aud === 'public' ? 'Public' : 'Friends'} />
+      <h2>Monetization tools</h2>
+      <p className="muted">In pro mode your profile may be eligible to earn money on FYNZA.</p>
+      <b>Not yet eligible</b>
+      <Feat icon={IoCash} t="Stars" d="Let your fans support you by sending Stars and gifts. Coming soon." />
+      <Feat icon={IoSchool} t="Subscriptions" d="Generate income monthly with exclusive content. Coming soon." />
+      <small className="muted">Payments are not open on FYNZA yet. Professional accounts will get access first.</small>
+    </>,
+    <>
+      <h2>Review selection</h2>
+      <p className="muted">Use {aud === 'public' ? 'Public' : 'Friends'} default audience settings? We suggest these settings to creators who want to grow.</p>
+      <Feat icon={IoGlobe} t="Who can see your new posts and reels?" d={aud === 'public' ? 'Public' : 'Friends'} />
       <Feat icon={IoBrush} t="Profile category" d={cat} />
-      <Feat icon={IoChatbubbles} t="Followers" d="People can follow you without being friends." />
+      <Feat icon={IoChatbubbles} t="Who can follow you?" d="Anyone" />
+      <button className="btn ghost" style={{ width: '100%' }} onClick={() => setI(0)}>Edit settings</button>
       <small className="muted">You can switch back to a personal account any time in Settings.</small>
-    </>,
-    <>
-      <h2>Earning tools</h2>
-      <p className="muted">Stars, subscriptions and ads are not available yet.</p>
-      <Feat icon={IoCash} t="Coming soon" d="When payments open on FYNZA, professional accounts will be the first to get access. Nothing to set up now." />
-    </>,
-    <>
-      <h2>You are ready</h2>
-      <p className="muted">After you finish, open Insights to see your numbers.</p>
-      <Feat icon={IoBarChart} t="Insights" d="Reach, reactions and followers from your real activity." />
-      <Feat icon={IoSchool} t="Creator tools" d="Eligibility and next steps." />
     </>,
   ];
   return (
-    <div className="pad proflow" style={{ paddingBottom: 100 }}>
+    <div className="pad proflow" style={{ paddingBottom: 150 }}>
       <div className="row gap" style={{ alignItems: 'center' }}><button className="icon-btn" aria-label="Back" onClick={() => (i ? setI(i - 1) : go('#/settings'))}><IoArrowBack size={22} /></button><b>Professional mode</b></div>
       <div style={{ display: 'flex', gap: 6, margin: '12px 0' }}>{Array.from({ length: STEPS }).map((_, k) => <i key={k} style={{ flex: 1, height: 5, borderRadius: 3, background: k <= i ? '#0757F5' : 'rgba(128,128,128,.35)' }} />)}</div>
       {pages[i]}
-      <div style={{ position: 'sticky', bottom: 70, marginTop: 18, padding: '8px 0', background: 'var(--bg, #fff)', zIndex: 5 }}><button className="btn primary big" style={{ width: '100%' }} disabled={busy} onClick={next}>{i === STEPS - 1 ? (busy ? 'Turning on…' : 'Turn on') : 'Next'}</button></div>
+      <div className="mn-fix"><button className="btn primary big" style={{ width: '100%' }} disabled={busy} onClick={next}>{i === STEPS - 1 ? (busy ? 'Turning on…' : 'Confirm') : 'Next'}</button></div>
     </div>
   );
 }

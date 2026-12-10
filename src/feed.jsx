@@ -10,6 +10,7 @@ import {
 import { askReport, SponsoredSlot } from './monet.jsx';
 import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing } from './ui.jsx';
 import { RxIcon } from './reactionIcons.jsx';
+import { trackView } from './views.js';
 import { markStorySeen, storyViewers, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
 // ---------- FYNZA reactions (single shared definition; emoji are Unicode <= 11 so they render on old Android) ----------
@@ -527,6 +528,13 @@ export function PostCard({ post, embedded, why }) {
   const [burst, setBurst] = useState('');
   const [hot, setHot] = useState(''); const hotR = useRef('');
   const timer = useRef(); const longp = useRef(false);
+  const artRef = useRef(null);
+  useEffect(() => {
+    if (embedded || !artRef.current || typeof IntersectionObserver === 'undefined') return undefined;
+    let t; const io = new IntersectionObserver(([e]) => { clearTimeout(t); if (e.isIntersecting) t = setTimeout(() => trackView(post, user.id), 1000); }, { threshold: 0.5 });
+    io.observe(artRef.current);
+    return () => { clearTimeout(t); io.disconnect(); };
+  }, [post.id, embedded]); // eslint-disable-line
   const mine = post.reactions[user.id];
   const counts = Object.values(post.reactions);
   const top = Object.entries(counts.reduce((m, t) => ({ ...m, [t]: (m[t] || 0) + 1 }), {})).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t]) => t);
@@ -542,7 +550,7 @@ export function PostCard({ post, embedded, why }) {
   const own = post.author === user.id;
 
   return (
-    <article className={'card post' + (embedded ? ' embedded' : '')} id={embedded ? undefined : 'post-' + post.id}>
+    <article ref={artRef} className={'card post' + (embedded ? ' embedded' : '')} id={embedded ? undefined : 'post-' + post.id}>
       <div className="post-head">
         <Avatar user={a} size={44} onClick={() => go('#/profile/' + post.author)} />
         <div className="grow"><a className="name" href={'#/profile/' + post.author}>{a?.name || 'Unknown'}<Badge on={a?.verified} /></a>

@@ -314,8 +314,8 @@ export function Profile({ id }) {
   const reels = s.reels.filter((r) => r.author === id && !!r.cloud === !!user.cloud);
   const visits = own ? visitsOfMe(s).length : 0;
   const proView = online && flagsOk && flags.pro && !locked;
-  const tabs = proView ? ['all', 'photos', 'reels'] : ['posts', 'about', 'friends', 'photos', 'reels'];
-  const cur = proView && !['photos', 'reels'].includes(tab) ? 'all' : (!proView && tab === 'all' ? 'posts' : tab);
+  const tabs = proView ? ['all', 'photos', 'reels', 'mentions'] : ['posts', 'about', 'friends', 'photos', 'reels'];
+  const cur = proView && !['photos', 'reels', 'mentions'].includes(tab) ? 'all' : (!proView && tab === 'all' ? 'posts' : tab);
   const toggleLock = async () => {
     const next = !flags.locked;
     try { await api.setLock(next); setFlags({ ...flags, locked: next }); toast(next ? 'Profile locked.' : 'Profile unlocked.'); }
@@ -395,6 +395,7 @@ export function Profile({ id }) {
               </>
             )}
             {cur === 'friends' && <FriendsTab id={id} own={own} u={u} s={s} friends={friends} />}
+            {cur === 'mentions' && (() => { const k = '@' + u.username.toLowerCase(); const ms = s.posts.filter((p) => p.author !== id && !p.groupId && (p.text || '').toLowerCase().includes(k) && canSee(s, p)); return ms.length ? ms.map((p) => <PostCard key={p.id} post={p} />) : <Empty title="No mentions" text={'Posts that mention @' + u.username + ' show up here.'} />; })()}
             {cur === 'photos' && (photos.length ? <div className="photo-grid">{photos.map((p) => <img key={p.id} src={p.img} alt="" />)}</div> : <Empty title="No photos" />)}
             {cur === 'reels' && (reels.length ? <div className="pv2-reels">{reels.map((r) => <a key={r.id} className="pv2-reel" href={'#/reels/' + r.id}><Video vkey={r.videoKey} url={r.videoUrl} className="pv2-thumb" controls={false} muted preload="metadata" onLoadedMetadata={(e) => { try { e.currentTarget.currentTime = 0.1; } catch (x) { /* ignore */ } }} /><IoPlay size={22} /><span>{r.caption || 'Reel'}</span></a>)}</div> : <Empty title="No reels" />)}
           </>
