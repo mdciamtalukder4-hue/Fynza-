@@ -274,6 +274,7 @@ export function Profile({ id }) {
   const online = !!user.cloud && !!u?.cloud;
   const pst = liveStories(s).filter((x) => x.author === id && !!x.cloud === !!user.cloud).sort((p, q) => p.time - q.time);
   const [tab, setTab] = useState('posts');
+  const [fl, setFl] = useState(null);
   const [edit, setEdit] = useState(false);
   const [menu, setMenu] = useState(false);
   const [sv, setSv] = useState(false);
@@ -309,7 +310,10 @@ export function Profile({ id }) {
   const hidden = !own && mySettings(s, id).profilePublic === false && !friend;
   const posts = s.posts.filter((p) => p.author === id && !p.groupId && (asMode ? (!!p.cloud === !!user.cloud && (p.aud === 'public' || (asMode === 'friend' && p.aud === 'friends'))) : canSee(s, p)));
   const friends = s.friends.filter(([a, b]) => a === id || b === id).map(([a, b]) => s.users[a === id ? b : a]).filter(Boolean);
+  const followersL = s.follows.filter(([, b]) => b === id).map(([a]) => s.users[a]).filter(Boolean);
+  const followingL = s.follows.filter(([a]) => a === id).map(([, b]) => s.users[b]).filter(Boolean);
   const followers = s.follows.filter(([, b]) => b === id).length;
+  const followingN = s.follows.filter(([a]) => a === id).length;
   const photos = posts.filter((p) => p.img);
   const reels = s.reels.filter((r) => r.author === id && !!r.cloud === !!user.cloud);
   const visits = own ? visitsOfMe(s).length : 0;
@@ -323,7 +327,13 @@ export function Profile({ id }) {
   };
 
   const shownDetails = asMode ? detailsAs(details, asMode) : details;
-  const actions = asMode ? (
+  const proActions = proView && !own && !asMode && !locked ? (
+    <>
+      <button className={'btn ' + (following ? 'ghost' : 'primary')} onClick={() => toggleFollow(id)}>{following ? 'Following' : 'Follow'}</button>
+      <button className="btn ghost" onClick={async () => { const r = await openChatOnline(id); if (r.error) toast(r.error); else go('#/chat/' + r.id); }}><IoChatbubbleEllipses /> Message</button>
+    </>
+  ) : null;
+  const actionsBase = asMode ? (
     <>
       <button className="btn primary" disabled>{asMode === 'friend' ? 'Friends' : 'Add Friend'}</button>
       <button className="btn ghost" disabled>Message</button>
@@ -344,11 +354,12 @@ export function Profile({ id }) {
       {!locked && <button className="btn ghost" onClick={() => toggleFollow(id)}>{following ? 'Following' : 'Follow'}</button>}
     </>
   );
+  const actions = proActions || actionsBase;
 
   return (
     <div className="stack">
       {asMode && <div className="viewas-bar"><span>Viewing your profile as <b>{asName || (asMode === 'friend' ? 'a friend' : 'the public')}</b></span><button className="btn sm" onClick={() => setAsMode(null)}>Exit</button></div>}
-      <div className="profile-head card">
+      <div className={'profile-head card' + (proView ? ' pro' : '')}>
         <div className="cover" style={u.cover ? { background: `center/cover url(${u.cover})` } : undefined}>
           <button className="icon-btn dark" aria-label="Back" onClick={() => back()}><IoArrowBack size={22} /></button>
           <button className="icon-btn dark right" aria-label="More" style={asMode ? { display: 'none' } : undefined} onClick={() => setMenu(true)}><IoEllipsisHorizontal size={22} /></button>
@@ -362,8 +373,8 @@ export function Profile({ id }) {
           {!locked && u.bio && <p className="bio">{u.bio}</p>}
           {online && !locked && shownDetails && (shownDetails.work || shownDetails.current_city) && <p className="pv2-line muted">{[shownDetails.work && '💼 ' + shownDetails.work, shownDetails.current_city && '📍 ' + shownDetails.current_city].filter(Boolean).join('  ·  ')}</p>}
           <div className="p-actions">{actions}</div>
-          {proView && <p className="pro-stats"><b>{followers}</b> followers · <b>{posts.length}</b> posts</p>}
-          {!locked && !proView && <div className="p-stats"><span><b>{posts.length}</b> Posts</span>{(own || !u.cloud) && <span><b>{friends.length}</b> Friends</span>}<span><b>{followers}</b> Followers</span></div>}
+          {proView && <p className="pro-stats"><button className="link-btn" onClick={() => setFl('followers')}><b>{followers}</b> followers</button> · <button className="link-btn" onClick={() => setFl('following')}><b>{followingN}</b> following</button> · <b>{posts.length}</b> posts</p>}
+          {!locked && !proView && <div className="p-stats"><span><b>{posts.length}</b> Posts</span>{(own || !u.cloud) && <span><b>{friends.length}</b> Friends</span>}<button className="link-btn" onClick={() => setFl('followers')}><b>{followers}</b> Followers</button><button className="link-btn" onClick={() => setFl('following')}><b>{followingN}</b> Following</button></div>}
         </div>
         {!locked && <div className="tabs" role="tablist">
           {tabs.map((t) => <button key={t} role="tab" aria-selected={cur === t} className={cur === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
@@ -401,6 +412,10 @@ export function Profile({ id }) {
           </>
         )}
 
+      {fl && <Sheet title={fl === 'followers' ? 'Followers' : 'Following'} onClose={() => setFl(null)}>
+        {(fl === 'followers' ? followersL : followingL).length === 0 && <p className="muted">{fl === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</p>}
+        {(fl === 'followers' ? followersL : followingL).map((x) => <a key={x.id} className="person" href={'#/profile/' + x.id} onClick={() => setFl(null)}><Avatar user={x} size={42} /><div className="grow"><b className="name">{x.name}</b><small className="muted" style={{ display: 'block' }}>@{x.username}</small></div></a>)}
+      </Sheet>}
       {edit && <EditProfile user={u} onClose={() => setEdit(false)} />}
       {editD && <EditDetails meId={user.id} d={details} onSaved={setDetails} onClose={() => setEditD(false)} />}
       {viewAs && <ViewAsSheet onClose={() => setViewAs(false)} onPreview={(w, nm) => { setViewAs(false); setAsName(nm || ''); setAsMode(w); setTab('posts'); window.scrollTo(0, 0); }} />}

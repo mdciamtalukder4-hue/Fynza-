@@ -46,6 +46,27 @@ function usePullRefresh(enabled, onRefresh) {
   return { pull, busy };
 }
 
+// Small movable Gemini button on the feed: drag it to any side, top or bottom; tap to open the assistant.
+function AiFab() {
+  const W = () => window.innerWidth; const H = () => window.innerHeight;
+  const TOP = 64; const SZ = 50; const MAXY = () => H() - SZ - 76;
+  const init = () => { try { const p = JSON.parse(localStorage.getItem('fz_ai_fab')); if (p && typeof p.x === 'number') return p; } catch (e) { /* ignore */ } return { x: W() - SZ - 4, y: H() - SZ - 150 }; };
+  const [pos, setPos] = useState(init);
+  const drag = useRef(null);
+  const clamp = (p) => ({ x: Math.max(4, Math.min(W() - SZ - 4, p.x)), y: Math.max(TOP, Math.min(MAXY(), p.y)) });
+  const down = (e) => { drag.current = { sx: e.clientX, sy: e.clientY, ox: pos.x, oy: pos.y, moved: false }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } };
+  const move = (e) => { const d = drag.current; if (!d) return; const dx = e.clientX - d.sx; const dy = e.clientY - d.sy; if (Math.abs(dx) + Math.abs(dy) > 6) d.moved = true; if (d.moved) setPos(clamp({ x: d.ox + dx, y: d.oy + dy })); };
+  const up = () => {
+    const d = drag.current; drag.current = null; if (!d) return;
+    if (!d.moved) { go('#/assistant'); return; }
+    const p = clamp(pos); const L = p.x - 4; const R = W() - SZ - 4 - p.x; const T = p.y - TOP; const B = MAXY() - p.y;
+    const m = Math.min(L, R, T, B);
+    const q = m === L ? { ...p, x: 4 } : m === R ? { ...p, x: W() - SZ - 4 } : m === T ? { ...p, y: TOP } : { ...p, y: MAXY() };
+    setPos(q); try { localStorage.setItem('fz_ai_fab', JSON.stringify(q)); } catch (e) { /* ignore */ }
+  };
+  return <button className="ai-fab" aria-label="Gemini assistant. Drag to move, tap to open." style={{ left: pos.x, top: pos.y }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }}>✦</button>;
+}
+
 export default function App() {
   const s = useStore();
   const hash = useHash();
@@ -130,6 +151,7 @@ export default function App() {
       {plus && <div className="plus-backdrop" onClick={() => setPlus(false)}><div className="plus-menu" onClick={(e) => e.stopPropagation()}>
         {[['Post', 'post'], ['Story', 'story'], ['Reel', 'reel']].map(([l, k]) => <button key={k} onClick={() => { setPlus(false); if (k === 'reel') return go('#/reels'); window.__fzCreate = k; go('#/feed'); setTimeout(() => window.dispatchEvent(new CustomEvent('fynza-create', { detail: k })), 200); }}>{l}</button>)}
       </div></div>}
+      {(path === 'feed' || path === '') && user?.cloud && <AiFab />}
       <header className="topbar">
         <a href="#/feed" className="brand" aria-label="FYNZA Home"><LogoMark size={34} /><Wordmark color="#fff" size={26} /></a>
         <nav className="desk-tabs" aria-label="Main">

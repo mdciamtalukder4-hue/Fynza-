@@ -138,15 +138,18 @@ function Stories({ creating, setCreating }) {
   return (
     <>
       <div className="stories" aria-label="Stories">
-        <button className="story add" onClick={() => setCreating(true)} aria-label="Create story">
-          <Avatar user={user} size={64} /><i className="plus"><IoAdd size={16} /></i><span>Create Story</span>
+        <button className="story fb add" onClick={() => setCreating(true)} aria-label="Create story">
+          <span className="sbg" style={user.avatar ? { background: `center/cover url(${user.avatar})` } : { background: 'linear-gradient(160deg,#2E6BFF,#1A2BB8)' }} />
+          <i className="plus"><IoAdd size={18} /></i><span className="sname">Create story</span>
         </button>
         {authors.map((au) => {
           const a = s.users[au];
           const first = ordered.find((x) => x.author === au);
           return (
-            <button key={au} className="story" onClick={() => setView(ordered.indexOf(first))}>
-              <Avatar user={a} size={58} ring seen={allSeen(visible.filter((x) => x.author === au))} /><span>{au === user.id ? 'Your story' : a?.name.split(' ')[0]}</span>
+            <button key={au} className="story fb" onClick={() => setView(ordered.indexOf(first))}>
+              <span className="sbg" style={first.img ? { background: `center/cover url(${first.img})` } : { background: first.bg || 'linear-gradient(160deg,#2E6BFF,#1A2BB8)' }} />
+              <span className="sav"><Avatar user={a} size={34} ring seen={allSeen(visible.filter((x) => x.author === au))} /></span>
+              <span className="sname">{au === user.id ? 'Your story' : a?.name}</span>
             </button>
           );
         })}

@@ -880,3 +880,33 @@ html.dark .why-line{background:var(--tint)}
 .plus-menu{position:absolute;top:64px;right:10px;background:var(--card);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.3);overflow:hidden;min-width:180px}
 .plus-menu button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-weight:700;font-size:17px;padding:15px 18px}
 .plus-menu button:last-child{border-bottom:0}
+/* ---- FB-like feed top: big stories, compact composer, compact actions ---- */
+.stories{gap:8px;padding:2px 2px 10px}
+.story.fb{position:relative;flex:0 0 106px;height:172px;border-radius:14px;overflow:hidden;align-items:stretch;justify-content:flex-end;background:#1a2bb8;box-shadow:0 2px 8px rgba(7,40,140,.2);color:#fff}
+.story.fb .sbg{position:absolute;inset:0;max-width:none;overflow:hidden}
+.story.fb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,0) 35%,rgba(0,0,0,.62) 100%)}
+.story.fb .sav{position:absolute;top:8px;left:8px;z-index:2;max-width:none}
+.story.fb .sname{position:relative;z-index:2;max-width:none;padding:0 8px 9px;color:#fff;font-size:13px;font-weight:700;text-align:left;white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.story.fb.add .plus{position:absolute;z-index:3;top:auto;bottom:34px;left:50%;right:auto;transform:translateX(-50%);width:32px;height:32px;border:3px solid #fff}
+.story.fb.add .sname{text-align:center;padding-top:12px;background:var(--card);color:var(--ink);text-shadow:none;margin-top:0}
+.story.fb.add::after{display:none}.story.fb.add .sbg{bottom:44px}
+.composer{padding:8px 12px}
+.composer .comp-quick .btn{padding:4px 8px;font-size:12.5px;min-height:34px}
+.composer .comp-input{font-size:15px}
+.post-actions button{min-height:34px;font-size:12.5px;gap:4px;padding:0}
+.post-actions{padding:0}
+.post .post-head,.post .p-head{padding-top:8px;padding-bottom:6px}
+.card.post{margin-bottom:8px}
+/* pro (Page-style) profile */
+.profile-head.pro .p-info{text-align:center;display:flex;flex-direction:column;align-items:center}
+.profile-head.pro .p-avatar{margin-top:-58px}
+.profile-head.pro h1{font-size:27px;justify-content:center;display:flex;align-items:center;gap:6px}
+.profile-head.pro .p-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.profile-head.pro .p-actions .btn,.profile-head.pro .p-actions a.btn{justify-content:center;width:100%;border-radius:10px}
+.profile-head.pro .tabs button{flex:1}
+.pv2-cat{background:var(--tint);border-radius:999px;padding:5px 12px;font-weight:700}
+.pro-stats .link-btn{color:var(--ink)}.p-stats .link-btn{color:var(--ink);font-size:14px}
+/* AI */
+.ai-input{position:sticky;bottom:72px;z-index:20;background:var(--card)}
+.ai-page{padding-bottom:20px}
+.ai-fab{position:fixed;z-index:120;width:50px;height:50px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;font-size:24px;background:linear-gradient(145deg,#7C3AED,#2563EB);box-shadow:0 4px 14px rgba(60,40,200,.5),inset 0 2px 0 rgba(255,255,255,.4);touch-action:none;transition:left .18s,top .18s}

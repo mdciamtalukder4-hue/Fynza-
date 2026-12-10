@@ -409,7 +409,7 @@ export async function callFunction(name, body) {
   const s = await validSession(); const cfg = getConfig(); if (!s) throw new Error('Not logged in.');
   const res = await fetch(cfg.url + '/functions/v1/' + name, { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
   let d = null; try { d = await res.json(); } catch (e) { /* ignore */ }
-  if (!res.ok) throw new Error(d?.error || (res.status === 404 ? 'Payment service is not enabled yet.' : 'Request failed (' + res.status + ')'));
+  if (!res.ok) throw new Error((d?.error ? d.error + (d.detail ? ' [' + d.detail + ']' : '') : '') || (res.status === 404 ? 'Payment service is not enabled yet.' : 'Request failed (' + res.status + ')'));
   return d;
 }
 

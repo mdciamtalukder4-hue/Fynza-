@@ -34,6 +34,16 @@ export function ViewAsSheet({ onClose, onPreview }) {
       shown.push([label, v]);
     }
   }
+  if (onPreview) return (
+    <Sheet title="View as" onClose={onClose}>
+      <p className="muted">See your profile the way other people see it. You can't change anything while previewing.</p>
+      <button className="btn primary big" onClick={() => onPreview('public', 'the public')}>View as Public</button>
+      {!pick && <button className="btn ghost big" onClick={() => setPick(true)}>View as a specific person</button>}
+      {pick && <div className="card pad"><b>Choose a friend</b><input className="input" placeholder="Search your friends" value={q} onChange={(e) => setQ(e.target.value)} />
+        {myFriends.filter((x) => (x.name || '').toLowerCase().includes(q.toLowerCase())).slice(0, 30).map((x) => <button key={x.id} className="menu-item" onClick={() => onPreview('friend', x.name)}>{x.name}</button>)}
+        {!myFriends.length && <p className="muted">You have no friends yet.</p>}</div>}
+    </Sheet>
+  );
   return (
     <Sheet title="View as" onClose={onClose}>
       <div className="row gap"><button className={'btn sm ' + (who === 'public' ? 'primary' : 'ghost')} onClick={() => setWho('public')}>Public</button><button className={'btn sm ' + (who === 'friends' ? 'primary' : 'ghost')} onClick={() => setWho('friends')}>A friend</button></div>
