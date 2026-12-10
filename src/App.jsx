@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
+import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoAdd, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
 import { ProFlow } from './flows.jsx';
 import { answerLogin, useStore, me, refreshAll, notifShown, mySettings } from './store.js';
 import { useHash, go, Avatar, Wordmark, LogoMark, Toaster } from './ui.jsx';
@@ -54,6 +54,7 @@ export default function App() {
   const dark = !!(user && mySettings(s).darkMode);
   useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
   const [tick, setTick] = useState(0);
+  const [plus, setPlus] = useState(false);
   const doRefresh = async () => { setTick((t) => t + 1); try { await refreshAll(); } catch (e) { /* errors are shown by the store */ } };
   const pr = usePullRefresh(!!user, doRefresh);
 
@@ -126,6 +127,9 @@ export default function App() {
           </div>
         </div>
       )}
+      {plus && <div className="plus-backdrop" onClick={() => setPlus(false)}><div className="plus-menu" onClick={(e) => e.stopPropagation()}>
+        {[['Post', 'post'], ['Story', 'story'], ['Reel', 'reel']].map(([l, k]) => <button key={k} onClick={() => { setPlus(false); if (k === 'reel') return go('#/reels'); window.__fzCreate = k; go('#/feed'); setTimeout(() => window.dispatchEvent(new CustomEvent('fynza-create', { detail: k })), 200); }}>{l}</button>)}
+      </div></div>}
       <header className="topbar">
         <a href="#/feed" className="brand" aria-label="FYNZA Home"><LogoMark size={34} /><Wordmark color="#fff" size={26} /></a>
         <nav className="desk-tabs" aria-label="Main">
@@ -135,6 +139,7 @@ export default function App() {
           })}
         </nav>
         <div className="top-actions">
+          <button className="top-btn" aria-label="Create" onClick={() => setPlus(!plus)}><IoAdd size={24} /></button>
           <a href="#/search" aria-label="Search" className="top-btn"><IoSearch size={22} /></a>
           <a href="#/messenger" aria-label="Message" className="top-btn"><IoChatbubbleEllipsesOutline size={22} /></a>
           <a href="#/notifications" aria-label="Notifications" className="top-btn"><IoNotificationsOutline size={22} />{unread > 0 && <i className="badge">{unread > 9 ? '9+' : unread}</i>}</a>

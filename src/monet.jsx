@@ -405,7 +405,7 @@ export function ReportLayer() {
   const [r, setR] = useState(null); const [reason, setReason] = useState('spam'); const [text, setText] = useState('');
   useEffect(() => { setRep = setR; return () => { setRep = null; }; }, []);
   if (!r) return null;
-  const send = () => { report(r.kind, r.target, reason + (text.trim() ? ': ' + text.trim().slice(0, 500) : '')); toast('Report submitted. An admin will review it — thank you.'); setR(null); setText(''); };
+  const send = async () => { const ok = await report(r.kind, r.target, reason + (text.trim() ? ': ' + text.trim().slice(0, 400) : '')); if (ok) toast('Report submitted. An admin will review it — thank you.'); setR(null); setText(''); };
   return (
     <Sheet title="Report" onClose={() => setR(null)}>
       {REASONS.map(([k, l]) => <label key={k} className="toggle-row"><span>{l}</span><input type="radio" name="rr" checked={reason === k} onChange={() => setReason(k)} /></label>)}

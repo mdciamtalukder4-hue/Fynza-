@@ -550,10 +550,9 @@ export const unblockUser = (id) => {
   if (state.users[id]?.cloud) cloud.removeBlockOnline(state.me, id).catch((e) => errorHandler('Could not save unblock: ' + e.message));
   set((s) => { s.blocks = s.blocks.filter(([a, b]) => !(a === s.me && b === id)); });
 };
-export const report = (kind, target, reason) => {
-  const online = kind === 'post' ? state.posts.find((p) => p.id === target)?.cloud : kind === 'message' ? state.chats.some((c) => c.cloud && c.msgs.some((m) => m.id === target)) : state.users[target]?.cloud;
-  if (online) { cloud.sendReport(state.me, kind, target, reason).catch((e) => errorHandler('Could not send report: ' + e.message)); return; }
-  localReport(kind, target, reason);
+export const report = async (kind, target, reason) => {
+  if (state.users[state.me]?.cloud) { try { await cloud.sendReport(state.me, kind, target, reason); return true; } catch (e) { errorHandler('Could not send report: ' + e.message); return false; } }
+  localReport(kind, target, reason); return true;
 };
 const localReport = (kind, target, reason) => set((s) => { s.reports = [...s.reports, { id: uid(), by: s.me, kind, target, reason, time: now() }]; });
 

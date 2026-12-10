@@ -11,7 +11,7 @@ import { askReport, SponsoredSlot } from './monet.jsx';
 import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing } from './ui.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { trackView } from './views.js';
-import { markStorySeen, storyViewers, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
+import { adminRemove, markStorySeen, storyViewers, reactStory, storyReactions, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
 // ---------- FYNZA reactions (single shared definition; emoji are Unicode <= 11 so they render on old Android) ----------
 export const RX_DEF = [
@@ -205,44 +205,57 @@ function StoryCreate({ onClose }) {
     if (err) return toast('Story failed: ' + err);
     toast('Story posted — it will stay for 24 hours.'); onClose();
   };
+  const [tray, setTray] = useState('');
+  const friendsL = Object.values(s0.users).filter((u) => u.id !== s0.me && areFriends(s0, s0.me, u.id) && !!u.cloud === !!cloudMe());
+  const tools = [
+    ['Stickers', '☺', 'stickers'], ['Text', 'Aa', 'text'],
+    ...(cloudMe() ? [['Music', '♪', 'music']] : []),
+    ['Mention', '@', 'mention'], ['Photo', '🖼', 'photo'],
+    ...(img0 ? [['Filters', '◐', 'filters']] : []),
+    ...(cloudMe() ? [['Close friends', '★', 'close']] : []),
+  ];
+  const tap = (k) => { if (k === 'photo') return file.current.click(); if (k === 'close') { setClose(!close); return toast(close ? 'Story is for everyone.' : 'Close friends only.'); } setTray(tray === k ? '' : k); };
   return (
-    <Sheet title="Create Story" onClose={onClose}>
-      <div className="story-preview" style={{ background: img0 ? `center/cover url(${img0})` : bg, ...(img0 && flt ? { backgroundBlendMode: 'normal' } : {}) }}>{img0 && flt && <span className="flt-prev" style={{ backgroundImage: `url(${img0})`, filter: flt }} />}{text || 'Your text will appear here'}</div>
-      <textarea className="input" rows={2} maxLength={140} placeholder="Write something…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Story text" />
-      <div className="row gap">
-        {BGS.map((b) => <button key={b} aria-label="Background" className={'swatch' + (bg === b && !img0 ? ' on' : '')} style={{ background: b }} onClick={() => { setBg(b); setImg(''); }} />)}
-        <button className="btn ghost sm" onClick={() => file.current.click()}><IoImage /> Photo</button>
-        <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) setImg(await compressImage(f, 800)); }} />
+    <div className="sc-full" role="dialog" aria-label="Create story">
+      <div className="sc-stage" style={{ background: img0 ? `#000 center/cover url(${img0})` : bg }}>
+        {img0 && flt && <span className="flt-prev" style={{ backgroundImage: `url(${img0})`, filter: flt }} />}
+        {text && <p className="sc-text">{text}</p>}
+        {!text && !img0 && <p className="sc-hint">Tap Text to write, or Photo to add a picture</p>}
       </div>
-      {img0 && <div className="row gap flt-row" aria-label="Filters">{FILTERS.map(([n, c]) => <button key={n} className={'btn ghost sm' + (flt === c ? ' on' : '')} aria-pressed={flt === c} onClick={() => setFlt(c)}>{n}</button>)}</div>}
-      {cloudMe() && (
-        <div className="stk-box mus-box">
-          <div className="row gap"><b className="grow">♪ Music</b>
-            <button className="btn primary sm" onClick={() => setMp(true)}>{mus?.title ? 'Change music' : 'Add music'}</button>
-            {mus && <button className="btn ghost sm" onClick={() => setMus(null)}>Remove</button>}
-          </div>
-          {mus && !mus.ext && <input className="input" maxLength={60} aria-label="Song name" value={mus.title} onChange={(e) => setMus({ ...mus, title: e.target.value })} />}
-          {mus?.ext && <p className="muted">♪ <b>{mus.ext.title}</b></p>}
-          {mp && <MusicPicker onClose={() => setMp(false)} onPick={(x) => setMus({ ext: x, title: x.title })} />}
-          <small className="muted">Use only music you own or have the right to share.</small>
+      <button className="sc-x" aria-label="Close" onClick={onClose}>✕</button>
+      <div className="sc-rail">{tools.map(([l, g, k]) => <button key={k} className={tray === k || (k === 'close' && close) ? 'on' : ''} onClick={() => tap(k)}><span>{l}</span><i>{g}</i></button>)}</div>
+      <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) setImg(await compressImage(f, 800)); }} />
+      {tray && (
+        <div className="sc-tray">
+          <div className="sc-tray-h"><b>{{ stickers: 'Add a sticker', text: 'Text', music: 'Music', mention: 'Mention a friend', filters: 'Filters' }[tray]}</b><button onClick={() => setTray('')}>Close</button></div>
+          {tray === 'stickers' && <>
+            <div className="row gap stk-emo">{STK.map((e) => <button key={e} className="btn ghost sm" onClick={() => setText((t) => (t + e).slice(0, 140))}>{e}</button>)}</div>
+            {cloudMe() ? <>
+              <div className="row gap"><button className={'btn ghost sm' + (stk === 'poll' ? ' on' : '')} onClick={() => setStk(stk === 'poll' ? null : 'poll')}>Poll</button><button className={'btn ghost sm' + (stk === 'question' ? ' on' : '')} onClick={() => setStk(stk === 'question' ? null : 'question')}>Question</button></div>
+              {stk === 'poll' && <>
+                <input className="input" maxLength={80} placeholder="Poll question" aria-label="Poll question" value={pq} onChange={(e) => setPq(e.target.value)} />
+                {opts.map((o, n) => <input key={n} className="input" maxLength={40} placeholder={'Option ' + (n + 1)} value={o} onChange={(e) => setOpts(opts.map((x, k) => (k === n ? e.target.value : x)))} />)}
+                {opts.length < 4 && <button className="btn ghost sm" onClick={() => setOpts([...opts, ''])}>+ Add option</button>}
+              </>}
+              {stk === 'question' && <input className="input" maxLength={80} placeholder="Your prompt, e.g. Ask me anything" value={qp} onChange={(e) => setQp(e.target.value)} />}
+            </> : <small className="muted">Polls and questions need an online account.</small>}
+          </>}
+          {tray === 'text' && <>
+            <textarea className="input" rows={2} maxLength={140} placeholder="Write something…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Story text" autoFocus />
+            <div className="row gap">{BGS.map((b) => <button key={b} aria-label="Background" className={'swatch' + (bg === b && !img0 ? ' on' : '')} style={{ background: b }} onClick={() => { setBg(b); setImg(''); }} />)}</div>
+          </>}
+          {tray === 'music' && <div className="stk-box mus-box">
+            <div className="row gap"><button className="btn primary sm" onClick={() => setMp(true)}>{mus?.title ? 'Change music' : 'Add music'}</button>{mus && <button className="btn ghost sm" onClick={() => setMus(null)}>Remove</button>}</div>
+            {mus?.ext && <p className="muted">♪ <b>{mus.ext.title}</b></p>}
+            {mp && <MusicPicker onClose={() => setMp(false)} onPick={(x) => { setMus({ ext: x, title: x.title }); setTray(''); }} />}
+            <small className="muted">Use only music you own or have the right to share.</small>
+          </div>}
+          {tray === 'mention' && (friendsL.length ? <div className="sc-ment">{friendsL.map((u) => <button key={u.id} className="menu-item" onClick={() => { setText((t) => (t + (t && !t.endsWith(' ') ? ' ' : '') + '@' + u.username + ' ').slice(0, 140)); setTray(''); }}><Avatar user={u} size={30} /> <b>{u.name}</b> <small className="muted">@{u.username}</small></button>)}</div> : <p className="muted">Add friends first, then you can mention them here.</p>)}
+          {tray === 'filters' && <div className="row gap flt-row">{FILTERS.map(([n, c]) => <button key={n} className={'btn ghost sm' + (flt === c ? ' on' : '')} onClick={() => setFlt(c)}>{n}</button>)}</div>}
         </div>
       )}
-      {cloudMe() && <label className="row gap close-row"><input type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} /> <span><b>Close friends only</b> <span className="muted">— only people on your Close friends list can see it. <a href="#/close-friends" onClick={onClose}>Edit list</a></span></span></label>}
-      <div className="row gap stk-emo" aria-label="Emoji stickers">{STK.map((e) => <button key={e} className="btn ghost sm" onClick={() => setText((t) => (t + e).slice(0, 140))}>{e}</button>)}</div>
-      {cloudMe() ? (
-        <div className="stk-box">
-          <div className="row gap"><b className="grow">Stickers</b>
-            <button className={'btn ghost sm' + (stk === 'poll' ? ' on' : '')} aria-pressed={stk === 'poll'} onClick={() => setStk(stk === 'poll' ? null : 'poll')}>Poll</button>
-            <button className={'btn ghost sm' + (stk === 'question' ? ' on' : '')} aria-pressed={stk === 'question'} onClick={() => setStk(stk === 'question' ? null : 'question')}>Question</button></div>
-          {stk === 'poll' && <>
-            <input className="input" maxLength={80} placeholder="Poll question" aria-label="Poll question" value={pq} onChange={(e) => setPq(e.target.value)} />
-            {opts.map((o, n) => <input key={n} className="input" maxLength={40} placeholder={'Option ' + (n + 1)} aria-label={'Poll option ' + (n + 1)} value={o} onChange={(e) => setOpts(opts.map((x, k) => (k === n ? e.target.value : x)))} />)}
-            <div className="row gap">{opts.length < 4 && <button className="btn ghost sm" onClick={() => setOpts([...opts, ''])}>+ Add option</button>}{opts.length > 2 && <button className="btn ghost sm" onClick={() => setOpts(opts.slice(0, -1))}>Remove option</button>}</div></>}
-          {stk === 'question' && <input className="input" maxLength={80} placeholder="Your prompt, e.g. Ask me anything" aria-label="Question prompt" value={qp} onChange={(e) => setQp(e.target.value)} />}
-        </div>
-      ) : <LocalNote what="Story stickers (polls and questions)" phase={7} />}
-      <button className="btn primary big" disabled={busy} onClick={post}>{busy ? 'Uploading…' : 'Share to Story'}</button>
-    </Sheet>
+      <button className="sc-share" disabled={busy} onClick={post}>{busy ? 'Uploading…' : 'Share now'} ➤</button>
+    </div>
   );
 }
 
@@ -250,6 +263,11 @@ function StoryReply({ st, pause }) {
   const s = useStore();
   const [t, setT] = useState(''); const [busy, setBusy] = useState(false); const [open, setOpen] = useState(false);
   const online = !!me(s)?.cloud;
+  const [mine, setMine] = useState('');
+  const react = async (e) => {
+    if (!online || !st.cloud) return sendTo(e);
+    try { await reactStory(st.id, e); setMine(e); toast('You reacted ' + e); } catch (x) { toast('Could not react: ' + x.message); }
+  };
   const sendTo = async (text) => {
     if (!text.trim() || busy) return; setBusy(true);
     try {
@@ -262,10 +280,10 @@ function StoryReply({ st, pause }) {
   };
   return (
     <div className="story-reply" onPointerDown={(e) => e.stopPropagation()}>
-      {open && <div className="story-emo">{['❤️', '🔥', '😂', '😮', '😢', '👏'].map((e) => <button key={e} onClick={() => sendTo(e)}>{e}</button>)}</div>}
+      <div className="story-emo always">{['❤️', '🔥', '😂', '😮', '😢', '👏'].map((e) => <button key={e} className={mine === e ? 'on' : ''} onClick={() => react(e)}>{e}</button>)}</div>
       <form onSubmit={(e) => { e.preventDefault(); sendTo(t); }}>
         <input aria-label="Reply to story" placeholder="Send message" maxLength={300} value={t} onFocus={() => { pause(true); setOpen(true); }} onBlur={() => { pause(false); setTimeout(() => setOpen(false), 200); }} onChange={(e) => setT(e.target.value)} />
-        {t.trim() ? <button className="story-send" disabled={busy}>Send</button> : <button type="button" className="story-heart" aria-label="Send a heart" onClick={() => sendTo('❤️')}>♡</button>}
+        {t.trim() ? <button className="story-send" disabled={busy}>Send</button> : <button type="button" className="story-heart" aria-label="Send a heart" onClick={() => react('❤️')}>♡</button>}
       </form>
     </div>
   );
@@ -284,7 +302,7 @@ export function StoryView({ list, start, onClose }) {
   const aud = useRef();
   useEffect(() => { const a = aud.current; if (a && st?.audioUrl) { a.currentTime = 0; a.play().catch(() => {}); } }, [st?.id]); // eslint-disable-line
   useEffect(() => { if (st) markSeenLocal(st.id); if (online && st && st.author !== s.me) markStorySeen(st.id).catch(() => {}); }, [st?.id]); // eslint-disable-line
-  const showViewers = async () => { paused.current = true; try { setVw(await storyViewers(st.id) || []); } catch (e) { toast('Could not load viewers.'); paused.current = false; } };
+  const showViewers = async () => { paused.current = true; try { const [v, rx] = await Promise.all([storyViewers(st.id), storyReactions(st.id).catch(() => [])]); const m = {}; (rx || []).forEach((r) => { m[r.user_id] = r.emoji; }); setVw((v || []).map((x) => ({ ...x, emoji: m[x.id] }))); } catch (e) { toast('Could not load viewers.'); paused.current = false; } };
   const group = list.map((x, k) => [x, k]).filter(([x]) => x.author === st?.author).map(([, k]) => k);
   const next = () => (i < list.length - 1 ? (setI(i + 1), setPct(0)) : onClose());
   const prev = () => (i > 0 && list[i - 1].author === st.author ? (setI(i - 1), setPct(0)) : setPct(0));
@@ -317,7 +335,7 @@ export function StoryView({ list, start, onClose }) {
       {online && st.cloud && (st.poll || st.question) && <StorySticker key={st.id} st={st} owner={st.author === s.me} pause={(v) => { paused.current = v; }} />}
       {st.author !== s.me && <StoryReply key={st.id} st={st} pause={(v) => { paused.current = v; }} />}
       {st.author === s.me && online && <button className="btn ghost sm story-views" onClick={showViewers}>👁 Viewers</button>}
-      {vw && <Sheet title={'Seen by ' + vw.length} onClose={() => { setVw(null); paused.current = false; }}>{vw.length ? vw.map((v) => <a key={v.id} className="menu-item" href={'#/profile/' + v.id}><Avatar user={{ name: v.name, avatar: v.avatar_url }} size={32} /> <span>{v.name}</span> <small className="muted">{timeAgo(new Date(v.viewed_at).getTime())}</small></a>) : <p className="muted pad">No one has seen this story yet.</p>}</Sheet>}
+      {vw && <Sheet title={'Seen by ' + vw.length} onClose={() => { setVw(null); paused.current = false; }}>{vw.length ? vw.map((v) => <a key={v.id} className="menu-item" href={'#/profile/' + v.id}><Avatar user={{ name: v.name, avatar: v.avatar_url }} size={32} /> <span className="grow">{v.name}</span> {v.emoji && <span style={{ fontSize: 22 }}>{v.emoji}</span>} <small className="muted">{timeAgo(new Date(v.viewed_at).getTime())}</small></a>) : <p className="muted pad">No one has seen this story yet.</p>}</Sheet>}
       {st.author === s.me && <button className="btn ghost sm story-del" onClick={() => { deleteStory(st.id); onClose(); toast('Story deleted.'); }}>Delete</button>}
     </div>
   );
@@ -599,6 +617,7 @@ export function PostCard({ post, embedded, why }) {
           ) : (
             <>
               <button className="menu-item" onClick={() => { setMenu(false); askReport('post', post.id); }}>Report post</button>
+              {user.role === 'admin' && post.cloud && <button className="menu-item danger" onClick={async () => { setMenu(false); if (!window.confirm('Admin: remove this post for everyone?')) return; try { await adminRemove('post', post.id, 'removed by admin from feed'); toast('Post removed.'); refreshFeed(); } catch (e) { toast(/permission|aal|mfa|denied/i.test(e.message) ? 'Open Menu → Admin dashboard first to unlock admin tools (2FA).' : e.message); } }}>Admin: remove post</button>}
               <button className="menu-item danger" onClick={() => { blockUser(post.author); setMenu(false); toast(a?.name + ' blocked.'); }}>Block {a?.name}</button>
             </>
           )}
@@ -664,6 +683,12 @@ export function Feed() {
   const s = useStore();
   const user = me(s);
   const [creating, setCreating] = useState(false);
+  useEffect(() => {
+    const h = (e) => { if (e.detail === 'story') setCreating(true); if (e.detail === 'post') { const el = document.querySelector('.composer textarea, .composer input'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } } };
+    window.addEventListener('fynza-create', h);
+    if (window.__fzCreate) { const d = window.__fzCreate; window.__fzCreate = null; setTimeout(() => h({ detail: d }), 300); }
+    return () => window.removeEventListener('fynza-create', h);
+  }, []);
   const [more, setMore] = useState(false);
   const base = s.posts.filter((p) => canSee(s, p) && !p.groupId && !p.extra && !isMuted(s, p.author));
   const [mode, setModeS] = useState(() => { try { return localStorage.getItem('fynza_feed_mode') === 'latest' ? 'latest' : 'smart'; } catch (e) { return 'smart'; } });

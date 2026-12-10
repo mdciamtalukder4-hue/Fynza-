@@ -89,7 +89,7 @@ export const setSaved = (meId, postId, on) => on
   ? rest('saved_posts?on_conflict=user_id,post_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: meId, post_id: postId } })
   : rest(`saved_posts?user_id=eq.${meId}&post_id=eq.${postId}`, { method: 'DELETE' });
 export const sendReport = (meId, kind, target, reason) =>
-  rest('reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { reporter_id: meId, kind, target_id: String(target), reason } })
+  rest('reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { reporter_id: meId, kind, target_id: String(target), reason: String(reason || '').slice(0, 480) } })
     .catch((e) => { if (e.status === 409 || /duplicate key/i.test(e.message)) return; throw e; }); // already reported by me: fine
 export const addBlockOnline = (meId, other) =>
   rest('blocks?on_conflict=blocker_id,blocked_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: { blocker_id: meId, blocked_id: other } });
@@ -389,6 +389,8 @@ export const profilesByIds = (ids) => ids.length ? rest('profiles?select=*&id=' 
 export const setProfileLock = (lock) => rest('rpc/set_profile_lock', { method: 'POST', body: { p_lock: !!lock } });
 
 export const markStorySeen = (id) => rpcP('mark_story_seen', { p_story: id });
+export const reactStory = (id, emoji) => rpcP('react_story', { p_story: id, p_emoji: emoji });
+export const storyReactions = (id) => rest('story_reactions?select=user_id,emoji&story_id=eq.' + id);
 export const storyViewers = (id) => rpcP('story_viewers', { p_story: id });
 
 // ---------- interactive stories (poll / question) ----------
