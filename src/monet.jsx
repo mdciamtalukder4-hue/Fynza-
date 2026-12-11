@@ -144,6 +144,7 @@ function DataBox() {
   return (
     <section className="card pad"><b>My data</b>
       <button className="btn ghost" onClick={exp}>Download my data (JSON)</button>
+      <button className="btn ghost" onClick={() => { if (window.confirm('Deactivate your account? Your profile and posts are hidden from everyone. Log in again any time to bring it back.')) { cloud.deactivateMyAccount().then(() => { toast('Account deactivated. Log in again to reactivate.'); logout(); go('#/'); }).catch((e) => toast(e.message)); } }}>Deactivate account (temporary)</button>
       <button className="btn ghost danger" onClick={() => setDel(true)}>Delete account permanently</button>
       {del && <Sheet title="Delete account" onClose={() => setDel(false)}>
         <p>This cannot be undone. Your posts, messages and data will be deleted. If you are sure, type <b>DELETE</b> below.</p>

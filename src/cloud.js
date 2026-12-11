@@ -123,6 +123,7 @@ const settingsFromRow = (r) => r && ({ recordMyVisits: r.record_my_visits, keepV
 const settingsToRow = { recordMyVisits: 'record_my_visits', keepVisitors: 'keep_visitors', autoDeleteDays: 'auto_delete_days', whoCanMessage: 'who_can_message', whoCanRequest: 'who_can_request', whoCanComment: 'who_can_comment', postAudience: 'post_audience', showLastSeen: 'show_last_seen', showReadReceipts: 'show_read_receipts' };
 
 export async function loadSocial(meId) {
+  try { await rpcP('reactivate_my_account'); } catch (e) { /* older database */ }
   const [fr, fol, notes, visits, st, blocks, me] = await Promise.all([
     rest('friendships?select=*'),
     rest(`follows?select=follower_id,following_id&follower_id=eq.${meId}`),
@@ -340,6 +341,8 @@ export const startVerifiedSubscription = (app, method, currency) => rpcP('start_
 export const setMyCountry = (meId, country) => rest('profiles?id=eq.' + meId, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { country: country || null } });
 export const mySecurityEvents = () => rest('security_events?select=kind,device,created_at&order=created_at.desc&limit=15');
 export const exportMyData = () => rpcP('export_my_data');
+export const deactivateMyAccount = () => rpcP('deactivate_my_account');
+export const reactivateMyAccount = () => rpcP('reactivate_my_account');
 export const deleteMyAccount = () => rpcP('delete_my_account');
 // ads
 export const myCampaigns = () => rest('ad_campaigns?select=*&order=created_at.desc');
