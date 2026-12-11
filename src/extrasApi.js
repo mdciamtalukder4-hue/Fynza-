@@ -23,6 +23,7 @@ export async function saveEvent(meId, o, id) {
     title: o.title, description: o.description || '', location: o.location || '',
     starts_at: o.starts_at, ends_at: o.ends_at || null, privacy: o.privacy || 'public',
   };
+  if (o.groupId && !id) body.group_id = o.groupId;
   if (o.coverDataUrl) body.cover_url = await uploadProfileImage(meId, 'cover', o.coverDataUrl);
   if (id) { await rest('events?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body }); return id; }
   const rows = await rest('events', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { ...body, host_id: meId } });

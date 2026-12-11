@@ -20,3 +20,15 @@ export async function viewStats(days = 30) {
   const rows = await rest('post_views?select=post_id,created_at&created_at=gte.' + since + '&order=created_at.desc&limit=5000');
   return Array.isArray(rows) ? rows.map((r) => ({ id: r.post_id, t: new Date(r.created_at).getTime() })) : [];
 }
+
+const doneR = new Set();
+export function trackReelView(reel, meId) {
+  if (!reel || !reel.cloud || !meId || reel.author === meId || doneR.has(reel.id)) return;
+  doneR.add(reel.id);
+  rest('reel_views?on_conflict=reel_id,viewer_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: [{ reel_id: reel.id, author_id: reel.author }] }).catch(() => {});
+}
+export async function reelViewStats(days = 30) {
+  const since = new Date(Date.now() - days * 2 * 86400000).toISOString();
+  const rows = await rest('reel_views?select=reel_id,created_at&created_at=gte.' + since + '&order=created_at.desc&limit=5000');
+  return Array.isArray(rows) ? rows.map((r) => ({ id: r.reel_id, t: new Date(r.created_at).getTime() })) : [];
+}

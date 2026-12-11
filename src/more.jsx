@@ -12,6 +12,7 @@ import {
 import { Avatar, Sheet, toast, go, back, Empty, Toggle, Video, LocalNote, Badge, ShareWing, RepostLoop } from './ui.jsx';
 import { notifShown, sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, deletePost, addPost, addPostOnline, deleteReel, toggleFollow, report, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
 import { PostCard, canSee, ReactionPicker, RxBurst } from './feed.jsx';
+import { trackReelView } from './views.js';
 import { RxIcon } from './reactionIcons.jsx';
 import { ConnectSheet } from './auth.jsx';
 import { isOnline } from './supabase.js';
@@ -100,6 +101,7 @@ function ReelItem({ r, auto }) {
   const user = me(s);
   const a = s.users[r.author];
   const ref = useRef(), bar = useRef(), act = useRef(false), hold = useRef(false), tap = useRef(0), tapT = useRef(), lp = useRef(false), timer = useRef(), seeking = useRef(false);
+  const vt = useRef();
   const [near, setNear] = useState(false);
   const [muted, setMuted] = useState(!reelSound);
   const [forced, setForced] = useState(false);
@@ -126,6 +128,7 @@ function ReelItem({ r, auto }) {
     const el = ref.current; if (!el) return undefined;
     const io = new IntersectionObserver(([e]) => {
       act.current = e.isIntersecting;
+      clearTimeout(vt.current); if (e.isIntersecting) vt.current = setTimeout(() => trackReelView(r, user.id), 2000);
       const v = vid();
       if (e.isIntersecting) { hold.current = false; if (v) playNow(v); } else { if (v) { v.pause(); v.currentTime = 0; } if (bar.current) bar.current.style.transform = 'scaleX(0)'; setFull(false); setPicker(false); }
     }, { threshold: 0.7 });

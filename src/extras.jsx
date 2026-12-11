@@ -29,7 +29,7 @@ function RsvpButtons({ ev, onDone }) {
   );
 }
 
-function EventForm({ meId, initial, onClose, onSaved }) {
+export function EventForm({ meId, initial, groupId, onClose, onSaved }) {
   const [f, setF] = useState(() => ({
     title: initial?.title || '', description: initial?.description || '', location: initial?.location || '',
     start: initial ? toLocalInput(initial.starts_at) : '', end: initial?.ends_at ? toLocalInput(initial.ends_at) : '',
@@ -49,7 +49,7 @@ function EventForm({ meId, initial, onClose, onSaved }) {
     if (f.location.length > 200) return setErr('Location is too long (max 200).');
     setBusy(true); setErr('');
     try {
-      const id = await X.saveEvent(meId, { title, description: f.description.trim(), location: f.location.trim(), starts_at: s.toISOString(), ends_at: e ? e.toISOString() : null, privacy: f.privacy, coverDataUrl: f.cover }, initial?.id);
+      const id = await X.saveEvent(meId, { title, description: f.description.trim(), location: f.location.trim(), starts_at: s.toISOString(), ends_at: e ? e.toISOString() : null, groupId, privacy: groupId ? 'friends' : f.privacy, coverDataUrl: f.cover }, initial?.id);
       toast(initial ? 'Event updated.' : 'Event created.'); onSaved(id);
     } catch (x) { setErr(X.friendlyError(x)); setBusy(false); }
   };
@@ -232,8 +232,9 @@ export function Studio() {
   const [tab, setTab] = useState('home');
   const [cat, setCat] = useState('');
   const [views, setViews] = useState(null);
+  const [rviews, setRviews] = useState([]);
   useEffect(() => { if (u?.cloud) import('./profileApi.js').then((m) => m.loadFlags(u.id)).then((f) => setCat(f.cat || '')).catch(() => {}); }, [u?.id]);
-  useEffect(() => { if (u?.cloud) import('./views.js').then((m) => m.viewStats(30)).then(setViews).catch(() => setViews([])); }, [u?.id]);
+  useEffect(() => { if (u?.cloud) import('./views.js').then((m) => Promise.all([m.viewStats(30), m.reelViewStats(30)])).then(([a, b]) => { setViews(a); setRviews(b); }).catch(() => setViews([])); }, [u?.id]);
   const DAY = 86400000; const now = Date.now();
   const mine = s.posts.filter((p) => p.author === s.me && !p.groupId && !(p.text || '').includes('[[reel:'));
   const rx = (p) => Object.keys(p.reactions || {}).length;
@@ -243,7 +244,8 @@ export function Studio() {
   const sum = (l, f) => l.reduce((n, p) => n + f(p), 0);
   const visits = s.visits.filter((v) => v.profile === s.me);
   const vCur = visits.filter((v) => now - v.time < 30 * DAY).length; const vPrev = visits.filter((v) => now - v.time >= 30 * DAY && now - v.time < 60 * DAY).length;
-  const viewsCur = (views || []).filter((v) => now - v.t < 30 * DAY).length; const viewsPrev = (views || []).filter((v) => now - v.t >= 30 * DAY).length;
+  const rvCur = rviews.filter((v) => now - v.t < 30 * DAY).length; const rvPrev = rviews.filter((v) => now - v.t >= 30 * DAY).length;
+  const viewsCur = (views || []).filter((v) => now - v.t < 30 * DAY).length + rvCur; const viewsPrev = (views || []).filter((v) => now - v.t >= 30 * DAY).length + rvPrev;
   const viewsOf = (id) => (views || []).filter((v) => v.id === id).length;
   const reels = (s.reels || []).filter((r) => r.author === s.me);
   const followersList = s.follows.filter(([, b]) => b === s.me).map(([a]) => s.users[a]).filter(Boolean);
@@ -300,9 +302,9 @@ export function Studio() {
             <Tile n={cur.length} t="Posts shared" a={cur.length} b={prev.length} />
             <Tile n={friendsList.length} t="Friends" />
             <Tile n={followersList.length} t="Followers" />
-            <Tile n={reels.length} t="Reels" />
+            <Tile n={rvCur} t="Reel views" a={rvCur} b={rvPrev} />
           </div>
-          <p className="muted">Reel view counts are not tracked yet.</p>
+          <p className="muted">Views include posts and reels. Each person counts once per item.</p>
         </section>
         <section className="card pad"><b>Your top post</b>
           {ranked[0] ? <><p className="post-text">{ranked[0].text || 'Photo or video post'}</p><p className="muted">{viewsOf(ranked[0].id)} views · {rx(ranked[0])} reactions · {cm(ranked[0])} comments</p><a className="btn ghost sm" href={'#/post/' + ranked[0].id}>Open post</a></> : <p className="muted">Share your first post and its numbers show up here.</p>}

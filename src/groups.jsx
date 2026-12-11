@@ -8,6 +8,8 @@ import { PageInsights } from './monet.jsx';
 import { Avatar, Sheet, toast, go, back, Empty, Badge } from './ui.jsx';
 import { PostCard, canSee } from './feed.jsx';
 import { Head } from './more.jsx';
+import { EventForm } from './extras.jsx';
+import { rest } from './supabase.js';
 import * as G from './groupsApi.js';
 import { IoLockClosed, IoGlobe, IoPin, IoEllipsisHorizontal, IoCamera } from 'react-icons/io5';
 
@@ -407,6 +409,22 @@ function ManageSheet({ g, user, onClose, onDone, friends }) {
   );
 }
 
+function GroupEvents({ id, meId }) {
+  const [list, setList] = useState(null); const [make, setMake] = useState(false);
+  const load = () => rest('events?select=id,title,location,starts_at,host_id&group_id=eq.' + id + '&order=starts_at.asc&limit=50').then((r) => setList(Array.isArray(r) ? r : [])).catch(() => setList([]));
+  useEffect(() => { load(); }, [id]); // eslint-disable-line
+  const now = Date.now();
+  return (
+    <section className="card pad">
+      <div className="row" style={{ justifyContent: 'space-between' }}><b>Group events</b><button className="btn sm primary" onClick={() => setMake(true)}><IoAdd /> Create event</button></div>
+      {list === null && <p className="muted">Loading…</p>}
+      {list && !list.length && <p className="muted">No events yet. Create the first one for this group.</p>}
+      {(list || []).map((e) => <a key={e.id} className="person" href={'#/event/' + e.id} style={{ color: 'inherit', textDecoration: 'none', opacity: Date.parse(e.starts_at) < now ? 0.55 : 1 }}><div className="grow"><b>{e.title}</b><small className="muted" style={{ display: 'block' }}>{new Date(e.starts_at).toLocaleString()}{e.location ? ' · ' + e.location : ''}</small></div></a>)}
+      {make && <EventForm meId={meId} groupId={id} onClose={() => setMake(false)} onSaved={() => { setMake(false); load(); }} />}
+    </section>
+  );
+}
+
 function OnlineGroupPage({ id }) {
   const s = useStore();
   const user = me(s);
@@ -442,7 +460,7 @@ function OnlineGroupPage({ id }) {
   const doLeave = async () => { const r = await G.wrap(() => G.leave(id)); if (r.error) return toast(r.error); toast('You left the group.'); refreshGroups(); setLeaving(false); load(); };
   const friends = Object.values(s.users).filter((u) => u.cloud && u.id !== user.id && !members.some((m) => m.user_id === u.id) && areFriends(s, user.id, u.id));
   const nameOf = (uid) => (who[uid] || s.users[uid] || {}).name || 'User';
-  const tabs = [['posts', 'Posts'], ['members', 'Members'], ['about', 'About']];
+  const tabs = [['posts', 'Posts'], ['members', 'Members'], ['events', 'Events'], ['about', 'About']];
   if (staff) tabs.push(['requests', 'Requests' + (reqs.length ? ` (${reqs.length})` : '')]);
   if (admin) tabs.push(['manage', 'Manage']);
   return (
@@ -479,6 +497,7 @@ function OnlineGroupPage({ id }) {
               )) : <Empty title="No posts yet" />}
             </>
           )}
+          {tab === 'events' && <GroupEvents id={id} meId={user.id} />}
           {tab === 'members' && (
             <section className="card pad"><b>Members ({members.length})</b>
               {members.map((m) => {
