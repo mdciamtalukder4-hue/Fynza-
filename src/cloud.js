@@ -119,7 +119,7 @@ export async function loadProfile(id) {
 }
 
 // ---------- Phase 5: friends, follows, notifications, visitors, settings, blocks ----------
-const settingsFromRow = (r) => r && ({ recordMyVisits: r.record_my_visits, keepVisitors: r.keep_visitors, autoDeleteDays: r.auto_delete_days, whoCanMessage: r.who_can_message, whoCanRequest: r.who_can_request || 'everyone', whoCanComment: r.who_can_comment || 'everyone', postAudience: r.post_audience, showLastSeen: r.show_last_seen !== false, showReadReceipts: r.show_read_receipts !== false });
+const settingsFromRow = (r) => r && ({ recordMyVisits: r.record_my_visits, keepVisitors: r.keep_visitors, autoDeleteDays: r.auto_delete_days, whoCanMessage: r.who_can_message, whoCanRequest: r.who_can_request || 'everyone', whoCanComment: r.who_can_comment || 'everyone', postAudience: r.post_audience, showLastSeen: r.show_last_seen !== false, showReadReceipts: r.show_read_receipts !== false, ...(r.prefs && typeof r.prefs === 'object' ? r.prefs : {}) });
 const settingsToRow = { recordMyVisits: 'record_my_visits', keepVisitors: 'keep_visitors', autoDeleteDays: 'auto_delete_days', whoCanMessage: 'who_can_message', whoCanRequest: 'who_can_request', whoCanComment: 'who_can_comment', postAudience: 'post_audience', showLastSeen: 'show_last_seen', showReadReceipts: 'show_read_receipts' };
 
 export async function loadSocial(meId) {
@@ -168,8 +168,10 @@ export const clearNotifs = (meId) => rest('notifications?user_id=eq.' + meId, { 
 export const visit = (profileId) => rest('rpc/record_visit', { method: 'POST', body: { p_profile: profileId } });
 export const deleteVisit = (id) => rest('profile_visits?id=eq.' + id, { method: 'DELETE' });
 export const clearVisitsOnline = (meId) => rest('profile_visits?profile_id=eq.' + meId, { method: 'DELETE' });
-export async function saveSettings(meId, patch) {
+export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff'];
+export async function saveSettings(meId, patch, allPrefs) {
   const row = {}; for (const [k, v] of Object.entries(patch)) if (settingsToRow[k]) row[settingsToRow[k]] = v;
+  if (allPrefs && PREF_KEYS.some((k) => k in patch)) { const pr = {}; PREF_KEYS.forEach((k) => { if (allPrefs[k] !== undefined) pr[k] = allPrefs[k]; }); row.prefs = pr; }
   if (Object.keys(row).length) await rest('user_settings?user_id=eq.' + meId, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: row });
   if ('profilePublic' in patch) await rest('profiles?id=eq.' + meId, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { is_public: !!patch.profilePublic } });
 }

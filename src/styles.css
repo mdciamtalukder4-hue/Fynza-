@@ -924,3 +924,4 @@ html.dark .why-line{background:var(--tint)}
 .story span{font-size:12px}
 .qa-q{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}
 .qa-a{background:var(--tint);border-radius:12px;padding:8px 10px;font-size:14.5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chips .chip{border:0;cursor:pointer}

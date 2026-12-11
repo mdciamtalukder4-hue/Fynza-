@@ -453,7 +453,7 @@ export async function updateProfile(patch) {
 }
 export function updateSettings(patch) {
   set((s) => { s.settings = { ...s.settings, [s.me]: { ...mySettings(s), ...patch } }; });
-  if (state.users[state.me]?.cloud) track(cloud.saveSettings(state.me, patch)).catch((e) => { errorHandler('Could not save setting: ' + e.message); refreshSocial(); });
+  if (state.users[state.me]?.cloud) track(cloud.saveSettings(state.me, patch, mySettings())).catch((e) => { errorHandler('Could not save setting: ' + e.message); refreshSocial(); });
 }
 
 // ---------- profile visitors ----------
@@ -833,3 +833,9 @@ export async function getVideoUrl(key) {
   const blob = await new Promise((res, rej) => { const q = db.transaction('v').objectStore('v').get(key); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
   return blob ? URL.createObjectURL(blob) : '';
 }
+
+// ---------- hidden words / not interested (synced through user_settings.prefs) ----------
+export const hiddenWordsOf = (s = state) => (mySettings(s).hiddenWords || []).map((w) => String(w).toLowerCase().trim()).filter(Boolean);
+export const hitsHidden = (words, text) => { if (!words || !words.length || !text) return false; const t = String(text).toLowerCase(); return words.some((w) => t.includes(w)); };
+export function setHiddenWords(list) { updateSettings({ hiddenWords: [...new Set(list.map((w) => String(w).trim().slice(0, 40)).filter(Boolean))].slice(0, 60) }); }
+export function hidePostForMe(id) { const cur = mySettings().notInterested || []; updateSettings({ notInterested: [id, ...cur.filter((x) => x !== id)].slice(0, 300) }); }

@@ -4,7 +4,7 @@ import {
   IoCheckmarkCircle, IoImages, IoServer, IoKey, IoCard,
 } from 'react-icons/io5';
 import { useLatestApk } from './update.jsx';
-import { useStore, me, mySettings, updateSettings, blockUser, unblockUser, logout, clearDemo, toggleMute, addAccount, switchAccount } from './store.js';
+import { useStore, me, mySettings, updateSettings, setHiddenWords, blockUser, unblockUser, logout, clearDemo, toggleMute, addAccount, switchAccount } from './store.js';
 import { Avatar, Sheet, toast, go, Toggle } from './ui.jsx';
 import { Head } from './more.jsx';
 import { ConnectSheet } from './auth.jsx';
@@ -181,6 +181,8 @@ export function Settings() {
         {R(IoMoon, 'Dark mode', st.darkMode ? 'On' : 'Off', 'display', '#475569')}
         {R(IoList, 'Content and activity', 'Saved, activity log, story archive', 'content', '#475569')}
         {R(IoVolumeMute, 'Muted people', muted.length + ' muted', 'muted', '#475569')}
+        {R(IoSettings, 'Hidden words', (st.hiddenWords || []).length + ' words hidden', 'hidden', '#475569')}
+        {R(IoSettings, 'Not interested', (st.notInterested || []).length + ' hidden posts', 'notint', '#475569')}
       </Group>
 
       <Group title="Audience and visibility">
@@ -233,6 +235,8 @@ export function Settings() {
         <Toggle on={ds} onChange={(v) => { setDs(v); try { localStorage.setItem('fz_datasaver', v ? '1' : '0'); } catch (e) { /* ignore */ } toast(v ? 'Data saver on. Videos load only when you press play.' : 'Data saver off.'); }} label="Data saver" hint="Videos in posts load only when you press play, so they use less mobile data. This phone only." />
       </Group>
       </Sheet>}
+      {sheet === 'hidden' && <Sheet title="Hidden words" onClose={() => setSheet('')}><HiddenWords /></Sheet>}
+      {sheet === 'notint' && <Sheet title="Not interested" onClose={() => setSheet('')}><Group title="Hidden posts"><p className="muted">Posts you marked "Not interested" are hidden from your feed.</p><button className="btn ghost" disabled={!(st.notInterested || []).length} onClick={() => { updateSettings({ notInterested: [] }); toast('Cleared. Those posts can show up again.'); }}>Show them again</button></Group></Sheet>}
       {sheet === 'muted' && <Sheet title="Muted people" onClose={() => setSheet('')}>
       <Group title="Muted people">
         {muted.length === 0 && <p className="muted">No muted people. Muting hides someone's posts from your feed without unfriending or blocking them. Use the ⋯ menu on their profile.</p>}
@@ -265,5 +269,20 @@ export function Settings() {
       </Group>
       </Sheet>}
     </div>
+  );
+}
+
+function HiddenWords() {
+  const s = useStore();
+  const list = mySettings(s).hiddenWords || [];
+  const [w, setW] = useState('');
+  const add = () => { const v = w.trim(); if (!v) return; setHiddenWords([...list, v]); setW(''); };
+  return (
+    <Group title="Hidden words">
+      <p className="muted">Posts and comments that contain any of these words or phrases are hidden from your feed and from comments under posts. Your own comments always stay visible. This works on this account on every device.</p>
+      <div className="row gap"><input className="input grow" value={w} maxLength={40} placeholder="Add a word or phrase" onChange={(e) => setW(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} /><button className="btn primary" onClick={add}>Add</button></div>
+      <div className="chips">{list.map((x) => <button key={x} className="chip" onClick={() => setHiddenWords(list.filter((y) => y !== x))}>{x} ✕</button>)}</div>
+      {!list.length && <small className="muted">No hidden words yet.</small>}
+    </Group>
   );
 }

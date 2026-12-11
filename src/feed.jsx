@@ -3,7 +3,7 @@ import { useRef, useState, useEffect, useMemo } from 'react';
 import { IoImage, IoVideocam, IoEllipsisHorizontal, IoThumbsUp, IoThumbsUpOutline, IoChatbubbleOutline, IoShareSocialOutline, IoBookmark, IoBookmarkOutline, IoGlobeOutline, IoPeopleOutline, IoLockClosedOutline, IoAdd, IoSend, IoAlbumsOutline, IoTimeOutline, IoLinkOutline, IoPaperPlaneOutline } from 'react-icons/io5';
 import {
   useStore, me, uid, timeAgo, addPost, addPostOnline, refreshFeed, sameWorld, deletePost, react, addComment, sharePost, toggleSave, addStory, addStoryOnline, deleteStory, liveStories,
-  areFriends, isBlocked, compressImage, saveVideo, sendRequest, acceptRequest, declineRequest, requestBetween, report, blockUser, mySettings, saveError,
+  areFriends, isBlocked, compressImage, saveVideo, sendRequest, acceptRequest, declineRequest, requestBetween, report, blockUser, mySettings, saveError, updateSettings, hiddenWordsOf, hitsHidden, hidePostForMe,
   fullTime, loadMoreFeed, openPostOnline, ensureUsers, deleteComment, toggleCommentLike, publishNow, openChatOnline, openChat, sendMessage,
   isMuted,
 } from './store.js';
@@ -495,6 +495,7 @@ function Comments({ post }) {
     const a = s.users[c.author];
     const likes = c.likes || [];
     const liked = likes.includes(s.me);
+    if (hitsHidden(hiddenWordsOf(s), c.text) && c.author !== s.me) return null;
     return (
       <div key={c.id} className={'comment' + (sub ? ' sub' : '')}>
         <Avatar user={a} size={sub ? 28 : 34} />
@@ -631,6 +632,7 @@ export function PostCard({ post, embedded, why }) {
             <button className="menu-item danger" onClick={() => { deletePost(post.id); setMenu(false); toast('Post deleted.'); }}>Delete post</button>
           ) : (
             <>
+              <button className="menu-item" onClick={() => { setMenu(false); hidePostForMe(post.id); toast('Got it. You will see fewer posts like this.'); }}>Not interested</button>
               <button className="menu-item" onClick={() => { setMenu(false); askReport('post', post.id); }}>Report post</button>
               {user.role === 'admin' && post.cloud && <button className="menu-item danger" onClick={async () => { setMenu(false); if (!window.confirm('Admin: remove this post for everyone?')) return; try { await adminRemove('post', post.id, 'removed by admin from feed'); toast('Post removed.'); refreshFeed(); } catch (e) { toast(/permission|aal|mfa|denied/i.test(e.message) ? 'Open Menu → Admin dashboard first to unlock admin tools (2FA).' : e.message); } }}>Admin: remove post</button>}
               <button className="menu-item danger" onClick={() => { blockUser(post.author); setMenu(false); toast(a?.name + ' blocked.'); }}>Block {a?.name}</button>
@@ -705,9 +707,12 @@ export function Feed() {
     return () => window.removeEventListener('fynza-create', h);
   }, []);
   const [more, setMore] = useState(false);
-  const base = s.posts.filter((p) => canSee(s, p) && !p.groupId && !p.extra && !isMuted(s, p.author));
-  const [mode, setModeS] = useState(() => { try { return localStorage.getItem('fynza_feed_mode') === 'latest' ? 'latest' : 'smart'; } catch (e) { return 'smart'; } });
-  const setMode = (m) => { setModeS(m); try { localStorage.setItem('fynza_feed_mode', m); } catch (e) { /* ignore */ } };
+  const st0 = mySettings(s); const hw = hiddenWordsOf(s); const ni = st0.notInterested || [];
+  const [mode, setModeS] = useState(() => { try { const m = localStorage.getItem('fynza_feed_mode'); return ['smart', 'latest', 'friends', 'following'].includes(m) ? m : (st0.feedMode || 'smart'); } catch (e) { return 'smart'; } });
+  const setMode = (m) => { setModeS(m); try { localStorage.setItem('fynza_feed_mode', m); } catch (e) { /* ignore */ } updateSettings({ feedMode: m }); };
+  const base = s.posts.filter((p) => canSee(s, p) && !p.groupId && !p.extra && !isMuted(s, p.author) && !ni.includes(p.id) && !hitsHidden(hw, p.text)
+    && (mode !== 'friends' || p.author === s.me || areFriends(s, s.me, p.author))
+    && (mode !== 'following' || p.author === s.me || s.follows.some(([a, b]) => a === s.me && b === p.author)));
   // order is recomputed only when the set of posts or the mode changes, so posts do not jump around while you react
   const idKey = base.map((p) => p.id).join(',');
   const ranked = useMemo(() => (mode === 'smart' ? rankPosts(s, base) : null), [mode, idKey]); // eslint-disable-line
@@ -719,7 +724,7 @@ export function Feed() {
       <WelcomeCard />
       <Composer onStory={() => setCreating(true)} />
       <Stories creating={creating} setCreating={setCreating} />
-      <div className="seg feed-seg" role="tablist" aria-label="Feed order"><button role="tab" aria-selected={mode === 'smart'} className={mode === 'smart' ? 'on' : ''} onClick={() => setMode('smart')}>Smart</button><button role="tab" aria-selected={mode === 'latest'} className={mode === 'latest' ? 'on' : ''} onClick={() => setMode('latest')}>Latest</button></div>
+      <div className="seg feed-seg" role="tablist" aria-label="Feed order">{[['smart', 'Smart'], ['latest', 'Latest'], ['friends', 'Friends'], ['following', 'Following']].map(([k, l]) => <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>)}</div>
       {posts.length === 0 && <Empty title="Your feed is empty" text="Write your first post above, or find friends."><a className="btn primary sm" href="#/friends">Find friends</a></Empty>}
       {user.cloud && <SponsoredSlot country={user.country} />}
       {posts.map((x) => <PostCard key={x.p.id} post={x.p} why={x.why} />)}
