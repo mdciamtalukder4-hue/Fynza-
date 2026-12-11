@@ -922,3 +922,5 @@ html.dark .why-line{background:var(--tint)}
 .avatar.ring{background:linear-gradient(45deg,#F9CE34 0%,#EE2A7B 55%,#6228D7 100%)!important;box-shadow:none!important}
 .avatar.ring.seen{background:#C5CCD8!important}
 .story span{font-size:12px}
+.qa-q{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}
+.qa-a{background:var(--tint);border-radius:12px;padding:8px 10px;font-size:14.5px}

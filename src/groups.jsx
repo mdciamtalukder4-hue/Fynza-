@@ -425,6 +425,51 @@ function GroupEvents({ id, meId }) {
   );
 }
 
+function GroupQA({ id, meId, staff }) {
+  const s = useStore();
+  const [qs, setQs] = useState(null); const [ans, setAns] = useState({}); const [names, setNames] = useState({});
+  const [text, setText] = useState(''); const [reply, setReply] = useState({}); const [busy, setBusy] = useState(false);
+  const load = async () => {
+    try {
+      const q = await rest('group_questions?select=id,author_id,body,created_at&group_id=eq.' + id + '&order=created_at.desc&limit=40');
+      const a = q.length ? await rest('group_answers?select=id,question_id,author_id,body,created_at&question_id=in.(' + q.map((x) => x.id).join(',') + ')&order=created_at.asc') : [];
+      const by = {}; (a || []).forEach((x) => { (by[x.question_id] = by[x.question_id] || []).push(x); });
+      const ids = [...new Set([...q.map((x) => x.author_id), ...(a || []).map((x) => x.author_id)])].filter((x) => !s.users[x]);
+      if (ids.length) { const pr = await rest('profiles?select=id,name&id=in.(' + ids.join(',') + ')'); const m = {}; (pr || []).forEach((x) => { m[x.id] = x.name; }); setNames(m); }
+      setQs(q); setAns(by);
+    } catch (e) { setQs([]); toast('Could not load questions.'); }
+  };
+  useEffect(() => { load(); }, [id]); // eslint-disable-line
+  const nm = (u) => s.users[u]?.name || names[u] || 'Member';
+  const ask = async () => {
+    if (text.trim().length < 3) return toast('Write a question (at least 3 letters).');
+    setBusy(true);
+    try { await rest('group_questions', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { group_id: id, body: text.trim() } }); setText(''); await load(); } catch (e) { toast('Could not post: ' + e.message); }
+    setBusy(false);
+  };
+  const answer = async (q) => {
+    const b = (reply[q.id] || '').trim(); if (!b) return;
+    try { await rest('group_answers', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { question_id: q.id, group_id: id, body: b } }); setReply({ ...reply, [q.id]: '' }); await load(); } catch (e) { toast('Could not answer: ' + e.message); }
+  };
+  const del = async (table, rid) => { try { await rest(table + '?id=eq.' + rid, { method: 'DELETE' }); await load(); } catch (e) { toast('Could not delete.'); } };
+  return (
+    <section className="card pad">
+      <b>Questions and answers</b>
+      <div className="row gap" style={{ marginTop: 8 }}><input className="input" style={{ flex: 1 }} maxLength={500} placeholder="Ask the group a question…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Question" /><button className="btn primary sm" disabled={busy} onClick={ask}>Ask</button></div>
+      {qs === null && <p className="muted">Loading…</p>}
+      {qs && !qs.length && <p className="muted">No questions yet. Be the first to ask.</p>}
+      {(qs || []).map((q) => (
+        <div key={q.id} className="qa-q">
+          <div className="row" style={{ justifyContent: 'space-between' }}><b>{nm(q.author_id)}</b>{(q.author_id === meId || staff) && <button className="link-btn" onClick={() => del('group_questions', q.id)}>Delete</button>}</div>
+          <p style={{ margin: '4px 0' }}>{q.body}</p>
+          {(ans[q.id] || []).map((a) => <div key={a.id} className="qa-a"><b>{nm(a.author_id)}</b> {a.body}{(a.author_id === meId || staff) && <button className="link-btn" style={{ marginLeft: 8 }} onClick={() => del('group_answers', a.id)}>✕</button>}</div>)}
+          <div className="row gap"><input className="input" style={{ flex: 1 }} maxLength={1000} placeholder="Write an answer…" value={reply[q.id] || ''} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label="Answer" /><button className="btn ghost sm" onClick={() => answer(q)}>Reply</button></div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function OnlineGroupPage({ id }) {
   const s = useStore();
   const user = me(s);
@@ -460,7 +505,7 @@ function OnlineGroupPage({ id }) {
   const doLeave = async () => { const r = await G.wrap(() => G.leave(id)); if (r.error) return toast(r.error); toast('You left the group.'); refreshGroups(); setLeaving(false); load(); };
   const friends = Object.values(s.users).filter((u) => u.cloud && u.id !== user.id && !members.some((m) => m.user_id === u.id) && areFriends(s, user.id, u.id));
   const nameOf = (uid) => (who[uid] || s.users[uid] || {}).name || 'User';
-  const tabs = [['posts', 'Posts'], ['members', 'Members'], ['events', 'Events'], ['about', 'About']];
+  const tabs = [['posts', 'Posts'], ['members', 'Members'], ['events', 'Events'], ['qa', 'Q&A'], ['about', 'About']];
   if (staff) tabs.push(['requests', 'Requests' + (reqs.length ? ` (${reqs.length})` : '')]);
   if (admin) tabs.push(['manage', 'Manage']);
   return (
@@ -497,6 +542,7 @@ function OnlineGroupPage({ id }) {
               )) : <Empty title="No posts yet" />}
             </>
           )}
+          {tab === 'qa' && <GroupQA id={id} meId={user.id} staff={staff} />}
           {tab === 'events' && <GroupEvents id={id} meId={user.id} />}
           {tab === 'members' && (
             <section className="card pad"><b>Members ({members.length})</b>

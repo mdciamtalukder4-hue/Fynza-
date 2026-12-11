@@ -138,6 +138,7 @@ export function Settings() {
   const blocked = s.blocks.filter(([a]) => a === user.id).map(([, b]) => s.users[b]).filter(Boolean);
   const muted = (st.mutedUsers || []).map((id) => s.users[id]).filter(Boolean);
   const [q, setQ] = useState('');
+  const [ds, setDs] = useState(() => { try { return localStorage.getItem('fz_datasaver') === '1'; } catch (e) { return false; } });
   const wrapRef = useRef(null);
   useEffect(() => {
     const root = wrapRef.current; if (!root) return;
@@ -229,6 +230,7 @@ export function Settings() {
       {sheet === 'display' && <Sheet title="Display" onClose={() => setSheet('')}>
       <Group title="Display">
         <Toggle on={!!st.darkMode} onChange={(v) => updateSettings({ darkMode: v })} label="Dark mode" hint="Easier on the eyes at night. Photos and videos keep their real colours." />
+        <Toggle on={ds} onChange={(v) => { setDs(v); try { localStorage.setItem('fz_datasaver', v ? '1' : '0'); } catch (e) { /* ignore */ } toast(v ? 'Data saver on. Videos load only when you press play.' : 'Data saver off.'); }} label="Data saver" hint="Videos in posts load only when you press play, so they use less mobile data. This phone only." />
       </Group>
       </Sheet>}
       {sheet === 'muted' && <Sheet title="Muted people" onClose={() => setSheet('')}>

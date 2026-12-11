@@ -40,7 +40,8 @@ export function Scene({ kind = 'sunset', height = 220 }) {
 export function Video({ vkey, url: direct, className, controls = true, ...rest }) {
   const [url, setUrl] = useState(direct || '');
   useEffect(() => { if (direct || !vkey) return undefined; let alive = true, u = ''; getVideoUrl(vkey).then((x) => { u = x; if (alive) setUrl(x); }); return () => { alive = false; if (u) URL.revokeObjectURL(u); }; }, [vkey, direct]);
-  if (direct) return <video src={direct} className={className} controls={controls} playsInline preload="metadata" {...rest} />;
+  let saver = false; try { saver = localStorage.getItem('fz_datasaver') === '1'; } catch (e) { /* ignore */ }
+  if (direct) return <video src={direct} className={className} controls={controls} playsInline preload={saver ? 'none' : 'metadata'} {...rest} />;
   if (!url) return <div className={'video-loading ' + (className || '')}>Loading video…</div>;
   return <video src={url} className={className} controls={controls} playsInline {...rest} />;
 }
