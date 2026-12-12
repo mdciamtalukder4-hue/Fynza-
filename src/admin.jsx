@@ -157,10 +157,22 @@ export function Admin() {
     <AdminGate>
     <div className="stack">
       <Head title="Admin" />
-      <div className="tabs card" role="tablist">{(role === 'admin' ? [['overview', 'Overview'], ['reports', 'Reports'], ['users', 'Users'], ...MORE_TABS, ['log', 'Log']] : role === 'moderator' ? [['reports', 'Reports'], ['users', 'Users'], ['guardian', 'Guardian']] : [['reports', 'Reports'], ['users', 'Users']]).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
-      {tab === 'overview' && <Overview />}{tab === 'reports' && <Reports />}{tab === 'users' && <Users />}{tab === 'log' && <Log />}<AdminMore tab={tab} />
+      <div className="tabs card" role="tablist">{(role === 'admin' ? [['overview', 'Overview'], ['reports', 'Reports'], ['users', 'Users'], ...MORE_TABS, ['system', 'System'], ['log', 'Log']] : role === 'moderator' ? [['reports', 'Reports'], ['users', 'Users'], ['guardian', 'Guardian']] : [['reports', 'Reports'], ['users', 'Users']]).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+      {tab === 'overview' && <Overview />}{tab === 'reports' && <Reports />}{tab === 'users' && <Users />}{tab === 'log' && <Log />}{tab === 'system' && <SystemHealth />}<AdminMore tab={tab} />
     </div>
     </AdminGate>
   );
+}
+function SystemHealth() {
+  const [h, setH] = useState(null); const [err, setErr] = useState('');
+  const load = () => { setErr(''); import('./supabase.js').then(({ rest }) => rest('rpc/admin_health', { method: 'POST', body: {} })).then(setH).catch((e) => setErr(e.message || 'Failed')); };
+  useEffect(load, []);
+  const rows = h ? [['Users', h.users], ['New users (24h)', h.new_users_24h], ['Posts', h.posts], ['Posts (24h)', h.posts_24h], ['Comments', h.comments], ['Messages', h.messages], ['Open reports', h.open_reports], ['Workspaces', h.orgs], ['Database size (MB)', h.db_mb]] : [];
+  return (<div className="card" style={{ padding: 14 }}><h3 style={{ margin: '0 0 8px' }}>System health</h3>
+    {err && <p className="muted">Could not load: {err}</p>}
+    {!h && !err && <p className="muted">Loading…</p>}
+    {rows.map(([k, v]) => <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--line,#0001)' }}><span>{k}</span><b>{v}</b></div>)}
+    {h && <p className="muted" style={{ fontSize: 12 }}>Checked {new Date(h.checked_at).toLocaleTimeString()} · Database reachable</p>}
+    <button className="btn sm" onClick={load}>Refresh</button></div>);
 }
 export const AdminIcon = IoShieldCheckmark;

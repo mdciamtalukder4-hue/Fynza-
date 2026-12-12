@@ -221,6 +221,8 @@ export function Chat({ id }) {
   const subtitle = c.group ? `${c.members.length} members` : typers.length ? 'typing…' : isOnlineNow(o?.id) ? 'Active now' : lastSeenText(o?.id);
   const canCall = cloud && !c.group && o;
 
+  const [fwd, setFwd] = useState(null);
+  const doFwd = async (cid) => { const m = fwd; setFwd(null); try { if ((m.kind || 'text') === 'image') { const b = await (await fetch(m.url || m.img)).blob(); await sendRich(cid, { blob: b, kind: 'image' }); } else await sendRich(cid, { text: m.text }); toast('Forwarded.'); } catch (e) { toast('Could not forward.'); } };
   const copy = (m) => { try { navigator.clipboard.writeText(m.text); toast('Copied.'); } catch (e) { toast('Could not copy.'); } setAct(null); };
 
   let lastDay = '';
@@ -320,9 +322,15 @@ export function Chat({ id }) {
         </form>
       )}
 
+      {fwd && (
+        <Sheet title="Forward to…" onClose={() => setFwd(null)}>
+          {s.chats.filter((c) => c.id !== id && c.members.includes(user.id)).slice(0, 30).map((c) => { const o = s.users[c.members.find((x) => x !== user.id)]; return <button key={c.id} className="menu-item" onClick={() => doFwd(c.id)}>{c.group ? c.title : o?.name || 'Chat'}</button>; })}
+        </Sheet>
+      )}
       {act && (
         <Sheet title="Message" onClose={() => setAct(null)}>
           {cloud && !act.deleted && <div className="react-pick">{REACTIONS.map((e) => <button key={e} className={act.rx?.[user.id] === e ? 'me' : ''} onClick={() => { reactToMessage(id, act.id, e); setAct(null); }}>{e}</button>)}</div>}
+          {cloud && !act.deleted && ['text','image'].includes(act.kind || 'text') && <button className="menu-item" onClick={() => { setFwd(act); setAct(null); }}><IoArrowUndo style={{ transform: 'scaleX(-1)' }} /> Forward</button>}
           {cloud && !act.deleted && <button className="menu-item" onClick={() => { setReply(act); setAct(null); input.current?.focus(); }}><IoArrowUndo /> Reply</button>}
           {act.text && !act.deleted && <button className="menu-item" onClick={() => copy(act)}><IoCopy /> Copy</button>}
           {cloud && act.from === user.id && !act.deleted && (act.kind || 'text') === 'text' && <button className="menu-item" onClick={() => { setEdit(act); setT(act.text); setReply(null); setAct(null); input.current?.focus(); }}><IoCreate /> Edit</button>}
