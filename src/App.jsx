@@ -149,7 +149,7 @@ export default function App() {
         </div>
       )}
       {plus && <div className="plus-backdrop" onClick={() => setPlus(false)}><div className="plus-menu" onClick={(e) => e.stopPropagation()}>
-        {[['Post', 'post'], ['Photo', 'photo'], ['Video', 'video'], ['Story', 'story'], ...(user.cloud ? [['Schedule post', 'schedule']] : []), ['Reel', 'reel']].map(([l, k]) => <button key={k} onClick={() => { setPlus(false); if (k === 'reel') return go('#/reels'); if (path === 'feed' || path === '') window.dispatchEvent(new CustomEvent('fynza-create', { detail: k })); else { window.__fzCreate = k; go('#/feed'); } }}>{l}</button>)}
+        {[['Post', 'post'], ['Photo', 'photo'], ['Video', 'video'], ['Story', 'story'], ...(user.cloud ? [['Poll', 'poll'], ['Schedule post', 'schedule']] : []), ['Reel', 'reel']].map(([l, k]) => <button key={k} onClick={() => { setPlus(false); if (k === 'reel') return go('#/reels'); if (path === 'feed' || path === '') window.dispatchEvent(new CustomEvent('fynza-create', { detail: k })); else { window.__fzCreate = k; go('#/feed'); } }}>{l}</button>)}
       </div></div>}
       {(path === 'feed' || path === '') && user?.cloud && <AiFab />}
       <header className="topbar">

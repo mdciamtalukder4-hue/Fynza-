@@ -11,7 +11,7 @@ import { askReport, SponsoredSlot } from './monet.jsx';
 import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing } from './ui.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { trackView } from './views.js';
-import { adminRemove, markStorySeen, storyViewers, reactStory, storyReactions, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
+import { pollCounts, votePoll, adminRemove, markStorySeen, storyViewers, reactStory, storyReactions, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
 // ---------- FYNZA reactions (single shared definition; emoji are Unicode <= 11 so they render on old Android) ----------
 export const RX_DEF = [
@@ -418,11 +418,19 @@ export function Composer({ onStory }) {
   const [busy, setBusy] = useState(false);
   const [sched, setSched] = useState(false);
   const [when, setWhen] = useState('');
+  const [poll, setPoll] = useState(null); // { opts: [], multi, days }
   const imgRef = useRef(); const vidRef = useRef();
   const minV = () => localInput(new Date(Date.now() + 60000));
   const maxV = () => localInput(new Date(Date.now() + 365 * 86400000));
   const post = async () => {
     if (!text.trim() && !img && !vid) return;
+    let pollBody = null;
+    if (poll) {
+      const o = poll.opts.map((x) => x.trim()).filter(Boolean);
+      if (!text.trim()) return toast('Write the poll question in the post box.');
+      if (o.length < 2) return toast('A poll needs at least 2 options.');
+      pollBody = { options: o.slice(0, 6), multi: poll.multi, endsAt: poll.days ? new Date(Date.now() + poll.days * 86400000).toISOString() : null };
+    }
     let publishAt = null;
     if (user.cloud && sched) {
       const t = Date.parse(when);
@@ -434,9 +442,9 @@ export function Composer({ onStory }) {
     setBusy(true);
     try {
       if (user.cloud) {
-        const err = await addPostOnline({ text: text.trim(), imgDataUrl: img, videoFile: vid, aud, publishAt });
+        const err = await addPostOnline({ text: text.trim(), imgDataUrl: img, videoFile: vid, aud, publishAt, poll: pollBody });
         if (err) { toast('Post failed: ' + err); setBusy(false); return; }
-        setText(''); setImg(''); setVid(null); setSched(false); setWhen(''); toast(publishAt ? 'Post scheduled.' : 'Post published online.');
+        setText(''); setImg(''); setVid(null); setSched(false); setWhen(''); setPoll(null); toast(publishAt ? 'Post scheduled.' : 'Post published online.');
       } else {
         const videoKey = vid ? await saveVideo(vid) : '';
         addPost({ text: text.trim(), img, videoKey, aud });
@@ -451,12 +459,13 @@ export function Composer({ onStory }) {
     const h = (e) => {
       if (e.detail === 'photo') imgRef.current && imgRef.current.click();
       if (e.detail === 'video') vidRef.current && vidRef.current.click();
+      if (e.detail === 'poll' && user.cloud) { setOpen(true); setPoll((p0) => p0 || { opts: ['', ''], multi: false, days: 1 }); }
       if (e.detail === 'schedule' && user.cloud) { setOpen(true); setSched(true); setWhen((w) => w || minV()); }
     };
     window.addEventListener('fynza-create', h);
     return () => window.removeEventListener('fynza-create', h);
   }, [user.cloud]); // eslint-disable-line
-  const active = open || !!text || !!img || !!vid || sched;
+  const active = open || !!text || !!img || !!vid || sched || !!poll;
   return (
     <section className="card composer">
       <div className="row gap comp-row">
@@ -464,6 +473,18 @@ export function Composer({ onStory }) {
         <textarea className="comp-input" rows={text.length > 60 ? 3 : 1} placeholder="What's on your mind?" value={text} onFocus={() => setOpen(true)} onChange={(e) => setText(e.target.value)} aria-label="Write a post" />
         <button className="comp-mini" aria-label="Add photo" onClick={() => imgRef.current.click()}><IoImage size={20} color="#16A34A" /></button>
       </div>
+      {poll && (
+        <div className="poll-edit">
+          <b>Poll</b> <small className="muted">Your post text is the question. Votes are private.</small>
+          {poll.opts.map((o, i) => <input key={i} className="input" maxLength={60} placeholder={'Option ' + (i + 1)} aria-label={'Poll option ' + (i + 1)} value={o} onChange={(e) => setPoll({ ...poll, opts: poll.opts.map((x, j) => (j === i ? e.target.value : x)) })} />)}
+          <div className="row gap">
+            {poll.opts.length < 6 && <button className="btn ghost sm" onClick={() => setPoll({ ...poll, opts: [...poll.opts, ''] })}>+ Option</button>}
+            <label className="row gap"><input type="checkbox" checked={poll.multi} onChange={(e) => setPoll({ ...poll, multi: e.target.checked })} /> Multiple choices</label>
+            <select className="input sm" aria-label="Poll length" value={poll.days} onChange={(e) => setPoll({ ...poll, days: +e.target.value })}><option value={1}>1 day</option><option value={3}>3 days</option><option value={7}>7 days</option><option value={0}>No end</option></select>
+            <button className="btn ghost sm" onClick={() => setPoll(null)}>Remove poll</button>
+          </div>
+        </div>
+      )}
       {img && <div className="preview"><img src={img} alt="" /><button className="icon-btn x" aria-label="Remove photo" onClick={() => setImg('')}>✕</button></div>}
       {vid && <div className="preview"><span className="chip">🎬 {vid.name}</span><button className="icon-btn x" aria-label="Remove video" onClick={() => setVid(null)}>✕</button></div>}
       <input ref={imgRef} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) { setImg(await compressImage(f)); setOpen(true); } e.target.value = ''; }} />
@@ -597,6 +618,7 @@ export function PostCard({ post, embedded, why }) {
           <button className="btn ghost sm" onClick={() => { deletePost(post.id); toast('Scheduled post cancelled.'); }}>Cancel</button></div>
       )}
       {post.text && (() => { const m = post.text.match(/\[\[reel:([^\]]+)\]\]/); const t = post.text.replace(/\s*\[\[reel:[^\]]+\]\]/, ''); return <>{t && <p className="post-text">{t}</p>}{m && <a className="btn ghost sm repost-open" href={'#/reels/' + m[1]}>▶ Watch reel</a>}</>; })()}
+      {post.poll && post.cloud && <PollBox post={post} />}
       {post.scene && <Scene kind={post.scene} />}
       {post.img && <img className="post-img" src={post.img} alt="" loading="lazy" />}
       {post.videoKey && <Video vkey={post.videoKey} className="post-video" />}
@@ -752,6 +774,30 @@ export function SideRail() {
         {sug.map((u) => (<div className="person" key={u.id}><Avatar user={u} size={40} /><div className="grow"><a className="name" href={'#/profile/' + u.id}>{u.name}</a></div>
           <button className="btn primary sm" onClick={() => { sendRequest(u.id); toast('Request sent.'); }}>Add</button></div>))}
       </section>
+    </div>
+  );
+}
+
+export function PollBox({ post }) {
+  const [d, setD] = useState(null);
+  const [pick, setPick] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const load = () => pollCounts(post.id).then((r) => { setD(r); setPick(r?.mine || []); }).catch(() => {});
+  useEffect(() => { load(); }, [post.id]); // eslint-disable-line
+  if (!d) return null;
+  const voted = d.mine.length > 0; const total = d.counts.reduce((a, b) => a + b, 0);
+  const submit = async (opts) => { setBusy(true); try { await votePoll(post.id, opts); await load(); } catch (e) { toast(e.message === 'poll closed' ? 'This poll is closed.' : 'Could not vote: ' + e.message); } setBusy(false); };
+  const show = voted || d.closed;
+  return (
+    <div className="poll-box">
+      {d.options.map((o, i) => {
+        const pct = total ? Math.round((d.counts[i] / total) * 100) : 0;
+        return show
+          ? <button key={i} className={'poll-opt res' + (d.mine.includes(i) ? ' mine' : '')} disabled={busy || d.closed} onClick={() => !d.multi && submit([i])}><i style={{ width: pct + '%' }} /><span>{o}</span><b>{pct}%</b></button>
+          : <button key={i} className={'poll-opt' + (pick.includes(i) ? ' sel' : '')} disabled={busy} onClick={() => (d.multi ? setPick(pick.includes(i) ? pick.filter((x) => x !== i) : [...pick, i]) : submit([i]))}><span>{o}</span></button>;
+      })}
+      {d.multi && !show && <button className="btn primary sm" disabled={busy || !pick.length} onClick={() => submit(pick)}>Vote</button>}
+      <small className="muted">{d.voters} {d.voters === 1 ? 'vote' : 'voters'} · {d.closed ? 'Closed' : d.ends_at ? 'Ends ' + new Date(d.ends_at).toLocaleDateString() : 'No end date'}{voted && !d.closed && !d.multi ? ' · tap another option to change' : ''}</small>
     </div>
   );
 }

@@ -926,3 +926,8 @@ html.dark .why-line{background:var(--tint)}
 .qa-a{background:var(--tint);border-radius:12px;padding:8px 10px;font-size:14.5px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chips .chip{border:0;cursor:pointer}
 .pin-btn{border:0;background:none;font-size:13px;cursor:pointer;padding:2px;opacity:.7}
+
+.poll-edit{display:flex;flex-direction:column;gap:8px;padding:6px 0}.poll-box{display:flex;flex-direction:column;gap:8px;padding:6px 14px 10px}
+.poll-opt{position:relative;overflow:hidden;text-align:left;border:1.5px solid var(--line,#DCE6FA);border-radius:12px;background:var(--card,#fff);padding:11px 14px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;gap:10px;color:inherit}
+.poll-opt.sel{border-color:var(--blue,#0757F5);background:var(--tint,#EAF2FF)}.poll-opt.res i{position:absolute;left:0;top:0;bottom:0;background:var(--tint,#DCE9FF);z-index:0;transition:width .5s}
+.poll-opt.res span,.poll-opt.res b{position:relative;z-index:1}.poll-opt.res.mine{border-color:var(--blue,#0757F5)}

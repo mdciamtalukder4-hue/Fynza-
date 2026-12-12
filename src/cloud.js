@@ -23,13 +23,15 @@ export async function loadFeed(meId, limit = 30, extraIds = []) {
   posts = [...posts, ...extras];
   const ids = posts.map((p) => p.id);
   const authorIds = [...new Set([meId, ...posts.map((p) => p.author_id)])];
-  const [profiles, reactions, comments, saved, sharesRows] = await Promise.all([
+  const [profiles, reactions, comments, saved, sharesRows, pollRows] = await Promise.all([
     rest('profiles?select=*&id=' + inList(authorIds)),
     ids.length ? rest('post_reactions?select=post_id,user_id,type&post_id=' + inList(ids)) : [],
     ids.length ? rest('comments?select=*&order=created_at.asc&post_id=' + inList(ids)) : [],
     rest('saved_posts?select=post_id&user_id=eq.' + meId),
     ids.length ? rest('posts?select=shared_post_id&shared_post_id=' + inList(ids)).catch(() => []) : [],
+    ids.length ? rest('post_polls?select=post_id&post_id=' + inList(ids)).catch(() => []) : [],
   ]);
+  const pollSet = new Set(pollRows.map((r) => r.post_id));
   const clikes = comments.length ? await rest('comment_likes?select=comment_id,user_id&comment_id=' + inList(comments.map((c) => c.id))).catch(() => []) : [];
   const commenters = [...new Set(comments.map((c) => c.author_id))].filter((x) => !authorIds.includes(x));
   const extra = commenters.length ? await rest('profiles?select=*&id=' + inList(commenters)) : [];
@@ -53,7 +55,7 @@ export async function loadFeed(meId, limit = 30, extraIds = []) {
       id: p.id, author: p.author_id, text: p.body, time: eff(p), aud: p.audience, cloud: true, shareOf: p.shared_post_id || undefined,
       sched: p.publish_at && T(p.publish_at) > Date.now() ? T(p.publish_at) : undefined, extra: p.__extra || undefined, shares: shares[p.id] || 0,
       img: p.media_type === 'image' ? urls[p.media_url] || '' : '', videoUrl: p.media_type === 'video' ? urls[p.media_url] || '' : '',
-      mediaPath: p.media_url, reactions: rx[p.id] || {}, comments: nest(byPost[p.id]), groupId: p.group_id || undefined, pageId: p.page_id || undefined,
+      mediaPath: p.media_url, poll: pollSet.has(p.id), reactions: rx[p.id] || {}, comments: nest(byPost[p.id]), groupId: p.group_id || undefined, pageId: p.page_id || undefined,
     })),
     saved: saved.map((x) => x.post_id),
   };
@@ -63,7 +65,8 @@ const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toStr
 const dataUrlToBlob = async (d) => (await fetch(d)).blob();
 const ext = (type) => ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' }[type] || 'bin');
 
-export async function createPost(meId, { text, imgDataUrl, videoFile, aud, sharedId, groupId, pageId, publishAt }) {
+export async function createPost(meId, { text, imgDataUrl, videoFile, aud, sharedId, groupId, pageId, publishAt, poll }) {
+  const newId = poll ? (crypto.randomUUID ? crypto.randomUUID() : null) : null;
   let media_url = '', media_type = '';
   if (imgDataUrl) {
     const b = await dataUrlToBlob(imgDataUrl); media_url = `${meId}/${rid()}.${ext(b.type)}`; media_type = 'image';
@@ -73,9 +76,15 @@ export async function createPost(meId, { text, imgDataUrl, videoFile, aud, share
     await uploadFile('posts', media_url, videoFile);
   }
   try {
-    await rest('posts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { author_id: meId, body: text || '', media_url, media_type, audience: aud || 'public', shared_post_id: sharedId || null, group_id: groupId || null, page_id: pageId || null, ...(publishAt ? { publish_at: new Date(publishAt).toISOString() } : {}) } });
+    await rest('posts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { ...(newId ? { id: newId } : {}), author_id: meId, body: text || '', media_url, media_type, audience: aud || 'public', shared_post_id: sharedId || null, group_id: groupId || null, page_id: pageId || null, ...(publishAt ? { publish_at: new Date(publishAt).toISOString() } : {}) } });
   } catch (e) { if (media_url) removeFiles('posts', [media_url]); throw e; }
+  if (poll && newId) {
+    try { await rest('post_polls', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { post_id: newId, options: poll.options, multi: !!poll.multi, ends_at: poll.endsAt || null } }); }
+    catch (e) { await rest('posts?id=eq.' + newId, { method: 'DELETE' }).catch(() => {}); throw e; }
+  }
 }
+export const pollCounts = (id) => rpcP('poll_counts', { p_post: id });
+export const votePoll = (id, opts) => rpcP('vote_poll', { p_post: id, p_opts: opts });
 export const deletePostOnline = async (post) => {
   await rest('posts?id=eq.' + post.id, { method: 'DELETE' });
   if (post.mediaPath) removeFiles('posts', [post.mediaPath]);
