@@ -634,7 +634,7 @@ export function PostCard({ post, embedded, why }) {
             <>
               <button className="menu-item" onClick={() => { setMenu(false); hidePostForMe(post.id); toast('Got it. You will see fewer posts like this.'); }}>Not interested</button>
               <button className="menu-item" onClick={() => { setMenu(false); askReport('post', post.id); }}>Report post</button>
-              {user.role === 'admin' && post.cloud && <button className="menu-item danger" onClick={async () => { setMenu(false); if (!window.confirm('Admin: remove this post for everyone?')) return; try { await adminRemove('post', post.id, 'removed by admin from feed'); toast('Post removed.'); refreshFeed(); } catch (e) { toast(/permission|aal|mfa|denied/i.test(e.message) ? 'Open Menu → Admin dashboard first to unlock admin tools (2FA).' : e.message); } }}>Admin: remove post</button>}
+              {['admin', 'moderator'].includes(user.role) && post.cloud && <button className="menu-item danger" onClick={async () => { setMenu(false); if (!window.confirm('Admin: remove this post for everyone?')) return; try { await adminRemove('post', post.id, 'removed by admin from feed'); toast('Post removed.'); refreshFeed(); } catch (e) { toast(/permission|aal|mfa|denied/i.test(e.message) ? 'Open Menu → Admin dashboard first to unlock admin tools (2FA).' : e.message); } }}>Admin: remove post</button>}
               <button className="menu-item danger" onClick={() => { blockUser(post.author); setMenu(false); toast(a?.name + ' blocked.'); }}>Block {a?.name}</button>
             </>
           )}

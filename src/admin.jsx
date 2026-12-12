@@ -74,6 +74,7 @@ function Reports() {
 }
 
 function Users() {
+  const isAdminUser = me(useStore()).role === 'admin';
   const [q, setQ] = useState(''); const [rows, setRows] = useState(null); const [err, setErr] = useState('');
   const load = useCallback((term) => cloud.adminUsers(term).then(setRows).catch((e) => setErr(e.message)), []);
   useEffect(() => { const t = setTimeout(() => load(q.trim()), 300); return () => clearTimeout(t); }, [q, load]);
@@ -85,8 +86,9 @@ function Users() {
       <section className="card pad">
         {rows && rows.length === 0 && <p className="muted">No one found.</p>}
         {rows && rows.map((u) => (
-          <div className="person" key={u.id}><div className="grow"><b>{u.name}</b> <small className="muted">@{u.username}{u.role === 'admin' ? ' · admin' : ''}{u.banned ? ' · BANNED' : ''}</small></div>
-            {u.role !== 'admin' && <button className={'btn sm ' + (u.banned ? 'primary' : 'ghost')} onClick={() => ban(u, !u.banned)}>{u.banned ? 'Unban' : 'Ban'}</button>}
+          <div className="person" key={u.id}><div className="grow"><b>{u.name}</b> <small className="muted">@{u.username}{u.role && u.role !== 'user' ? ' · ' + u.role : ''}{u.banned ? ' · BANNED' : ''}</small></div>
+            {isAdminUser && u.role !== 'admin' && <select className="input sm" aria-label="Role" value={u.role || 'user'} onChange={async (e) => { try { await cloud.adminSetRole(u.id, e.target.value); toast('Role updated.'); load(q.trim()); } catch (er) { toast(er.message); } }}><option value="user">User</option><option value="moderator">Moderator</option><option value="support">Support</option></select>}
+            {isAdminUser && u.role !== 'admin' && <button className={'btn sm ' + (u.banned ? 'primary' : 'ghost')} onClick={() => ban(u, !u.banned)}>{u.banned ? 'Unban' : 'Ban'}</button>}
           </div>
         ))}
       </section>
@@ -147,13 +149,15 @@ function AdminGate({ children }) {
 export function Admin() {
   const s = useStore();
   const user = me(s);
-  const [tab, setTab] = useState('overview');
-  if (!user.cloud || user.role !== 'admin') return <><Head title="Admin" /><Empty title="This page is for admins only" text="Log in with an admin account in online mode to see this."><a className="btn primary sm" href="#/feed">Home</a></Empty></>;
+  const role = user.role;
+  const staff = ['admin', 'moderator', 'support'].includes(role);
+  const [tab, setTab] = useState(role === 'admin' ? 'overview' : 'reports');
+  if (!user.cloud || !staff) return <><Head title="Admin" /><Empty title="This page is for admins only" text="Log in with an admin account in online mode to see this."><a className="btn primary sm" href="#/feed">Home</a></Empty></>;
   return (
     <AdminGate>
     <div className="stack">
       <Head title="Admin" />
-      <div className="tabs card" role="tablist">{[['overview', 'Overview'], ['reports', 'Reports'], ['users', 'Users'], ...MORE_TABS, ['log', 'Log']].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="tabs card" role="tablist">{(role === 'admin' ? [['overview', 'Overview'], ['reports', 'Reports'], ['users', 'Users'], ...MORE_TABS, ['log', 'Log']] : role === 'moderator' ? [['reports', 'Reports'], ['users', 'Users'], ['guardian', 'Guardian']] : [['reports', 'Reports'], ['users', 'Users']]).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === 'overview' && <Overview />}{tab === 'reports' && <Reports />}{tab === 'users' && <Users />}{tab === 'log' && <Log />}<AdminMore tab={tab} />
     </div>
     </AdminGate>

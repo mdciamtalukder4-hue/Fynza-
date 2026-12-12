@@ -5,7 +5,7 @@ import {
 } from 'react-icons/io5';
 import { askReport } from './monet.jsx';
 import {
-  useStore, me, timeAgo, fullTime, isBlocked, blockUser, unblockUser, report, compressImage, sendMessage, sendRich, createGroupChat, reactToMessage, editMessageOnline,
+  useStore, me, areFriends, mySettings, updateSettings, timeAgo, fullTime, isBlocked, blockUser, unblockUser, report, compressImage, sendMessage, sendRich, createGroupChat, reactToMessage, editMessageOnline,
   deleteMessageOnline, markChatRead, leaveChatOnline, refreshChats, openChatOnline, createGroupChatOnline,
 } from './store.js';
 import { Avatar, Sheet, toast, go, back, Empty } from './ui.jsx';
@@ -51,7 +51,13 @@ export function Messenger() {
   useEffect(() => { if (!user.cloud) return undefined; refreshChats(); const t = setInterval(() => { if (!document.hidden) refreshChats(); }, 5000); return () => clearInterval(t); }, []); // eslint-disable-line
   const other = (c) => s.users[c.members.find((m) => m !== user.id)];
   const name = (c) => (c.group ? c.title : other(c)?.name || 'Unknown');
-  const chats = s.chats.filter((c) => !!c.cloud === !!user.cloud && c.members.includes(user.id) && c.group === (tab === 'groups') && name(c).toLowerCase().includes(q.trim().toLowerCase()));
+  const isReq = (c) => !c.group && user.cloud && !c.msgs.some((m) => m.from === user.id) && c.msgs.some((m) => m.from !== user.id) && !c.members.some((m) => m !== user.id && areFriends(s, user.id, m));
+  const pins = mySettings(s).pinnedChats || [];
+  const mine = s.chats.filter((c) => !!c.cloud === !!user.cloud && c.members.includes(user.id) && name(c).toLowerCase().includes(q.trim().toLowerCase()));
+  const reqCount = mine.filter(isReq).length;
+  const chats = mine.filter((c) => (tab === 'requests' ? isReq(c) : c.group === (tab === 'groups') && !isReq(c)) && (tab !== 'unread' || true))
+    .sort((a, b) => (pins.includes(b.id) ? 1 : 0) - (pins.includes(a.id) ? 1 : 0));
+  const togglePin = (id) => updateSettings({ pinnedChats: pins.includes(id) ? pins.filter((x) => x !== id) : [id, ...pins].slice(0, 5) });
   const unread = (c) => { const r = c.reads?.[user.id]?.read || 0; return c.msgs.filter((m) => m.from !== user.id && !m.deleted && m.time > r).length; };
   const activeNow = user.cloud ? friends.filter((f) => isOnlineNow(f.id)) : [];
   const startWith = async (f) => { const r = await openChatOnline(f.id); if (r.error) toast(r.error); else go('#/chat/' + r.id); };
@@ -71,16 +77,16 @@ export function Messenger() {
           {activeNow.map((f) => <button key={f.id} onClick={() => startWith(f)}><span className="av-wrap"><Avatar user={f} size={54} /><Dot on /></span><small className="clip">{f.name.split(' ')[0]}</small></button>)}
         </div>
       )}
-      <div className="seg" role="tablist">{[['chats', 'Chats'], ['groups', 'Groups']].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="seg" role="tablist">{[['chats', 'Chats'], ['groups', 'Groups'], ...(user.cloud ? [['requests', 'Requests' + (reqCount ? ' (' + reqCount + ')' : '')]] : [])].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
       <div className="conv-list">
-        {chats.length === 0 && <p className="muted center pad">{q ? 'Nothing found।' : tab === 'chats' ? 'No chats yet. Tap Message on a profile.' : 'No group chats yet. Tap +.'}</p>}
+        {chats.length === 0 && <p className="muted center pad">{q ? 'Nothing found।' : tab === 'requests' ? 'No message requests. Messages from people who are not your friends appear here until you reply.' : tab === 'chats' ? 'No chats yet. Tap Message on a profile.' : 'No group chats yet. Tap +.'}</p>}
         {chats.map((c) => {
           const last = c.msgs[c.msgs.length - 1]; const n = unread(c); const o = other(c); const typing = (mx.typing[c.id] || []).length > 0;
           return (
             <a key={c.id} className={'conv' + (n ? ' unread' : '')} href={'#/chat/' + c.id}>
               {c.group ? <span className="g-icon big"><IoPeopleCircle size={34} /></span> : <span className="av-wrap"><Avatar user={o} size={54} />{user.cloud && <Dot on={isOnlineNow(o?.id)} />}</span>}
               <div className="grow"><b className="clip">{name(c)}</b><small className={'clip ' + (typing ? 'typing-txt' : 'muted')}>{typing ? 'typing…' : preview(last, user.id)}</small></div>
-              <div className="conv-meta">{last && <small className="muted">{timeAgo(last.time)}</small>}{n > 0 && <i className="badge">{n > 99 ? '99+' : n}</i>}</div>
+              <div className="conv-meta">{last && <small className="muted">{timeAgo(last.time)}</small>}{n > 0 && <i className="badge">{n > 99 ? '99+' : n}</i>}<button className="pin-btn" aria-label={pins.includes(c.id) ? 'Unpin chat' : 'Pin chat'} onClick={(e) => { e.preventDefault(); e.stopPropagation(); togglePin(c.id); }}>{pins.includes(c.id) ? '📌' : '📍'}</button></div>
             </a>
           );
         })}

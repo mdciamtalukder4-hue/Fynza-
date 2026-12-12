@@ -345,7 +345,7 @@ export function MenuPage() {
     ['Profile visitors', '#/visitors', IoEye, '#0EA5E9'],
     ['Privacy Checkup', '#/privacy-checkup', IoShieldCheckmark, '#16A34A'],
     ['Verified, Ads & Creators', '#/earn', IoShieldCheckmark, '#1D4ED8'],
-    ...(user.cloud && user.role === 'admin' ? [['Admin dashboard', '#/admin', IoShieldCheckmark, '#7C3AED']] : []),
+    ...(user.cloud && ['admin', 'moderator', 'support'].includes(user.role) ? [['Admin dashboard', '#/admin', IoShieldCheckmark, '#7C3AED']] : []),
   ];
   const invite = async () => {
     const url = 'https://fynza-os.vercel.app';

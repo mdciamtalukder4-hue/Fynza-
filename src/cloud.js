@@ -169,7 +169,7 @@ export const clearNotifs = (meId) => rest('notifications?user_id=eq.' + meId, { 
 export const visit = (profileId) => rest('rpc/record_visit', { method: 'POST', body: { p_profile: profileId } });
 export const deleteVisit = (id) => rest('profile_visits?id=eq.' + id, { method: 'DELETE' });
 export const clearVisitsOnline = (meId) => rest('profile_visits?profile_id=eq.' + meId, { method: 'DELETE' });
-export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff'];
+export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff', 'pinnedChats'];
 export async function saveSettings(meId, patch, allPrefs) {
   const row = {}; for (const [k, v] of Object.entries(patch)) if (settingsToRow[k]) row[settingsToRow[k]] = v;
   if (allPrefs && PREF_KEYS.some((k) => k in patch)) { const pr = {}; PREF_KEYS.forEach((k) => { if (allPrefs[k] !== undefined) pr[k] = allPrefs[k]; }); row.prefs = pr; }
@@ -326,6 +326,7 @@ export const adminStats = () => rest('rpc/admin_stats', { method: 'POST', body: 
 export const adminReports = (status) => rest('rpc/admin_reports', { method: 'POST', body: { p_status: status, p_limit: 60 } });
 export const adminResolve = (id, status, note) => rest('rpc/admin_resolve_report', { method: 'POST', body: { p_id: id, p_status: status, p_note: note || '' } });
 export const adminRemove = (kind, target, note) => rest('rpc/admin_remove_content', { method: 'POST', body: { p_kind: kind, p_target: String(target), p_note: note || '' } });
+export const adminSetRole = (user, role) => rest('rpc/admin_set_role', { method: 'POST', body: { p_user: user, p_role: role } });
 export const adminBan = (user, banned, note) => rest('rpc/admin_set_ban', { method: 'POST', body: { p_user: user, p_banned: banned, p_note: note || '' } });
 export const adminUsers = (q) => rest('rpc/admin_users', { method: 'POST', body: { p_q: q || '' } });
 export const adminLog = () => rest('admin_actions?select=*&order=created_at.desc&limit=40');
