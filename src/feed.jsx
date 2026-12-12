@@ -481,8 +481,8 @@ export function Composer({ onStory }) {
         <button className="comp-mini" aria-label="Add photo" onClick={() => imgRef.current.click()}><IoImage size={20} color="#16A34A" /></button>
       </div>
       {active && (() => { const w = (text.match(/#[\p{L}\p{N}_]*$/u) || [])[0]; if (!w) return null; const sg = trendingTags(s, 30).filter((t) => t.tag.startsWith(w.toLowerCase()) && t.tag !== w.toLowerCase()).slice(0, 5); return sg.length ? <div className="chips" aria-label="Hashtag suggestions">{sg.map((t) => <button key={t.tag} className="chip" onClick={() => setText(text.slice(0, text.length - w.length) + t.tag + ' ')}>{t.tag}</button>)}</div> : null; })()}
-      {user.cloud && active && (text.trim() || nDrafts > 0) && <div className="row gap draft-row">{text.trim() && <button className="btn ghost sm" onClick={() => { saveDrafts([newDraft(text.trim()), ...draftsOf(s)]); setText(''); toast('Draft saved.'); }}>Save draft</button>}{nDrafts > 0 && <button className="btn ghost sm" onClick={() => setDraftsOpen(true)}>Drafts ({nDrafts})</button>}</div>}
-      {draftsOpen && <DraftsSheet onClose={() => setDraftsOpen(false)} onPick={(d) => { setText(d.text); setOpen(true); saveDrafts(draftsOf(s).filter((x) => x.id !== d.id)); setDraftsOpen(false); }} />}
+      {user.cloud && active && (text.trim() || nDrafts > 0 || (mySettings(s).templates || []).length > 0) && <div className="row gap draft-row">{text.trim() && <button className="btn ghost sm" onClick={() => { saveDrafts([newDraft(text.trim()), ...draftsOf(s)]); setText(''); toast('Draft saved.'); }}>Save draft</button>}{(nDrafts > 0 || (mySettings(s).templates || []).length > 0) && <button className="btn ghost sm" onClick={() => setDraftsOpen(true)}>Drafts ({nDrafts}) · Templates</button>}</div>}
+      {draftsOpen && <DraftsSheet onClose={() => setDraftsOpen(false)} onPick={(d) => { setText(d.text); setOpen(true); if (!d.keep) saveDrafts(draftsOf(s).filter((x) => x.id !== d.id)); setDraftsOpen(false); }} />}
       {poll && (
         <div className="poll-edit">
           <b>Poll</b> <small className="muted">Your post text is the question. Votes are private.</small>

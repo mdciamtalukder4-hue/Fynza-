@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { collectionsOf, saveCollections } from './spaces.jsx';
 import {
-  IoPeople, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoCalendar, IoTime, IoList, IoSparkles, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
+  IoPeople, IoImages, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoCalendar, IoTime, IoList, IoSparkles, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
   IoHeart, IoHeartOutline, IoArrowBack, IoEyeOff, IoTrash, IoBan, IoSearch, IoVideocam, IoShieldCheckmark, IoPlay, IoVolumeHigh, IoVolumeMute, IoChatbubbleOutline, IoShareSocialOutline, IoPause, IoEllipsisHorizontal, IoMusicalNotes,
   IoPlaySkipForward, IoStatsChart, IoBookmarkOutline, IoPaperPlaneOutline, IoPersonAdd, IoPerson, IoLinkOutline, IoSpeedometerOutline, IoInformationCircleOutline, IoCheckmarkCircleOutline, IoCloseCircleOutline, IoAlertCircleOutline,
 } from 'react-icons/io5';
@@ -339,6 +339,7 @@ export function MenuPage() {
     ['AI Assistant', '#/assistant', IoSparkles, '#7C3AED'],
     ['Pages', '#/pages', IoFlag, '#E11D48'],
     ['Saved', '#/saved', IoBookmark, '#4F46E5'],
+    ['Media library', '#/library', IoImages, '#0EA5E9'],
     ['Memories', '#/memories', IoTime, '#8B5CF6'],
     ['Events', '#/events', IoCalendar, '#F59E0B'],
     ['Close friends', '#/close-friends', IoPeople, '#16A34A'],

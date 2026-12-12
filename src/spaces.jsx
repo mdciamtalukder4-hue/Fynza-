@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Sheet, Avatar, toast } from './ui.jsx';
+import { Sheet, Avatar, toast, Empty } from './ui.jsx';
+
+const Head = ({ title }) => <div className="page-head"><button className="icon-btn" aria-label="Back" onClick={() => window.history.back()}>←</button><h1>{title}</h1><div /></div>;
 import { useStore, me, mySettings, updateSettings } from './store.js';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -51,13 +53,42 @@ export function CollectionSheet({ postId, onClose }) {
 export const draftsOf = (s) => mySettings(s).drafts || [];
 export const saveDrafts = (list) => updateSettings({ drafts: list.slice(0, 20) });
 /** Text drafts, synced with your account. */
+export const templatesOf = (s) => mySettings(s).templates || [];
 export function DraftsSheet({ onPick, onClose }) {
-  const s = useStore(); const drafts = draftsOf(s);
+  const s = useStore(); const drafts = draftsOf(s); const tpls = templatesOf(s);
   return (
-    <Sheet title="Drafts" onClose={onClose}>
+    <Sheet title="Drafts and templates" onClose={onClose}>
       {!drafts.length && <p className="muted">No drafts. Write a post, then tap Save draft.</p>}
-      {drafts.map((d) => <div className="person" key={d.id}><div className="grow"><span>{d.text.slice(0, 90)}</span><small className="muted">{new Date(d.t).toLocaleString()}</small></div><button className="btn ghost sm" onClick={() => { onPick(d); }}>Use</button><button className="btn ghost sm danger" onClick={() => saveDrafts(drafts.filter((x) => x.id !== d.id))}>Delete</button></div>)}
+      {drafts.map((d) => <div className="person" key={d.id}><div className="grow"><span>{d.text.slice(0, 90)}</span><small className="muted">{new Date(d.t).toLocaleString()}</small></div><button className="btn ghost sm" onClick={() => { onPick(d); }}>Use</button><button className="btn ghost sm" onClick={() => { updateSettings({ templates: [newDraft(d.text), ...tpls].slice(0, 15) }); toast('Saved as a template.'); }}>Template</button><button className="btn ghost sm danger" onClick={() => saveDrafts(drafts.filter((x) => x.id !== d.id))}>Delete</button></div>)}
+      {tpls.length > 0 && <><b>Templates</b><p className="muted">Reusable texts. Tap Insert to start a post from one.</p></>}
+      {tpls.map((d) => <div className="person" key={d.id}><span className="grow">{d.text.slice(0, 90)}</span><button className="btn ghost sm" onClick={() => onPick({ ...d, keep: true })}>Insert</button><button className="btn ghost sm danger" onClick={() => updateSettings({ templates: tpls.filter((x) => x.id !== d.id) })}>Delete</button></div>)}
     </Sheet>
   );
 }
 export const newDraft = (text) => ({ id: uid(), text: text.slice(0, 2000), t: Date.now() });
+
+/** Media library: all your own photos and videos, searchable, with albums (private collections). */
+export function MediaLibrary() {
+  const s = useStore(); const user = me(s);
+  const [tab, setTab] = useState('all'); const [q, setQ] = useState(''); const [pick, setPick] = useState(''); const [album, setAlbum] = useState('');
+  const cols = collectionsOf(s);
+  const all = s.posts.filter((p) => p.author === user.id && (p.img || p.videoUrl) && !p.groupId).sort((a, b) => b.time - a.time);
+  const alb = cols.find((c) => c.id === album);
+  const list = all.filter((p) => (tab === 'all' || (tab === 'photos' && p.img) || (tab === 'videos' && p.videoUrl) || (tab === 'albums' && alb && alb.posts.includes(p.id))) && (!q.trim() || (p.text || '').toLowerCase().includes(q.trim().toLowerCase())));
+  return (
+    <div className="stack">
+      <Head title="Media library" />
+      <div className="circle-chips">{[['all', 'All'], ['photos', 'Photos'], ['videos', 'Videos'], ['albums', 'Albums']].map(([k, l]) => <button key={k} className={'chip' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{l}</button>)}</div>
+      {tab === 'albums' && <div className="circle-chips">{cols.map((c) => <button key={c.id} className={'chip' + (album === c.id ? ' on' : '')} onClick={() => setAlbum(c.id)}>{c.name}</button>)}{!cols.length && <small className="muted">No albums yet. Tap a picture's ＋ to create one.</small>}</div>}
+      <input className="input" type="search" placeholder="Search your media by caption" value={q} onChange={(e) => setQ(e.target.value)} />
+      {!list.length ? <Empty title="No media" text={all.length ? 'Nothing matches.' : 'Photos and videos you post will appear here.'} /> : (
+        <div className="media-grid">{list.map((p) => <div className="media-tile" key={p.id}>
+          <a href={'#/post/' + p.id} aria-label="Open post">{p.img ? <img src={p.img} alt={p.alt || p.text || 'Your photo'} loading="lazy" /> : <video src={p.videoUrl} preload="metadata" muted playsInline />}</a>
+          {p.videoUrl && <i className="vbadge">▶</i>}
+          <button className="icon-btn mt-add" aria-label="Add to album" onClick={() => setPick(p.id)}>＋</button>
+        </div>)}</div>
+      )}
+      {pick && <CollectionSheet postId={pick} onClose={() => setPick('')} />}
+    </div>
+  );
+}
