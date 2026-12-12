@@ -161,7 +161,7 @@ export default function App() {
           })}
         </nav>
         <div className="top-actions">
-          <button className="top-btn" aria-label="Create" onClick={() => setPlus(!plus)}><IoAdd size={27} /></button>
+          <button className="top-btn" aria-label="Create" onClick={() => setPlus(!plus)}><IoAdd size={18} /></button>
           <a href="#/search" aria-label="Search" className="top-btn"><IoSearch size={22} /></a>
           <a href="#/messenger" aria-label="Message" className="top-btn"><IoChatbubbleEllipsesOutline size={22} /></a>
           <a href="#/notifications" aria-label="Notifications" className="top-btn"><IoNotificationsOutline size={22} />{unread > 0 && <i className="badge">{unread > 9 ? '9+' : unread}</i>}</a>
