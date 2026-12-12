@@ -268,17 +268,24 @@ export async function uploadFile(bucket, path, blob) {
     if (/^video\//.test(ctype) && !/^video\//.test(real)) throw new Error('File content type does not match its extension. Upload stopped.');
     ctype = real === 'video/quicktime' && ctype === 'video/mp4' ? 'video/mp4' : real;
   }
+  const send = () => new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', `${cfg.url}/storage/v1/object/${bucket}/${path}`);
+    x.setRequestHeader('apikey', cfg.key); x.setRequestHeader('Authorization', 'Bearer ' + s.access_token);
+    x.setRequestHeader('Content-Type', ctype); x.setRequestHeader('x-upsert', 'false');
+    x.upload.onprogress = (e) => { if (e.lengthComputable) window.dispatchEvent(new CustomEvent('fz-upload', { detail: Math.round((e.loaded / e.total) * 100) })); };
+    x.onload = () => { let d = null; try { d = JSON.parse(x.responseText); } catch (e) { /* ignore */ } resolve({ ok: x.status >= 200 && x.status < 300, status: x.status, d }); };
+    x.onerror = () => reject(new Error('net')); x.ontimeout = () => reject(new Error('net')); x.timeout = 180000;
+    x.send(blob);
+  });
   let res;
-  try {
-    res = await fetch(`${cfg.url}/storage/v1/object/${bucket}/${path}`, {
-      method: 'POST', body: blob,
-      headers: { apikey: cfg.key, Authorization: 'Bearer ' + s.access_token, 'Content-Type': ctype, 'x-upsert': 'false' },
-    });
-  } catch (e) { throw new Error('Upload failed. Check your internet.'); }
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try { res = await send(); break; } catch (e) { if (attempt === 2) throw new Error('Upload failed. Check your internet and try again.'); await new Promise((r) => setTimeout(r, 1500 * (attempt + 1))); }
+  }
+  window.dispatchEvent(new CustomEvent('fz-upload', { detail: -1 }));
   if (!res.ok) {
-    let d = null; try { d = await res.json(); } catch (e) { /* ignore */ }
     if (res.status === 413) throw new Error('File too large (maximum 50MB on the free plan).');
-    throw new Error(friendly(d, res.status) || 'Upload failed.');
+    throw new Error(friendly(res.d, res.status) || 'Upload failed.');
   }
   return path;
 }

@@ -421,6 +421,8 @@ export function Composer({ onStory }) {
   const [sched, setSched] = useState(false);
   const [when, setWhen] = useState('');
   const [poll, setPoll] = useState(null); // { opts: [], multi, days }
+  const [pct, setPct] = useState(-1);
+  useEffect(() => { const h = (e) => setPct(e.detail); window.addEventListener('fz-upload', h); return () => window.removeEventListener('fz-upload', h); }, []);
   const [editing, setEditing] = useState(false); const [draftsOpen, setDraftsOpen] = useState(false);
   const nDrafts = draftsOf(s).length;
   const imgRef = useRef(); const vidRef = useRef();
@@ -505,7 +507,7 @@ export function Composer({ onStory }) {
         <select className="aud" value={aud} onChange={(e) => setAud(e.target.value)} aria-label="Audience">
           <option value="public">🌐 Public</option><option value="friends">👥 Friends</option><option value="me">🔒 Only me</option>
         </select>
-        <button className="btn primary sm" disabled={busy || (!text.trim() && !img && !vid)} onClick={post}>{user.cloud && sched ? 'Schedule' : 'Post'}</button>
+        <button className="btn primary sm" disabled={busy || (!text.trim() && !img && !vid)} onClick={post}>{busy && pct >= 0 ? 'Uploading ' + pct + '%' : user.cloud && sched ? 'Schedule' : 'Post'}</button>
       </div>}
     </section>
   );
