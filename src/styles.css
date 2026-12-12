@@ -942,3 +942,5 @@ html.dark .why-line{background:var(--tint)}
 .post-text,.comment p,.comment .ctext,.comp-input,.msg-text,.bubble,textarea,input.input,input[type=search]{unicode-bidi:plaintext;text-align:start}
 .pe-canvas{width:100%;max-height:46vh;object-fit:contain;background:#0b1220;border-radius:14px}.pe-tools{display:grid;gap:8px;margin:10px 0}.pe-row{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;font-size:13px}.pe-row input{width:100%}
 .chips .chip.on{background:var(--blue);color:#fff}
+
+.vwrap{position:relative}.vwrap video{display:block;width:100%}.vbar{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:2}.vbar .chip{background:rgba(0,0,0,.55);color:#fff;border:0;cursor:pointer;font-weight:700;padding:4px 9px}

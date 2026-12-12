@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { colorFor, getVideoUrl, setErrorHandler } from './store.js';
 
 // ---------- routing (hash based, works on any static host) ----------
@@ -37,13 +37,34 @@ export function Scene({ kind = 'sunset', height = 220 }) {
 }
 
 // ---------- video from IndexedDB ----------
+const RESUME = 'fz_resume';
+const readResume = () => { try { return JSON.parse(localStorage.getItem(RESUME) || '{}'); } catch (e) { return {}; } };
+const writeResume = (k, t) => { try { const m = readResume(); if (t) m[k] = Math.floor(t); else delete m[k]; const keys = Object.keys(m); if (keys.length > 60) delete m[keys[0]]; localStorage.setItem(RESUME, JSON.stringify(m)); } catch (e) { /* ignore */ } };
+function PlayerVideo({ src, className, controls, resumeKey, ...rest }) {
+  const ref = useRef(null);
+  const [rate, setRate] = useState(1);
+  const pip = typeof document !== 'undefined' && document.pictureInPictureEnabled;
+  const last = useRef(0);
+  const onMeta = (e) => { const v = e.currentTarget; const t = readResume()[resumeKey]; if (t && t > 3 && v.duration && t < v.duration - 5) v.currentTime = t; };
+  const onTime = (e) => { const v = e.currentTarget; if (Date.now() - last.current > 4000) { last.current = Date.now(); writeResume(resumeKey, v.currentTime); } };
+  const onEnd = () => writeResume(resumeKey, 0);
+  const cycle = () => { const r = [1, 1.25, 1.5, 2, 0.5]; const n = r[(r.indexOf(rate) + 1) % r.length]; setRate(n); if (ref.current) ref.current.playbackRate = n; };
+  const doPip = () => { const v = ref.current; if (!v) return; (document.pictureInPictureElement ? document.exitPictureInPicture() : v.requestPictureInPicture()).catch(() => toast('Picture-in-picture is not available for this video.')); };
+  return (
+    <div className="vwrap">
+      <video ref={ref} src={src} className={className} controls={controls} playsInline onLoadedMetadata={onMeta} onTimeUpdate={onTime} onEnded={onEnd} {...rest} />
+      {controls && <div className="vbar"><button className="chip" aria-label={'Playback speed ' + rate + 'x, tap to change'} onClick={cycle}>{rate}x</button>{pip && <button className="chip" aria-label="Picture in picture" onClick={doPip}>PiP</button>}</div>}
+    </div>
+  );
+}
 export function Video({ vkey, url: direct, className, controls = true, ...rest }) {
   const [url, setUrl] = useState(direct || '');
-  useEffect(() => { if (direct || !vkey) return undefined; let alive = true, u = ''; getVideoUrl(vkey).then((x) => { u = x; if (alive) setUrl(x); }); return () => { alive = false; if (u) URL.revokeObjectURL(u); }; }, [vkey, direct]);
+  useEffect(() => { if (direct || !vkey) return undefined; let alive = true, u = ''; getVideoUrl(vkey).then((x) => { u = x; if (alive) setUrl(x); }); return () => { alive = false; if (u) URL.revokeObjectURL(u); }; }, [vkey]); // eslint-disable-line
   let saver = false; try { saver = localStorage.getItem('fz_datasaver') === '1'; } catch (e) { /* ignore */ }
-  if (direct) return <video src={direct} className={className} controls={controls} playsInline preload={saver ? 'none' : 'metadata'} {...rest} />;
+  const key = vkey || (direct || '').split('?')[0];
+  if (direct) return <PlayerVideo src={direct} className={className} controls={controls} resumeKey={key} preload={saver ? 'none' : 'metadata'} {...rest} />;
   if (!url) return <div className={'video-loading ' + (className || '')}>Loading video…</div>;
-  return <video src={url} className={className} controls={controls} playsInline {...rest} />;
+  return <PlayerVideo src={url} className={className} controls={controls} resumeKey={key} {...rest} />;
 }
 
 // ---------- small things ----------
