@@ -947,3 +947,4 @@ html.dark .why-line{background:var(--tint)}
 
 .reduce-motion *,.reduce-motion *::before,.reduce-motion *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+.vprog{position:relative;height:30px;border-radius:10px;background:var(--tint,#E8EFFD);overflow:hidden;margin:8px 0}.vprog i{position:absolute;inset:0 auto 0 0;background:var(--blue,#0757F5);opacity:.35;transition:width .3s}.vprog span{position:relative;display:block;text-align:center;line-height:30px;font-weight:700;font-size:13px}

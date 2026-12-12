@@ -11,7 +11,7 @@ import { askReport, SponsoredSlot } from './monet.jsx';
 import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing } from './ui.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { trackView } from './views.js';
-import { PhotoEditor } from './mediaedit.jsx';
+import { PhotoEditor, VideoEditor } from './mediaedit.jsx';
 import { CirclesSheet, CollectionSheet, circlesOf, DraftsSheet, draftsOf, saveDrafts, newDraft } from './spaces.jsx';
 import { pollCounts, votePoll, adminRemove, markStorySeen, storyViewers, reactStory, storyReactions, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
@@ -423,6 +423,7 @@ export function Composer({ onStory }) {
   const [poll, setPoll] = useState(null); // { opts: [], multi, days }
   const [pct, setPct] = useState(-1); const [alt, setAlt] = useState('');
   useEffect(() => { const h = (e) => setPct(e.detail); window.addEventListener('fz-upload', h); return () => window.removeEventListener('fz-upload', h); }, []);
+  const [vEditing, setVEditing] = useState(false);
   const [editing, setEditing] = useState(false); const [draftsOpen, setDraftsOpen] = useState(false);
   const nDrafts = draftsOf(s).length;
   const imgRef = useRef(); const vidRef = useRef();
@@ -498,6 +499,8 @@ export function Composer({ onStory }) {
       {editing && <PhotoEditor src={img} onClose={() => setEditing(false)} onDone={(d) => { setImg(d); setEditing(false); }} />}
       {img && <div className="preview"><img src={img} alt="" /><button className="icon-btn x" aria-label="Remove photo" onClick={() => setImg('')}>✕</button></div>}
       {vid && <div className="preview"><span className="chip">🎬 {vid.name}</span><button className="icon-btn x" aria-label="Remove video" onClick={() => setVid(null)}>✕</button></div>}
+      {vid && user.cloud && !!window.MediaRecorder && <button className="btn ghost sm" onClick={() => setVEditing(true)}>✂ Edit video</button>}
+      {vEditing && vid && <VideoEditor file={vid} onClose={() => setVEditing(false)} onDone={(f) => { if (f.size > 45e6) toast('The edited video is too large (max 45 MB). Trim it shorter.'); else { setVid(f); setVEditing(false); } }} />}
       <input ref={imgRef} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) { setImg(await compressImage(f)); setOpen(true); } e.target.value = ''; }} />
       <input ref={vidRef} type="file" accept="video/*" hidden onChange={(e) => { const f = e.target.files[0]; if (f) { if (f.size > (user.cloud ? 45e6 : 60e6)) toast('Video must be under ' + (user.cloud ? '45' : '60') + ' MB.'); else { setVid(f); setOpen(true); } } e.target.value = ''; }} />
       {user.cloud && sched && (

@@ -53,3 +53,71 @@ export function PhotoEditor({ src, onDone, onClose }) {
     </Sheet>
   );
 }
+
+const VFILTERS = [['None', ''], ['Warm', 'sepia(.35) saturate(1.3)'], ['Cool', 'hue-rotate(185deg) saturate(1.1)'], ['B&W', 'grayscale(1)'], ['Vivid', 'saturate(1.7) contrast(1.1)']];
+
+/** Re-records the chosen part of a video in real time (trim, speed, filter, text, mute). The original file is never changed. */
+export function renderVideo(file, o, onProgress) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video'); v.src = url; v.playsInline = true; v.preload = 'auto';
+    const fail = (m) => { URL.revokeObjectURL(url); reject(new Error(m)); };
+    v.onerror = () => fail('This video cannot be edited on this phone.');
+    v.onloadedmetadata = () => {
+      if (!window.MediaRecorder) return fail('Video editing is not supported on this phone.');
+      const scale = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * scale / 2) * 2 || 2; c.height = Math.round(v.videoHeight * scale / 2) * 2 || 2;
+      const g = c.getContext('2d');
+      const stream = c.captureStream(30);
+      let ac = null;
+      if (!o.mute) {
+        try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(v); const dest = ac.createMediaStreamDestination(); src.connect(dest); dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); } catch (e) { ac = null; }
+      }
+      const mime = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m));
+      if (!mime) return fail('Video editing is not supported on this phone.');
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2000000, audioBitsPerSecond: 96000 });
+      const chunks = []; rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+      let raf = 0; let done = false;
+      const finish = () => { if (done) return; done = true; cancelAnimationFrame(raf); v.pause(); try { rec.state !== 'inactive' && rec.stop(); } catch (e) { /* ignore */ } };
+      rec.onstop = () => { URL.revokeObjectURL(url); if (ac) ac.close().catch(() => {}); const blob = new Blob(chunks, { type: 'video/webm' }); if (blob.size < 1000) return reject(new Error('Editing failed. Try a shorter video.')); resolve(new File([blob], 'edited.webm', { type: 'video/webm' })); };
+      const tick = () => {
+        g.filter = o.filter || 'none'; g.drawImage(v, 0, 0, c.width, c.height); g.filter = 'none';
+        if (o.text) { const fs = c.height * 0.07; g.font = `800 ${fs}px sans-serif`; g.textAlign = 'center'; g.lineWidth = fs / 8; g.strokeStyle = 'rgba(0,0,0,.6)'; g.fillStyle = '#fff'; g.strokeText(o.text, c.width / 2, c.height * 0.88); g.fillText(o.text, c.width / 2, c.height * 0.88); }
+        onProgress && onProgress(Math.min(100, Math.round(((v.currentTime - o.start) / Math.max(0.1, o.end - o.start)) * 100)));
+        if (v.currentTime >= o.end - 0.05 || v.ended) return finish();
+        raf = requestAnimationFrame(tick);
+      };
+      v.currentTime = o.start;
+      v.onseeked = () => { v.onseeked = null; v.playbackRate = o.speed; v.muted = !!o.mute; rec.start(500); v.play().then(() => { raf = requestAnimationFrame(tick); }).catch(() => fail('Could not play the video to edit it.')); };
+    };
+  });
+}
+
+/** Video editor: trim, speed, filter, text, mute. */
+export function VideoEditor({ file, onDone, onClose }) {
+  const ref = useRef(); const [url] = useState(() => URL.createObjectURL(file));
+  const [dur, setDur] = useState(0); const [o, setO] = useState({ start: 0, end: 0, speed: 1, filter: '', text: '', mute: false });
+  const [pct, setPct] = useState(-1);
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  const set = (k, v) => setO((p) => ({ ...p, [k]: v }));
+  const meta = () => { const d = ref.current.duration; if (Number.isFinite(d)) { setDur(d); setO((p) => ({ ...p, end: Math.min(d, 180) })); } };
+  const len = Math.max(0, o.end - o.start); const secs = Math.round(len / o.speed);
+  const go = async () => { try { setPct(0); const f = await renderVideo(file, o, setPct); setPct(-1); onDone(f); } catch (e) { setPct(-1); toast(e.message); } };
+  return (
+    <Sheet title="Edit video" onClose={pct >= 0 ? () => {} : onClose}>
+      <video ref={ref} src={url} className="pe-canvas" controls playsInline onLoadedMetadata={meta} style={{ filter: o.filter || 'none' }} />
+      {dur > 0 && (
+        <div className="pe-tools">
+          <label className="pe-row"><span>Start {o.start.toFixed(1)}s</span><input type="range" min={0} max={dur} step={0.1} value={o.start} onChange={(e) => { const v = +e.target.value; set('start', Math.min(v, o.end - 0.5)); if (ref.current) ref.current.currentTime = v; }} /></label>
+          <label className="pe-row"><span>End {o.end.toFixed(1)}s</span><input type="range" min={0} max={dur} step={0.1} value={o.end} onChange={(e) => { const v = +e.target.value; set('end', Math.max(v, o.start + 0.5)); if (ref.current) ref.current.currentTime = v; }} /></label>
+          <div className="chips">{[0.5, 1, 1.5, 2].map((x) => <button key={x} className={'chip' + (o.speed === x ? ' on' : '')} onClick={() => set('speed', x)}>{x}x speed</button>)}<button className={'chip' + (o.mute ? ' on' : '')} onClick={() => set('mute', !o.mute)}>{o.mute ? 'Muted' : 'Mute'}</button></div>
+          <div className="chips">{VFILTERS.map(([l, f]) => <button key={l} className={'chip' + (o.filter === f ? ' on' : '')} onClick={() => set('filter', f)}>{l}</button>)}</div>
+          <input className="input" maxLength={60} placeholder="Add text on the video" value={o.text} onChange={(e) => set('text', e.target.value)} />
+          <small className="muted">Editing plays the clip once to create the new video, so it takes about {secs}s. Keep this screen open. Your original video is not changed. The result is a WebM video (up to 3 minutes).</small>
+        </div>
+      )}
+      {pct >= 0 && <div className="vprog"><i style={{ width: pct + '%' }} /><span>Creating video… {pct}%</span></div>}
+      <div className="row gap"><button className="btn ghost grow" disabled={pct >= 0} onClick={onClose}>Cancel</button><button className="btn primary grow" disabled={pct >= 0 || !len || len > 180} onClick={go}>Create edited video</button></div>
+    </Sheet>
+  );
+}
