@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IoShieldCheckmark, IoLockClosed, IoMegaphone, IoCash, IoRibbon, IoTime } from 'react-icons/io5';
-import { useStore, me, timeAgo, logout, report } from './store.js';
+import { useStore, me, timeAgo, fullTime, logout, report } from './store.js';
 import * as cloud from './cloud.js';
 import { isOnline, uploadFile, passwordProblems, changePassword, logoutAllDevices, mfaFactors, mfaStartEnroll, mfaFinishEnroll, mfaSendCode, mfaDisable, sessionAal, getSession } from './supabase.js';
 import { totpCode, secondsLeft, getKey, saveKey, dropKey } from './totp.js';
@@ -163,6 +163,7 @@ export function SecurityPage() {
         <section className="card pad"><b>Your security</b><p className="muted">Passwords are stored encrypted (hashed); we never see them. 5 wrong login attempts lock the account for 15 minutes. Private messages are encrypted in transit (HTTPS) and protected by access control in the database — but end-to-end encryption is not available yet.</p></section>
         <PasswordBox />
         <TwoFactor />
+        <ActiveSessions />
         <section className="card pad"><b>Logout from all devices</b><p className="muted">If you suspect someone has accessed your account, press this, then change your password.</p>
           <button className="btn ghost danger" onClick={async () => { try { await logoutAllDevices(); logout(); go('#/'); } catch (e) { toast(e.message); } }}>Logout from all devices</button></section>
         <Devices />
@@ -436,5 +437,22 @@ export function MoneyHub() {
       <Head title="Verified, Ads & Creators" />
       {items.map(([h, t, I, soon]) => <a key={h} className="card pad person" href={h}><I size={24} /><b className="grow">{t}</b>{soon && <span className="soon-tag">Coming soon</span>}</a>)}
     </div>
+  );
+}
+
+const deviceName = (ua) => { const u = ua || ''; const os = /Android/i.test(u) ? 'Android' : /iPhone|iPad/i.test(u) ? 'iPhone/iPad' : /Windows/i.test(u) ? 'Windows' : /Mac OS/i.test(u) ? 'Mac' : /Linux/i.test(u) ? 'Linux' : 'Unknown device'; const br = /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : /wv|FYNZA/i.test(u) ? 'App' : 'Browser'; return os + ' · ' + br; };
+function ActiveSessions() {
+  const [list, setList] = useState(null); const [err, setErr] = useState('');
+  const load = () => cloud.mySessions().then(setList).catch((e) => setErr(e.message));
+  useEffect(() => { load(); }, []);
+  const out = async (id) => { if (!window.confirm('Sign this device out?')) return; try { await cloud.revokeSession(id); toast('Device signed out.'); load(); } catch (e) { toast(e.message); } };
+  return (
+    <section className="card pad"><b>Active sessions</b>
+      <p className="muted">Devices that are logged in to your account right now. If you do not recognise one, sign it out and change your password.</p>
+      {err && <p className="muted">Could not load sessions: {err}</p>}
+      {!list && !err && <p className="muted">Loading…</p>}
+      {list && list.map((x) => <div className="person" key={x.id}><div className="grow"><b>{deviceName(x.user_agent)}{x.is_current ? ' (this device)' : ''}</b><small className="muted" style={{ display: 'block' }}>{x.ip ? 'IP ' + x.ip + ' · ' : ''}Last active {timeAgo(new Date(x.refreshed_at || x.created_at).getTime())} · started {fullTime(new Date(x.created_at).getTime())}</small></div>{!x.is_current && <button className="btn ghost sm danger" onClick={() => out(x.id)}>Sign out</button>}</div>)}
+      {list && !list.length && <p className="muted">No other sessions found.</p>}
+    </section>
   );
 }

@@ -351,6 +351,8 @@ export const startVerifiedSubscription = (app, method, currency) => rpcP('start_
 export const setMyCountry = (meId, country) => rest('profiles?id=eq.' + meId, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { country: country || null } });
 export const mySecurityEvents = () => rest('security_events?select=kind,device,created_at&order=created_at.desc&limit=15');
 export const exportMyData = () => rpcP('export_my_data');
+export const mySessions = () => rpcP('my_sessions');
+export const revokeSession = (id) => rpcP('revoke_session', { p_id: id });
 export const deactivateMyAccount = () => rpcP('deactivate_my_account');
 export const reactivateMyAccount = () => rpcP('reactivate_my_account');
 export const deleteMyAccount = () => rpcP('delete_my_account');
