@@ -1,4 +1,5 @@
 import { MediaLibrary } from './spaces.jsx';
+import { Work } from './work.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoAdd, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
 import { ProFlow } from './flows.jsx';
@@ -109,6 +110,7 @@ export default function App() {
     case 'visitors': page = <Visitors />; break;
     case 'saved': page = <Saved />; break;
     case 'library': page = <MediaLibrary />; break;
+    case 'work': page = <Work id={arg} />; break;
     case 'admin': page = <Admin />; break;
     case 'market': page = <MarketGate />; break;
     case 'events': page = <Events />; break;
