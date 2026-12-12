@@ -11,6 +11,7 @@ import { askReport, SponsoredSlot } from './monet.jsx';
 import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing } from './ui.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { trackView } from './views.js';
+import { PhotoEditor } from './mediaedit.jsx';
 import { CirclesSheet, CollectionSheet, circlesOf } from './spaces.jsx';
 import { pollCounts, votePoll, adminRemove, markStorySeen, storyViewers, reactStory, storyReactions, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
@@ -420,6 +421,7 @@ export function Composer({ onStory }) {
   const [sched, setSched] = useState(false);
   const [when, setWhen] = useState('');
   const [poll, setPoll] = useState(null); // { opts: [], multi, days }
+  const [editing, setEditing] = useState(false);
   const imgRef = useRef(); const vidRef = useRef();
   const minV = () => localInput(new Date(Date.now() + 60000));
   const maxV = () => localInput(new Date(Date.now() + 365 * 86400000));
@@ -486,6 +488,8 @@ export function Composer({ onStory }) {
           </div>
         </div>
       )}
+      {img && <button className="btn ghost sm" onClick={() => setEditing(true)}>✎ Edit photo</button>}
+      {editing && <PhotoEditor src={img} onClose={() => setEditing(false)} onDone={(d) => { setImg(d); setEditing(false); }} />}
       {img && <div className="preview"><img src={img} alt="" /><button className="icon-btn x" aria-label="Remove photo" onClick={() => setImg('')}>✕</button></div>}
       {vid && <div className="preview"><span className="chip">🎬 {vid.name}</span><button className="icon-btn x" aria-label="Remove video" onClick={() => setVid(null)}>✕</button></div>}
       <input ref={imgRef} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) { setImg(await compressImage(f)); setOpen(true); } e.target.value = ''; }} />

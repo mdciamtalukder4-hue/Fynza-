@@ -940,3 +940,5 @@ html.dark .why-line{background:var(--tint)}
 .circle-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}.circle-chips::-webkit-scrollbar{display:none}.circle-chips .chip{flex:none;border:0;cursor:pointer;font-weight:600;white-space:nowrap}.circle-chips .chip.on{background:var(--blue);color:#fff}
 /* international text: each paragraph picks its own direction (Arabic, Hebrew, Urdu, Persian work too) */
 .post-text,.comment p,.comment .ctext,.comp-input,.msg-text,.bubble,textarea,input.input,input[type=search]{unicode-bidi:plaintext;text-align:start}
+.pe-canvas{width:100%;max-height:46vh;object-fit:contain;background:#0b1220;border-radius:14px}.pe-tools{display:grid;gap:8px;margin:10px 0}.pe-row{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;font-size:13px}.pe-row input{width:100%}
+.chips .chip.on{background:var(--blue);color:#fff}
