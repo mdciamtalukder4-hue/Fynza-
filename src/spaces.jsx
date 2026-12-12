@@ -1,0 +1,49 @@
+import { useState } from 'react';
+import { Sheet, Avatar, toast } from './ui.jsx';
+import { useStore, me, mySettings, updateSettings } from './store.js';
+
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+export const circlesOf = (s) => mySettings(s).circles || [];
+export const collectionsOf = (s) => mySettings(s).collections || [];
+export const saveCircles = (list) => updateSettings({ circles: list.slice(0, 12) });
+export const saveCollections = (list) => updateSettings({ collections: list.slice(0, 20) });
+
+/** Private friend circles (and Favorites). Only you can see them. Used to filter your feed. */
+export function CirclesSheet({ onClose }) {
+  const s = useStore(); const user = me(s);
+  const circles = circlesOf(s);
+  const [name, setName] = useState(''); const [open, setOpen] = useState('');
+  const people = [...new Set([...s.friends.filter(([a, b]) => a === user.id || b === user.id).map(([a, b]) => (a === user.id ? b : a)), ...s.follows.filter(([a]) => a === user.id).map(([, b]) => b)])].map((id) => s.users[id]).filter(Boolean);
+  const add = () => { const n = name.trim().slice(0, 30); if (!n) return; if (circles.some((c) => c.name.toLowerCase() === n.toLowerCase())) return toast('You already have a circle with that name.'); saveCircles([...circles, { id: uid(), name: n, members: [] }]); setName(''); };
+  const toggle = (c, id) => saveCircles(circles.map((x) => (x.id === c.id ? { ...x, members: x.members.includes(id) ? x.members.filter((m) => m !== id) : [...x.members, id].slice(0, 60) } : x)));
+  const del = (c) => { if (window.confirm('Delete the circle "' + c.name + '"? The people stay your friends.')) saveCircles(circles.filter((x) => x.id !== c.id)); };
+  return (
+    <Sheet title="My circles" onClose={onClose}>
+      <p className="muted">Circles are private groups of your friends and people you follow, like Favorites, Family or Work. Only you can see them. Pick a circle above your feed to see only those people.</p>
+      <div className="row gap"><input className="input grow" maxLength={30} placeholder="New circle name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} /><button className="btn primary" onClick={add}>Create</button></div>
+      {!circles.length && <button className="btn ghost" onClick={() => saveCircles([{ id: uid(), name: 'Favorites', members: [] }])}>Create "Favorites"</button>}
+      {circles.map((c) => (
+        <section className="card pad" key={c.id}>
+          <div className="row gap"><b className="grow">{c.name} <small className="muted">· {c.members.length}</small></b><button className="btn ghost sm" onClick={() => setOpen(open === c.id ? '' : c.id)}>{open === c.id ? 'Done' : 'Edit people'}</button><button className="btn ghost sm danger" onClick={() => del(c)}>Delete</button></div>
+          {open === c.id && (people.length ? people.map((u) => <label className="person" key={u.id}><input type="checkbox" checked={c.members.includes(u.id)} onChange={() => toggle(c, u.id)} /><Avatar user={u} size={34} /><b className="grow">{u.name}</b></label>) : <p className="muted">Add friends or follow people first.</p>)}
+        </section>
+      ))}
+    </Sheet>
+  );
+}
+
+/** Add a post to personal collections (private). */
+export function CollectionSheet({ postId, onClose }) {
+  const s = useStore();
+  const cols = collectionsOf(s);
+  const [name, setName] = useState('');
+  const toggle = (c) => saveCollections(cols.map((x) => (x.id === c.id ? { ...x, posts: x.posts.includes(postId) ? x.posts.filter((p) => p !== postId) : [postId, ...x.posts].slice(0, 150) } : x)));
+  const add = () => { const n = name.trim().slice(0, 30); if (!n) return; saveCollections([...cols, { id: uid(), name: n, posts: [postId] }]); setName(''); toast('Added to "' + n + '".'); };
+  return (
+    <Sheet title="Save to collection" onClose={onClose}>
+      <p className="muted">Collections are private. Only you can see them.</p>
+      {cols.map((c) => <label className="person" key={c.id}><input type="checkbox" checked={c.posts.includes(postId)} onChange={() => toggle(c)} /><b className="grow">{c.name}</b><small className="muted">{c.posts.length}</small></label>)}
+      <div className="row gap"><input className="input grow" maxLength={30} placeholder="New collection" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} /><button className="btn primary" onClick={add}>Create</button></div>
+    </Sheet>
+  );
+}

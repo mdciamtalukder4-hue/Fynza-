@@ -11,6 +11,7 @@ import { askReport, SponsoredSlot } from './monet.jsx';
 import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing } from './ui.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { trackView } from './views.js';
+import { CirclesSheet, CollectionSheet, circlesOf } from './spaces.jsx';
 import { pollCounts, votePoll, adminRemove, markStorySeen, storyViewers, reactStory, storyReactions, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
 // ---------- FYNZA reactions (single shared definition; emoji are Unicode <= 11 so they render on old Android) ----------
@@ -580,6 +581,7 @@ export function PostCard({ post, embedded, why }) {
   const [share, setShare] = useState(false);
   const [rxList, setRxList] = useState(false);
   const [tr, setTr] = useState(false);
+  const [coll, setColl] = useState(false);
   const [burst, setBurst] = useState('');
   const [hot, setHot] = useState(''); const hotR = useRef('');
   const timer = useRef(); const longp = useRef(false);
@@ -654,6 +656,7 @@ export function PostCard({ post, embedded, why }) {
             <button className="menu-item danger" onClick={() => { deletePost(post.id); setMenu(false); toast('Post deleted.'); }}>Delete post</button>
           ) : (
             <>
+              {user.cloud && <button className="menu-item" onClick={() => { setMenu(false); setColl(true); }}>Add to collection</button>}
               <button className="menu-item" onClick={() => { setMenu(false); hidePostForMe(post.id); toast('Got it. You will see fewer posts like this.'); }}>Not interested</button>
               <button className="menu-item" onClick={() => { setMenu(false); askReport('post', post.id); }}>Report post</button>
               {['admin', 'moderator'].includes(user.role) && post.cloud && <button className="menu-item danger" onClick={async () => { setMenu(false); if (!window.confirm('Admin: remove this post for everyone?')) return; try { await adminRemove('post', post.id, 'removed by admin from feed'); toast('Post removed.'); refreshFeed(); } catch (e) { toast(/permission|aal|mfa|denied/i.test(e.message) ? 'Open Menu → Admin dashboard first to unlock admin tools (2FA).' : e.message); } }}>Admin: remove post</button>}
@@ -662,6 +665,7 @@ export function PostCard({ post, embedded, why }) {
           )}
         </Sheet>
       )}
+      {coll && <CollectionSheet postId={post.id} onClose={() => setColl(false)} />}
       {tr && <TranslateSheet text={post.text} onClose={() => setTr(false)} />}
       {share && <ShareSheet post={post} onClose={() => setShare(false)} />}
       {rxList && <ReactorsSheet post={post} onClose={() => setRxList(false)} />}
@@ -732,9 +736,11 @@ export function Feed() {
   const st0 = mySettings(s); const hw = hiddenWordsOf(s); const ni = st0.notInterested || [];
   const [mode, setModeS] = useState(() => { try { const m = localStorage.getItem('fynza_feed_mode'); return ['smart', 'latest', 'friends', 'following'].includes(m) ? m : (st0.feedMode || 'smart'); } catch (e) { return 'smart'; } });
   const setMode = (m) => { setModeS(m); try { localStorage.setItem('fynza_feed_mode', m); } catch (e) { /* ignore */ } updateSettings({ feedMode: m }); };
+  const [circle, setCircle] = useState(''); const [circlesOpen, setCirclesOpen] = useState(false);
+  const circles = circlesOf(s); const circleSel = circles.find((c) => c.id === circle);
   const [wait, setWait] = useState(true);
   useEffect(() => { const t = setTimeout(() => setWait(false), 2500); return () => clearTimeout(t); }, []);
-  const base = s.posts.filter((p) => canSee(s, p) && !p.groupId && !p.extra && !isMuted(s, p.author) && !ni.includes(p.id) && !hitsHidden(hw, p.text)
+  const base = s.posts.filter((p) => canSee(s, p) && !p.groupId && !p.extra && !isMuted(s, p.author) && !ni.includes(p.id) && !hitsHidden(hw, p.text) && (!circleSel || circleSel.members.includes(p.author))
     && (mode !== 'friends' || p.author === s.me || areFriends(s, s.me, p.author))
     && (mode !== 'following' || p.author === s.me || s.follows.some(([a, b]) => a === s.me && b === p.author)));
   // order is recomputed only when the set of posts or the mode changes, so posts do not jump around while you react
@@ -749,6 +755,8 @@ export function Feed() {
       <Composer onStory={() => setCreating(true)} />
       <Stories creating={creating} setCreating={setCreating} />
       <div className="seg feed-seg" role="tablist" aria-label="Feed order">{[['smart', 'Smart'], ['latest', 'Latest'], ['friends', 'Friends'], ['following', 'Following']].map(([k, l]) => <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>)}</div>
+      {user.cloud && <div className="circle-chips" aria-label="Feed circles"><button className={'chip' + (!circleSel ? ' on' : '')} onClick={() => setCircle('')}>Everyone</button>{circles.map((c) => <button key={c.id} className={'chip' + (circle === c.id ? ' on' : '')} onClick={() => setCircle(c.id)}>{c.name}</button>)}<button className="chip" onClick={() => setCirclesOpen(true)}>{circles.length ? 'Manage' : '+ Circles'}</button></div>}
+      {circlesOpen && <CirclesSheet onClose={() => setCirclesOpen(false)} />}
       {posts.length === 0 && user.cloud && wait && [0, 1].map((i) => <div key={i} className="card skel-card" aria-hidden="true"><div className="row gap"><i className="skel c" /><div className="grow"><i className="skel l" /><i className="skel l s" /></div></div><i className="skel l" /><i className="skel b" /></div>)}
       {posts.length === 0 && !(user.cloud && wait) && <Empty title={mode === 'friends' ? 'No posts from friends yet' : mode === 'following' ? 'No posts from people you follow' : 'Your feed is empty'} text={mode === 'smart' || mode === 'latest' ? 'Write your first post above, or find friends.' : 'Try the Smart tab, or find more people.'}><a className="btn primary sm" href="#/friends">Find friends</a></Empty>}
       {user.cloud && <SponsoredSlot country={user.country} />}

@@ -936,3 +936,7 @@ html.dark .why-line{background:var(--tint)}
 .skel-card{padding:14px;display:grid;gap:10px}.skel{display:block;background:linear-gradient(90deg,var(--tint,#E8EFFD) 25%,var(--line,#F4F7FF) 50%,var(--tint,#E8EFFD) 75%);background-size:200% 100%;animation:skel 1.2s linear infinite;border-radius:8px}
 .skel.c{width:40px;height:40px;border-radius:50%}.skel.l{height:12px;width:70%;margin:4px 0}.skel.l.s{width:40%}.skel.b{height:150px;border-radius:12px}@keyframes skel{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
+
+.circle-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}.circle-chips::-webkit-scrollbar{display:none}.circle-chips .chip{flex:none;border:0;cursor:pointer;font-weight:600;white-space:nowrap}.circle-chips .chip.on{background:var(--blue);color:#fff}
+/* international text: each paragraph picks its own direction (Arabic, Hebrew, Urdu, Persian work too) */
+.post-text,.comment p,.comment .ctext,.comp-input,.msg-text,.bubble,textarea,input.input,input[type=search]{unicode-bidi:plaintext;text-align:start}

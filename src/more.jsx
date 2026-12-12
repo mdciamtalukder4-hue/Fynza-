@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { collectionsOf, saveCollections } from './spaces.jsx';
 import {
   IoPeople, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoCalendar, IoTime, IoList, IoSparkles, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
   IoHeart, IoHeartOutline, IoArrowBack, IoEyeOff, IoTrash, IoBan, IoSearch, IoVideocam, IoShieldCheckmark, IoPlay, IoVolumeHigh, IoVolumeMute, IoChatbubbleOutline, IoShareSocialOutline, IoPause, IoEllipsisHorizontal, IoMusicalNotes,
@@ -467,8 +468,19 @@ export function Visitors() {
 export function Saved() {
   const s = useStore();
   const ids = s.saved[s.me] || [];
-  const posts = s.posts.filter((p) => ids.includes(p.id) && canSee(s, p));
-  return (<div className="stack"><Head title="Saved" />{posts.length === 0 ? <Empty title="No saved posts" text="Tap Save under a post." /> : posts.map((p) => <PostCard key={p.id} post={p} />)}</div>);
+  const cols = collectionsOf(s);
+  const [sel, setSel] = useState('');
+  const col = cols.find((c) => c.id === sel);
+  const list = col ? col.posts : ids;
+  const posts = s.posts.filter((p) => list.includes(p.id) && canSee(s, p));
+  const delCol = () => { if (window.confirm('Delete the collection "' + col.name + '"? The posts stay saved.')) { saveCollections(cols.filter((c) => c.id !== col.id)); setSel(''); } };
+  return (
+    <div className="stack"><Head title="Saved" />
+      {cols.length > 0 && <div className="circle-chips"><button className={'chip' + (!col ? ' on' : '')} onClick={() => setSel('')}>All saved</button>{cols.map((c) => <button key={c.id} className={'chip' + (sel === c.id ? ' on' : '')} onClick={() => setSel(c.id)}>{c.name} · {c.posts.length}</button>)}</div>}
+      {col && <button className="btn ghost sm" onClick={delCol}>Delete this collection</button>}
+      {posts.length === 0 ? <Empty title={col ? 'This collection is empty' : 'No saved posts'} text={col ? 'Open a post menu and choose Add to collection.' : 'Tap Save under a post. Use the post menu to organize them into collections.'} /> : posts.map((p) => <PostCard key={p.id} post={p} />)}
+    </div>
+  );
 }
 
 // ---------- Settings ----------
