@@ -9,6 +9,7 @@ import {
   useStore, me, timeAgo, fullTime, areFriends, isBlocked, requestBetween, sendRequest, acceptRequest, declineRequest, logout, clearDemo,
   createGroup, toggleGroup, createPage, togglePage, addReel, reactReel, addReelComment, deleteReelComment, countReelShare, saveVideo, openChat, createGroupChat, sendMessage, markNotifsRead, deleteNotif, clearNotifs,
   visitsOfMe, removeVisit, clearVisits, addAccount, mySettings, updateSettings, blockUser, unblockUser, compressImage,
+  trendingTags,
 } from './store.js';
 import { Avatar, Sheet, toast, go, back, Empty, Toggle, Video, LocalNote, Badge, ShareWing, RepostLoop } from './ui.jsx';
 import { notifShown, sameWorld, searchPeopleOnline, suggestPeopleOnline, refreshAll, refreshMedia, addReelOnline, deletePost, addPost, addPostOnline, deleteReel, toggleFollow, report, refreshChats, openChatOnline, createGroupChatOnline } from './store.js';
@@ -561,6 +562,7 @@ export function SearchPage() {
       <div className="stack">
         <Head title="Search" />
         {box}
+        {k.length < 2 && trendingTags(s).length > 0 && <section className="card pad"><b>Trending hashtags</b><div className="ev-chips">{trendingTags(s).map((t) => <button key={t.tag} className="chip" onClick={() => setQ(t.tag)}>{t.tag} · {t.n}</button>)}</div></section>}
         {k.length < 2 && (recent.length > 0
           ? <section className="card pad"><div className="rs-head"><b>Recent searches</b><button className="btn sm link" onClick={clearRecent}>Clear</button></div><div className="ev-chips">{recent.map((r) => <button key={r} className="chip" onClick={() => setQ(r)}>{r}</button>)}</div></section>
           : <p className="muted pad">Type at least 2 characters to search.</p>)}

@@ -74,6 +74,8 @@ export default function App() {
   const user = me(s);
   const dark = !!(user && mySettings(s).darkMode);
   useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
+  const tscale = (user && mySettings(s).textScale) || 1; const rmotion = !!(user && mySettings(s).reduceMotion);
+  useEffect(() => { document.body.style.zoom = tscale === 1 ? '' : String(tscale); document.documentElement.classList.toggle('reduce-motion', rmotion); }, [tscale, rmotion]);
   const [tick, setTick] = useState(0);
   const [plus, setPlus] = useState(false);
   const doRefresh = async () => { setTick((t) => t + 1); try { await refreshAll(); } catch (e) { /* errors are shown by the store */ } };

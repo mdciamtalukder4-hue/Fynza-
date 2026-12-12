@@ -839,3 +839,10 @@ export const hiddenWordsOf = (s = state) => (mySettings(s).hiddenWords || []).ma
 export const hitsHidden = (words, text) => { if (!words || !words.length || !text) return false; const t = String(text).toLowerCase(); return words.some((w) => t.includes(w)); };
 export function setHiddenWords(list) { updateSettings({ hiddenWords: [...new Set(list.map((w) => String(w).trim().slice(0, 40)).filter(Boolean))].slice(0, 60) }); }
 export function hidePostForMe(id) { const cur = mySettings().notInterested || []; updateSettings({ notInterested: [id, ...cur.filter((x) => x !== id)].slice(0, 300) }); }
+
+// ---------- trending hashtags (from posts you can see, last 7 days) ----------
+export function trendingTags(s = state, limit = 8) {
+  const since = Date.now() - 7 * 86400000; const m = new Map();
+  s.posts.forEach((p) => { if (p.time < since || p.groupId || !p.text) return; new Set((p.text.match(/#[\p{L}\p{N}_]{2,30}/gu) || []).map((t) => t.toLowerCase())).forEach((t) => m.set(t, (m.get(t) || 0) + 1)); });
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit).map(([tag, n]) => ({ tag, n }));
+}

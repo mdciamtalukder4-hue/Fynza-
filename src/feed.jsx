@@ -3,7 +3,7 @@ import { useRef, useState, useEffect, useMemo } from 'react';
 import { IoImage, IoVideocam, IoEllipsisHorizontal, IoThumbsUp, IoThumbsUpOutline, IoChatbubbleOutline, IoShareSocialOutline, IoBookmark, IoBookmarkOutline, IoGlobeOutline, IoPeopleOutline, IoLockClosedOutline, IoAdd, IoSend, IoAlbumsOutline, IoTimeOutline, IoLinkOutline, IoPaperPlaneOutline } from 'react-icons/io5';
 import {
   useStore, me, uid, timeAgo, addPost, addPostOnline, refreshFeed, sameWorld, deletePost, react, addComment, sharePost, toggleSave, addStory, addStoryOnline, deleteStory, liveStories,
-  areFriends, isBlocked, compressImage, saveVideo, sendRequest, acceptRequest, declineRequest, requestBetween, report, blockUser, mySettings, saveError, updateSettings, hiddenWordsOf, hitsHidden, hidePostForMe,
+  areFriends, isBlocked, compressImage, saveVideo, sendRequest, acceptRequest, declineRequest, requestBetween, report, blockUser, mySettings, saveError, updateSettings, hiddenWordsOf, hitsHidden, hidePostForMe, trendingTags,
   fullTime, loadMoreFeed, openPostOnline, ensureUsers, deleteComment, toggleCommentLike, publishNow, openChatOnline, openChat, sendMessage,
   isMuted,
 } from './store.js';
@@ -421,7 +421,7 @@ export function Composer({ onStory }) {
   const [sched, setSched] = useState(false);
   const [when, setWhen] = useState('');
   const [poll, setPoll] = useState(null); // { opts: [], multi, days }
-  const [pct, setPct] = useState(-1);
+  const [pct, setPct] = useState(-1); const [alt, setAlt] = useState('');
   useEffect(() => { const h = (e) => setPct(e.detail); window.addEventListener('fz-upload', h); return () => window.removeEventListener('fz-upload', h); }, []);
   const [editing, setEditing] = useState(false); const [draftsOpen, setDraftsOpen] = useState(false);
   const nDrafts = draftsOf(s).length;
@@ -448,9 +448,9 @@ export function Composer({ onStory }) {
     setBusy(true);
     try {
       if (user.cloud) {
-        const err = await addPostOnline({ text: text.trim(), imgDataUrl: img, videoFile: vid, aud, publishAt, poll: pollBody });
+        const err = await addPostOnline({ text: text.trim(), imgDataUrl: img, videoFile: vid, aud, publishAt, poll: pollBody, alt: img ? alt : '' });
         if (err) { toast('Post failed: ' + err); setBusy(false); return; }
-        setText(''); setImg(''); setVid(null); setSched(false); setWhen(''); setPoll(null); toast(publishAt ? 'Post scheduled.' : 'Post published online.');
+        setText(''); setImg(''); setVid(null); setSched(false); setWhen(''); setPoll(null); setAlt(''); toast(publishAt ? 'Post scheduled.' : 'Post published online.');
       } else {
         const videoKey = vid ? await saveVideo(vid) : '';
         addPost({ text: text.trim(), img, videoKey, aud });
@@ -479,6 +479,7 @@ export function Composer({ onStory }) {
         <textarea className="comp-input" rows={text.length > 60 ? 3 : 1} placeholder="What's on your mind?" value={text} onFocus={() => setOpen(true)} onChange={(e) => setText(e.target.value)} aria-label="Write a post" />
         <button className="comp-mini" aria-label="Add photo" onClick={() => imgRef.current.click()}><IoImage size={20} color="#16A34A" /></button>
       </div>
+      {active && (() => { const w = (text.match(/#[\p{L}\p{N}_]*$/u) || [])[0]; if (!w) return null; const sg = trendingTags(s, 30).filter((t) => t.tag.startsWith(w.toLowerCase()) && t.tag !== w.toLowerCase()).slice(0, 5); return sg.length ? <div className="chips" aria-label="Hashtag suggestions">{sg.map((t) => <button key={t.tag} className="chip" onClick={() => setText(text.slice(0, text.length - w.length) + t.tag + ' ')}>{t.tag}</button>)}</div> : null; })()}
       {user.cloud && active && (text.trim() || nDrafts > 0) && <div className="row gap draft-row">{text.trim() && <button className="btn ghost sm" onClick={() => { saveDrafts([newDraft(text.trim()), ...draftsOf(s)]); setText(''); toast('Draft saved.'); }}>Save draft</button>}{nDrafts > 0 && <button className="btn ghost sm" onClick={() => setDraftsOpen(true)}>Drafts ({nDrafts})</button>}</div>}
       {draftsOpen && <DraftsSheet onClose={() => setDraftsOpen(false)} onPick={(d) => { setText(d.text); setOpen(true); saveDrafts(draftsOf(s).filter((x) => x.id !== d.id)); setDraftsOpen(false); }} />}
       {poll && (
@@ -493,7 +494,7 @@ export function Composer({ onStory }) {
           </div>
         </div>
       )}
-      {img && <button className="btn ghost sm" onClick={() => setEditing(true)}>✎ Edit photo</button>}
+      {img && <div className="row gap"><button className="btn ghost sm" onClick={() => setEditing(true)}>✎ Edit photo</button><input className="input grow" maxLength={300} placeholder="Describe the photo for people who cannot see it (optional)" aria-label="Photo description" value={alt} onChange={(e) => setAlt(e.target.value)} /></div>}
       {editing && <PhotoEditor src={img} onClose={() => setEditing(false)} onDone={(d) => { setImg(d); setEditing(false); }} />}
       {img && <div className="preview"><img src={img} alt="" /><button className="icon-btn x" aria-label="Remove photo" onClick={() => setImg('')}>✕</button></div>}
       {vid && <div className="preview"><span className="chip">🎬 {vid.name}</span><button className="icon-btn x" aria-label="Remove video" onClick={() => setVid(null)}>✕</button></div>}
@@ -631,7 +632,7 @@ export function PostCard({ post, embedded, why }) {
       {post.text && (() => { const m = post.text.match(/\[\[reel:([^\]]+)\]\]/); const t = post.text.replace(/\s*\[\[reel:[^\]]+\]\]/, ''); return <>{t && <p className="post-text">{t}</p>}{m && <a className="btn ghost sm repost-open" href={'#/reels/' + m[1]}>▶ Watch reel</a>}</>; })()}
       {post.poll && post.cloud && <PollBox post={post} />}
       {post.scene && <Scene kind={post.scene} />}
-      {post.img && <img className="post-img" src={post.img} alt="" loading="lazy" />}
+      {post.img && <img className="post-img" src={post.img} alt={post.alt || 'Photo shared by ' + (a?.name || 'a user')} loading="lazy" />}
       {post.videoKey && <Video vkey={post.videoKey} className="post-video" />}
       {post.videoUrl && <Video url={post.videoUrl} className="post-video" />}
       {post.shareOf && (orig && canSee(s, orig) ? <PostCard post={orig} embedded /> : <div className="muted pad">This post is no longer available.</div>)}

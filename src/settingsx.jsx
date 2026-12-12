@@ -233,6 +233,8 @@ export function Settings() {
       <Group title="Display">
         <Toggle on={!!st.darkMode} onChange={(v) => updateSettings({ darkMode: v })} label="Dark mode" hint="Easier on the eyes at night. Photos and videos keep their real colours." />
         <Toggle on={ds} onChange={(v) => { setDs(v); try { localStorage.setItem('fz_datasaver', v ? '1' : '0'); } catch (e) { /* ignore */ } toast(v ? 'Data saver on. Videos load only when you press play.' : 'Data saver off.'); }} label="Data saver" hint="Videos in posts load only when you press play, so they use less mobile data. This phone only." />
+        <div className="set-row" style={{ display: 'block' }}><b>Text size</b><div className="chips">{[['Small', 0.92], ['Normal', 1], ['Large', 1.12], ['Extra large', 1.25]].map(([l, v]) => <button key={l} className={'chip' + ((st.textScale || 1) === v ? ' on' : '')} onClick={() => updateSettings({ textScale: v })}>{l}</button>)}</div></div>
+        <Toggle on={!!st.reduceMotion} onChange={(v) => updateSettings({ reduceMotion: v })} label="Reduce motion" hint="Turns off most animations. Also follows your phone's setting." />
       </Group>
       </Sheet>}
       {sheet === 'hidden' && <Sheet title="Hidden words" onClose={() => setSheet('')}><HiddenWords /></Sheet>}

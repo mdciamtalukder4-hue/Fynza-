@@ -55,7 +55,7 @@ export async function loadFeed(meId, limit = 30, extraIds = []) {
       id: p.id, author: p.author_id, text: p.body, time: eff(p), aud: p.audience, cloud: true, shareOf: p.shared_post_id || undefined,
       sched: p.publish_at && T(p.publish_at) > Date.now() ? T(p.publish_at) : undefined, extra: p.__extra || undefined, shares: shares[p.id] || 0,
       img: p.media_type === 'image' ? urls[p.media_url] || '' : '', videoUrl: p.media_type === 'video' ? urls[p.media_url] || '' : '',
-      mediaPath: p.media_url, poll: pollSet.has(p.id), reactions: rx[p.id] || {}, comments: nest(byPost[p.id]), groupId: p.group_id || undefined, pageId: p.page_id || undefined,
+      alt: p.alt_text || '', mediaPath: p.media_url, poll: pollSet.has(p.id), reactions: rx[p.id] || {}, comments: nest(byPost[p.id]), groupId: p.group_id || undefined, pageId: p.page_id || undefined,
     })),
     saved: saved.map((x) => x.post_id),
   };
@@ -65,7 +65,7 @@ const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toStr
 const dataUrlToBlob = async (d) => (await fetch(d)).blob();
 const ext = (type) => ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' }[type] || 'bin');
 
-export async function createPost(meId, { text, imgDataUrl, videoFile, aud, sharedId, groupId, pageId, publishAt, poll }) {
+export async function createPost(meId, { text, imgDataUrl, videoFile, aud, sharedId, groupId, pageId, publishAt, poll, alt }) {
   const newId = poll ? (crypto.randomUUID ? crypto.randomUUID() : null) : null;
   let media_url = '', media_type = '';
   if (imgDataUrl) {
@@ -76,7 +76,7 @@ export async function createPost(meId, { text, imgDataUrl, videoFile, aud, share
     await uploadFile('posts', media_url, videoFile);
   }
   try {
-    await rest('posts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { ...(newId ? { id: newId } : {}), author_id: meId, body: text || '', media_url, media_type, audience: aud || 'public', shared_post_id: sharedId || null, group_id: groupId || null, page_id: pageId || null, ...(publishAt ? { publish_at: new Date(publishAt).toISOString() } : {}) } });
+    await rest('posts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { ...(newId ? { id: newId } : {}), alt_text: alt ? String(alt).slice(0, 300) : null, author_id: meId, body: text || '', media_url, media_type, audience: aud || 'public', shared_post_id: sharedId || null, group_id: groupId || null, page_id: pageId || null, ...(publishAt ? { publish_at: new Date(publishAt).toISOString() } : {}) } });
   } catch (e) { if (media_url) removeFiles('posts', [media_url]); throw e; }
   if (poll && newId) {
     try { await rest('post_polls', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { post_id: newId, options: poll.options, multi: !!poll.multi, ends_at: poll.endsAt || null } }); }
@@ -178,7 +178,7 @@ export const clearNotifs = (meId) => rest('notifications?user_id=eq.' + meId, { 
 export const visit = (profileId) => rest('rpc/record_visit', { method: 'POST', body: { p_profile: profileId } });
 export const deleteVisit = (id) => rest('profile_visits?id=eq.' + id, { method: 'DELETE' });
 export const clearVisitsOnline = (meId) => rest('profile_visits?profile_id=eq.' + meId, { method: 'DELETE' });
-export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff', 'pinnedChats', 'circles', 'collections', 'drafts'];
+export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff', 'pinnedChats', 'circles', 'collections', 'drafts', 'textScale', 'reduceMotion'];
 export async function saveSettings(meId, patch, allPrefs) {
   const row = {}; for (const [k, v] of Object.entries(patch)) if (settingsToRow[k]) row[settingsToRow[k]] = v;
   if (allPrefs && PREF_KEYS.some((k) => k in patch)) { const pr = {}; PREF_KEYS.forEach((k) => { if (allPrefs[k] !== undefined) pr[k] = allPrefs[k]; }); row.prefs = pr; }

@@ -944,3 +944,6 @@ html.dark .why-line{background:var(--tint)}
 .chips .chip.on{background:var(--blue);color:#fff}
 
 .vwrap{position:relative}.vwrap video{display:block;width:100%}.vbar{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:2}.vbar .chip{background:rgba(0,0,0,.55);color:#fff;border:0;cursor:pointer;font-weight:700;padding:4px 9px}
+
+.reduce-motion *,.reduce-motion *::before,.reduce-motion *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
