@@ -12,7 +12,7 @@ import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNot
 import { RxIcon } from './reactionIcons.jsx';
 import { trackView } from './views.js';
 import { PhotoEditor } from './mediaedit.jsx';
-import { CirclesSheet, CollectionSheet, circlesOf } from './spaces.jsx';
+import { CirclesSheet, CollectionSheet, circlesOf, DraftsSheet, draftsOf, saveDrafts, newDraft } from './spaces.jsx';
 import { pollCounts, votePoll, adminRemove, markStorySeen, storyViewers, reactStory, storyReactions, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
 // ---------- FYNZA reactions (single shared definition; emoji are Unicode <= 11 so they render on old Android) ----------
@@ -421,7 +421,8 @@ export function Composer({ onStory }) {
   const [sched, setSched] = useState(false);
   const [when, setWhen] = useState('');
   const [poll, setPoll] = useState(null); // { opts: [], multi, days }
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(false); const [draftsOpen, setDraftsOpen] = useState(false);
+  const nDrafts = draftsOf(s).length;
   const imgRef = useRef(); const vidRef = useRef();
   const minV = () => localInput(new Date(Date.now() + 60000));
   const maxV = () => localInput(new Date(Date.now() + 365 * 86400000));
@@ -476,6 +477,8 @@ export function Composer({ onStory }) {
         <textarea className="comp-input" rows={text.length > 60 ? 3 : 1} placeholder="What's on your mind?" value={text} onFocus={() => setOpen(true)} onChange={(e) => setText(e.target.value)} aria-label="Write a post" />
         <button className="comp-mini" aria-label="Add photo" onClick={() => imgRef.current.click()}><IoImage size={20} color="#16A34A" /></button>
       </div>
+      {user.cloud && active && (text.trim() || nDrafts > 0) && <div className="row gap draft-row">{text.trim() && <button className="btn ghost sm" onClick={() => { saveDrafts([newDraft(text.trim()), ...draftsOf(s)]); setText(''); toast('Draft saved.'); }}>Save draft</button>}{nDrafts > 0 && <button className="btn ghost sm" onClick={() => setDraftsOpen(true)}>Drafts ({nDrafts})</button>}</div>}
+      {draftsOpen && <DraftsSheet onClose={() => setDraftsOpen(false)} onPick={(d) => { setText(d.text); setOpen(true); saveDrafts(draftsOf(s).filter((x) => x.id !== d.id)); setDraftsOpen(false); }} />}
       {poll && (
         <div className="poll-edit">
           <b>Poll</b> <small className="muted">Your post text is the question. Votes are private.</small>

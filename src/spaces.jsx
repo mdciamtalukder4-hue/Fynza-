@@ -47,3 +47,17 @@ export function CollectionSheet({ postId, onClose }) {
     </Sheet>
   );
 }
+
+export const draftsOf = (s) => mySettings(s).drafts || [];
+export const saveDrafts = (list) => updateSettings({ drafts: list.slice(0, 20) });
+/** Text drafts, synced with your account. */
+export function DraftsSheet({ onPick, onClose }) {
+  const s = useStore(); const drafts = draftsOf(s);
+  return (
+    <Sheet title="Drafts" onClose={onClose}>
+      {!drafts.length && <p className="muted">No drafts. Write a post, then tap Save draft.</p>}
+      {drafts.map((d) => <div className="person" key={d.id}><div className="grow"><span>{d.text.slice(0, 90)}</span><small className="muted">{new Date(d.t).toLocaleString()}</small></div><button className="btn ghost sm" onClick={() => { onPick(d); }}>Use</button><button className="btn ghost sm danger" onClick={() => saveDrafts(drafts.filter((x) => x.id !== d.id))}>Delete</button></div>)}
+    </Sheet>
+  );
+}
+export const newDraft = (text) => ({ id: uid(), text: text.slice(0, 2000), t: Date.now() });
