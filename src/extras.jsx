@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IoCalendar, IoLocation, IoAdd, IoTrash, IoCreate, IoChatbubble, IoHeart, IoBookmark, IoDocumentText, IoPlayCircle, IoChevronForward } from 'react-icons/io5';
-import { useStore, me, compressImage, addPostOnline, timeAgo } from './store.js';
+import { useStore, me, compressImage, addPostOnline, timeAgo, deletePost, refreshFeed } from './store.js';
+import { publishPostNow } from './cloud.js';
 import { Sheet, Empty, LocalNote, Avatar, toast, go } from './ui.jsx';
 import { Head } from './more.jsx';
 import * as X from './extrasApi.js';
@@ -314,6 +315,8 @@ export function Studio() {
           {followersList.slice(0, 50).map((f) => <a key={f.id} className="person" href={'#/profile/' + f.id}><Avatar user={f} size={42} /><div className="grow"><b className="name">{f.name}</b><small className="muted" style={{ display: 'block' }}>@{f.username}</small></div></a>)}
         </section>
       </>)}
+      {tab === 'content' && <BestTime posts={mine.filter((p) => !p.sched)} rx={rx} cm={cm} />}
+      {tab === 'content' && <Calendar posts={mine.filter((p) => p.sched)} />}
       {tab === 'content' && (
         <section className="card pad"><b>Your content</b><small className="muted" style={{ display: 'block' }}>{mine.length} posts · {reels.length} reels. Best performing first.</small>
           {!ranked.length && <p className="muted">No posts yet.</p>}
@@ -327,5 +330,35 @@ export function Studio() {
         </section>
       )}
     </div>
+  );
+}
+
+function BestTime({ posts, rx, cm }) {
+  const buckets = Array.from({ length: 24 }, () => ({ n: 0, e: 0 }));
+  posts.filter((p) => Date.now() - p.time > 86400000).forEach((p) => { const h = new Date(p.time).getHours(); buckets[h].n += 1; buckets[h].e += rx(p) + 2 * cm(p); });
+  const used = buckets.map((b, h) => ({ h, n: b.n, avg: b.n ? b.e / b.n : 0 })).filter((b) => b.n > 0);
+  const total = used.reduce((a, b) => a + b.n, 0);
+  const fmt = (h) => { const x = h % 12 || 12; return x + (h < 12 ? ' AM' : ' PM'); };
+  const top = [...used].sort((a, b) => b.avg - a.avg).slice(0, 3);
+  return (
+    <section className="card pad"><b>Best time to post</b>
+      {total < 5 ? <p className="muted">Not enough data yet. Share at least 5 posts (older than a day) and FYNZA will show when your audience reacts most. Based only on your real post reactions and comments.</p>
+        : <><small className="muted" style={{ display: 'block' }}>Hours when your past posts got the most reactions and comments (your device time):</small>
+          {top.map((b) => <div className="person" key={b.h}><b className="grow">{fmt(b.h)} – {fmt((b.h + 1) % 24)}</b><small className="muted">{b.avg.toFixed(1)} avg engagement · {b.n} posts</small></div>)}</>}
+    </section>
+  );
+}
+
+function Calendar({ posts }) {
+  const [busy, setBusy] = useState('');
+  const sorted = [...posts].sort((a, b) => a.sched - b.sched);
+  const now = async (id) => { setBusy(id); try { await publishPostNow(id); await refreshFeed(); toast('Published now.'); } catch (e) { toast(e.message); } setBusy(''); };
+  return (
+    <section className="card pad"><b>Content calendar</b>
+      {!sorted.length ? <p className="muted">No scheduled posts. Use + → Schedule post to plan ahead.</p>
+        : sorted.map((p) => <div className="person" key={p.id}><div className="grow"><span>{(p.text || 'Photo or video post').slice(0, 70)}</span><small className="muted">{new Date(p.sched).toLocaleString()}</small></div>
+          <button className="btn ghost sm" disabled={busy === p.id} onClick={() => now(p.id)}>Post now</button>
+          <button className="btn ghost sm danger" onClick={() => { if (window.confirm('Cancel this scheduled post?')) deletePost(p.id); }}>Cancel</button></div>)}
+    </section>
   );
 }
