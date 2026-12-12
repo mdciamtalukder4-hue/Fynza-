@@ -178,7 +178,7 @@ export const clearNotifs = (meId) => rest('notifications?user_id=eq.' + meId, { 
 export const visit = (profileId) => rest('rpc/record_visit', { method: 'POST', body: { p_profile: profileId } });
 export const deleteVisit = (id) => rest('profile_visits?id=eq.' + id, { method: 'DELETE' });
 export const clearVisitsOnline = (meId) => rest('profile_visits?profile_id=eq.' + meId, { method: 'DELETE' });
-export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff', 'pinnedChats', 'circles', 'collections', 'drafts', 'textScale', 'reduceMotion', 'templates', 'aiMemory', 'aiMemoryOn'];
+export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff', 'pinnedChats', 'circles', 'collections', 'drafts', 'textScale', 'reduceMotion', 'templates', 'aiMemory', 'aiMemoryOn','chatFolders'];
 export async function saveSettings(meId, patch, allPrefs) {
   const row = {}; for (const [k, v] of Object.entries(patch)) if (settingsToRow[k]) row[settingsToRow[k]] = v;
   if (allPrefs && PREF_KEYS.some((k) => k in patch)) { const pr = {}; PREF_KEYS.forEach((k) => { if (allPrefs[k] !== undefined) pr[k] = allPrefs[k]; }); row.prefs = pr; }
@@ -238,6 +238,7 @@ export const recordReelShare = (meId, reelId) => rest('reel_shares', { method: '
 
 // ---------- Phase 7/10: messenger (polling; see README) ----------
 export async function loadChats(meId) {
+  rest('rpc/purge_expired_messages', { method: 'POST', body: {} }).catch(() => {});
   const [convs, members, msgs, rxRows] = await Promise.all([
     rest('conversations?select=*'),
     rest('conversation_members?select=conversation_id,user_id,last_read_at,last_delivered_at'),
@@ -259,7 +260,7 @@ export async function loadChats(meId) {
   });
   const mem = {}; const reads = {};
   members.forEach((m) => { (mem[m.conversation_id] ||= []).push(m.user_id); (reads[m.conversation_id] ||= {})[m.user_id] = { read: T(m.last_read_at), deliv: T(m.last_delivered_at) }; });
-  const chats = convs.map((c) => ({ id: c.id, members: mem[c.id] || [meId], group: c.is_group, title: c.title, msgs: by[c.id] || [], reads: reads[c.id] || {}, cloud: true, created: T(c.created_at) }));
+  const chats = convs.map((c) => ({ id: c.id, members: mem[c.id] || [meId], group: c.is_group, title: c.title, msgs: by[c.id] || [], reads: reads[c.id] || {}, cloud: true, created: T(c.created_at), disappear: c.disappear_secs || 0 }));
   chats.sort((a, b) => (b.msgs.at(-1)?.time || b.created) - (a.msgs.at(-1)?.time || a.created));
   return { profiles, chats };
 }
@@ -431,3 +432,5 @@ export async function reactionsFor(ids) {
   rows.forEach((r) => { (rx[r.post_id] ||= {})[r.user_id] = r.type; });
   return rx;
 }
+
+export const setDisappear = (convId, secs) => rest('rpc/set_disappear', { method: 'POST', body: { p_conv: convId, p_secs: secs || null } });

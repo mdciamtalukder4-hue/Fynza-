@@ -539,6 +539,17 @@ function Comments({ post }) {
   const [showAll, setShowAll] = useState(false);
   const [openReplies, setOpenReplies] = useState({});
   const [trText, setTrText] = useState('');
+  const [sug, setSug] = useState(null); const [sugBusy, setSugBusy] = useState(false);
+  const suggest = async () => {
+    setSugBusy(true); setSug(null);
+    try {
+      const tgt = reply && post.comments.find((c) => c.id === reply);
+      const prompt = 'Write 3 short, friendly, respectful ' + (tgt ? 'replies to this comment' : 'comments for this social media post') + ', one per line, no numbering, no quotes, under 15 words each. Use the same language as the text.\nPost: ' + (post.text || '').slice(0, 400) + (tgt ? '\nComment: ' + tgt.text.slice(0, 300) : '');
+      const r = await callFunction('ai-chat', { provider: 'gemini', mode: 'general', messages: [{ role: 'user', content: prompt }] });
+      setSug(String(r.text || '').split('\n').map((x) => x.replace(/^[-*\d.\s"]+|"$/g, '').trim()).filter(Boolean).slice(0, 3));
+    } catch (e) { toast(e.message || 'Suggestions are not available right now.'); }
+    setSugBusy(false);
+  };
   const send = (e) => { e.preventDefault(); if (!t.trim()) return; addComment(post.id, t.trim(), reply); if (reply) setOpenReplies((o) => ({ ...o, [reply]: true })); setT(''); setReply(null); };
   const one = (c, top, sub) => {
     const a = s.users[c.author];
@@ -568,8 +579,10 @@ function Comments({ post }) {
       })}
       <form className="row gap" onSubmit={send}>
         <input className="input" aria-label="Write a comment" placeholder={reply ? 'Write a reply…' : 'Write a comment…'} value={t} onChange={(e) => setT(e.target.value)} />
+        {post.cloud && <button type="button" className="icon-btn" aria-label="Suggest replies with AI" title="Suggest with AI" disabled={sugBusy} onClick={suggest}>{sugBusy ? '…' : '✨'}</button>}
         <button className="icon-btn send" aria-label="Send comment"><IoSend size={20} /></button>
       </form>
+      {sug && <div className="ev-chips">{sug.map((x) => <button key={x} type="button" className="chip" onClick={() => { setT(x); setSug(null); }}>{x}</button>)}<button type="button" className="chip" onClick={() => setSug(null)}>✕</button></div>}
       {trText && <TranslateSheet text={trText} onClose={() => setTrText('')} />}
       {reply && <small className="muted">Replying to {s.users[target?.author]?.name || 'comment'} · <button className="link-btn" onClick={() => setReply(null)}>Cancel</button></small>}
     </div>

@@ -541,6 +541,7 @@ export function SearchPage() {
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState(readRecent);
+  const [ft, setFt] = useState('all'); const [ps, setPs] = useState('top');
   const k = q.trim().toLowerCase();
   const cloud = !!user.cloud;
   useEffect(() => {
@@ -558,7 +559,8 @@ export function SearchPage() {
     <div className="search-box"><IoSearch size={20} /><input autoFocus className="input" type="search" placeholder="Search people, posts, groups, pages" value={q} onChange={(e) => setQ(e.target.value)} onBlur={remember} onKeyDown={(e) => e.key === 'Enter' && remember()} aria-label="Search" /></div>
   );
   if (cloud) {
-    const people = res?.people || []; const posts = res?.posts || []; const groups = res?.groups || []; const pages = res?.pages || []; const events = res?.events || [];
+    const sh = (n) => ft === 'all' || ft === n;
+    const people = sh('people') ? res?.people || [] : []; const posts0 = sh('posts') ? res?.posts || [] : []; const posts = ps === 'new' ? [...posts0].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)) : posts0; const groups = sh('groups') ? res?.groups || [] : []; const pages = sh('pages') ? res?.pages || [] : []; const events = sh('events') ? res?.events || [] : [];
     const none = res && !busy && !people.length && !posts.length && !groups.length && !pages.length && !events.length;
     return (
       <div className="stack">
@@ -568,6 +570,7 @@ export function SearchPage() {
         {k.length < 2 && (recent.length > 0
           ? <section className="card pad"><div className="rs-head"><b>Recent searches</b><button className="btn sm link" onClick={clearRecent}>Clear</button></div><div className="ev-chips">{recent.map((r) => <button key={r} className="chip" onClick={() => setQ(r)}>{r}</button>)}</div></section>
           : <p className="muted pad">Type at least 2 characters to search.</p>)}
+        {k.length >= 2 && <div className="chips">{[['all', 'All'], ['people', 'People'], ['posts', 'Posts'], ['groups', 'Groups'], ['pages', 'Pages'], ['events', 'Events']].map(([v, l]) => <button key={v} className={'chip' + (ft === v ? ' on' : '')} onClick={() => setFt(v)}>{l}</button>)}{(ft === 'posts' || ft === 'all') && <button className="chip" onClick={() => setPs(ps === 'top' ? 'new' : 'top')}>Posts: {ps === 'top' ? 'Best match' : 'Newest'}</button>}</div>}
         {busy && <p className="muted pad">Searching…</p>}
         {none && <Empty title="Nothing found" text={`No results for "${q}".`} />}
         {people.length > 0 && <section className="card pad"><b>People</b>{people.map((u) => <a key={u.id} className="person" href={'#/profile/' + u.id}><Avatar user={{ id: u.id, name: u.name, avatar: u.avatar_url }} size={44} /><div><b>{u.name}</b><small className="muted">@{u.username}</small></div></a>)}</section>}

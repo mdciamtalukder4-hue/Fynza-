@@ -4,8 +4,9 @@ import {
   IoEllipsisVertical, IoDocumentText, IoPlay, IoPause, IoMicOff, IoVideocamOff, IoNotifications, IoSearch, IoPeopleCircle, IoCheckmarkDone, IoCheckmark, IoFlag, IoBan, IoExit, IoPerson,
 } from 'react-icons/io5';
 import { askReport } from './monet.jsx';
+import { setDisappear } from './cloud.js';
 import {
-  useStore, me, areFriends, mySettings, updateSettings, timeAgo, fullTime, isBlocked, blockUser, unblockUser, report, compressImage, sendMessage, sendRich, createGroupChat, reactToMessage, editMessageOnline,
+  useStore, me, uid, areFriends, mySettings, updateSettings, timeAgo, fullTime, isBlocked, blockUser, unblockUser, report, compressImage, sendMessage, sendRich, createGroupChat, reactToMessage, editMessageOnline,
   deleteMessageOnline, markChatRead, leaveChatOnline, refreshChats, openChatOnline, createGroupChatOnline,
 } from './store.js';
 import { Avatar, Sheet, toast, go, back, Empty } from './ui.jsx';
@@ -47,6 +48,7 @@ export function Messenger() {
   const [sel, setSel] = useState([]);
   const [q, setQ] = useState('');
   const [perm, setPerm] = useState(notifyState());
+  const [fed, setFed] = useState(null);
   const friends = s.friends.filter(([a, b]) => a === user.id || b === user.id).map(([a, b]) => s.users[a === user.id ? b : a]).filter(Boolean);
   useEffect(() => { if (!user.cloud) return undefined; refreshChats(); const t = setInterval(() => { if (!document.hidden) refreshChats(); }, 5000); return () => clearInterval(t); }, []); // eslint-disable-line
   const other = (c) => s.users[c.members.find((m) => m !== user.id)];
@@ -55,7 +57,10 @@ export function Messenger() {
   const pins = mySettings(s).pinnedChats || [];
   const mine = s.chats.filter((c) => !!c.cloud === !!user.cloud && c.members.includes(user.id) && name(c).toLowerCase().includes(q.trim().toLowerCase()));
   const reqCount = mine.filter(isReq).length;
-  const chats = mine.filter((c) => (tab === 'requests' ? isReq(c) : c.group === (tab === 'groups') && !isReq(c)) && (tab !== 'unread' || true))
+  const folders = mySettings(s).chatFolders || [];
+  const curF = folders.find((f) => 'f:' + f.id === tab);
+  const saveF = (arr) => updateSettings({ chatFolders: arr.slice(0, 8) });
+  const chats = mine.filter((c) => (curF ? curF.chats.includes(c.id) && !isReq(c) : tab === 'requests' ? isReq(c) : c.group === (tab === 'groups') && !isReq(c)) && (tab !== 'unread' || true))
     .sort((a, b) => (pins.includes(b.id) ? 1 : 0) - (pins.includes(a.id) ? 1 : 0));
   const togglePin = (id) => updateSettings({ pinnedChats: pins.includes(id) ? pins.filter((x) => x !== id) : [id, ...pins].slice(0, 5) });
   const unread = (c) => { const r = c.reads?.[user.id]?.read || 0; return c.msgs.filter((m) => m.from !== user.id && !m.deleted && m.time > r).length; };
@@ -77,7 +82,13 @@ export function Messenger() {
           {activeNow.map((f) => <button key={f.id} onClick={() => startWith(f)}><span className="av-wrap"><Avatar user={f} size={54} /><Dot on /></span><small className="clip">{f.name.split(' ')[0]}</small></button>)}
         </div>
       )}
-      <div className="seg" role="tablist">{[['chats', 'Chats'], ['groups', 'Groups'], ...(user.cloud ? [['requests', 'Requests' + (reqCount ? ' (' + reqCount + ')' : '')]] : [])].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="seg" role="tablist">{[['chats', 'Chats'], ['groups', 'Groups'], ...folders.map((f) => ['f:' + f.id, f.name]), ...(user.cloud ? [['requests', 'Requests' + (reqCount ? ' (' + reqCount + ')' : '')]] : [])].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+      {user.cloud && <div className="row" style={{ gap: 8, padding: '0 12px' }}>{folders.length < 8 && <button className="chip" onClick={() => { const n = (prompt('Folder name (e.g. Family, Work)') || '').trim().slice(0, 16); if (n) { const f = { id: uid(), name: n, chats: [] }; saveF([...folders, f]); setTab('f:' + f.id); setFed(f.id); } }}>+ Folder</button>}{curF && <button className="chip" onClick={() => setFed(curF.id)}>Edit “{curF.name}”</button>}</div>}
+      {fed && (() => { const f = folders.find((x) => x.id === fed); if (!f) return null; const tog = (cid) => saveF(folders.map((x) => (x.id === f.id ? { ...x, chats: x.chats.includes(cid) ? x.chats.filter((y) => y !== cid) : [...x.chats, cid] } : x)));
+        return (<Sheet title={'Folder: ' + f.name} onClose={() => setFed(null)}>
+          {s.chats.filter((c) => !!c.cloud && c.members.includes(user.id)).map((c) => <label key={c.id} className="menu-item"><input type="checkbox" checked={f.chats.includes(c.id)} onChange={() => tog(c.id)} /> {name(c)}</label>)}
+          <button className="menu-item danger" onClick={() => { if (confirm('Delete this folder? Chats are not deleted.')) { saveF(folders.filter((x) => x.id !== f.id)); setFed(null); setTab('chats'); } }}>Delete folder</button>
+        </Sheet>); })()}
       <div className="conv-list">
         {chats.length === 0 && <p className="muted center pad">{q ? 'Nothing found।' : tab === 'requests' ? 'No message requests. Messages from people who are not your friends appear here until you reply.' : tab === 'chats' ? 'No chats yet. Tap Message on a profile.' : 'No group chats yet. Tap +.'}</p>}
         {chats.map((c) => {
@@ -342,6 +353,7 @@ export function Chat({ id }) {
       {menu && (
         <Sheet title={c.group ? c.title : o?.name} onClose={() => setMenu(false)}>
           <button className="menu-item" onClick={() => { setMenu(false); setSq(''); }}><IoSearch /> Search in chat</button>
+          {cloud && <div className="menu-item" style={{ display: 'block' }}><b>Disappearing messages</b><div className="chips" style={{ marginTop: 6 }}>{[[0, 'Off'], [86400, '24 hours'], [604800, '7 days'], [7776000, '90 days']].map(([v, l]) => <button key={v} className={'chip' + ((c.disappear || 0) === v ? ' on' : '')} onClick={async () => { try { await setDisappear(id, v); toast(v ? 'New messages will disappear after ' + l + '.' : 'Disappearing messages are off.'); refreshChats(); } catch (e) { toast('Could not change this setting.'); } }}>{l}</button>)}</div><small className="muted">Applies to new messages for everyone in this chat. Messages already sent are not changed.</small></div>}
           {!c.group && o && <a className="menu-item" href={'#/profile/' + o.id} onClick={() => setMenu(false)}><IoPerson /> View profile</a>}
           {!c.group && o && <button className="menu-item danger" onClick={() => { if (confirm(o.name + ' will be blocked. They will not be able to message or call you.')) { blockUser(o.id); setMenu(false); go('#/messenger'); } }}><IoBan /> Block {o.name.split(' ')[0]}</button>}
           {!c.group && o && <button className="menu-item" onClick={() => { askReport('user', o.id); setMenu(false); }}><IoFlag /> Report user</button>}
