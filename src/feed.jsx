@@ -12,6 +12,7 @@ import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNot
 import { RxIcon } from './reactionIcons.jsx';
 import { trackView } from './views.js';
 import { PhotoEditor, VideoEditor } from './mediaedit.jsx';
+import { callFunction } from './supabase.js';
 import { CirclesSheet, CollectionSheet, circlesOf, DraftsSheet, draftsOf, saveDrafts, newDraft } from './spaces.jsx';
 import { pollCounts, votePoll, adminRemove, markStorySeen, storyViewers, reactStory, storyReactions, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
@@ -423,8 +424,19 @@ export function Composer({ onStory }) {
   const [poll, setPoll] = useState(null); // { opts: [], multi, days }
   const [pct, setPct] = useState(-1); const [alt, setAlt] = useState('');
   useEffect(() => { const h = (e) => setPct(e.detail); window.addEventListener('fz-upload', h); return () => window.removeEventListener('fz-upload', h); }, []);
-  const [vEditing, setVEditing] = useState(false);
+  const [vEditing, setVEditing] = useState(false); const [aiBusy, setAiBusy] = useState(''); const [aiOut, setAiOut] = useState(null);
   const [editing, setEditing] = useState(false); const [draftsOpen, setDraftsOpen] = useState(false);
+  const aiPhoto = async (kind) => {
+    setAiBusy(kind); setAiOut(null);
+    try {
+      const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = img; });
+      const k = Math.min(1, 1024 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const prompt = kind === 'alt' ? 'Describe this photo in one or two plain sentences for a person who cannot see it. No introduction.' : 'Write 3 short, friendly social media captions for this photo, one per line, no numbering. Match the language of: ' + (text || 'English');
+      const r = await callFunction('ai-chat', { provider: 'gemini', image: c.toDataURL('image/jpeg', 0.8), messages: [{ role: 'user', content: prompt }] });
+      setAiOut({ kind, lines: String(r.text || '').split('\n').map((x) => x.replace(/^[-*\d.\s]+/, '').trim()).filter(Boolean).slice(0, 3) });
+    } catch (e) { toast(e.message || 'The assistant could not look at this photo.'); }
+    setAiBusy('');
+  };
   const nDrafts = draftsOf(s).length;
   const imgRef = useRef(); const vidRef = useRef();
   const minV = () => localInput(new Date(Date.now() + 60000));
@@ -495,6 +507,8 @@ export function Composer({ onStory }) {
           </div>
         </div>
       )}
+      {img && user.cloud && <div className="chips"><button className="chip" disabled={!!aiBusy} onClick={() => aiPhoto('alt')}>{aiBusy === 'alt' ? 'Looking…' : '✨ Describe photo'}</button><button className="chip" disabled={!!aiBusy} onClick={() => aiPhoto('cap')}>{aiBusy === 'cap' ? 'Thinking…' : '✨ Suggest captions'}</button></div>}
+      {aiOut && <div className="card pad"><small className="muted">AI suggestion. Nothing is posted until you tap Post. Tap one to use it.</small>{aiOut.lines.map((l, i) => <button key={i} className="menu-item" onClick={() => { if (aiOut.kind === 'alt') setAlt(l.slice(0, 300)); else setText(l); setAiOut(null); }}>{l}</button>)}<button className="btn ghost sm" onClick={() => setAiOut(null)}>Dismiss</button></div>}
       {img && <div className="row gap"><button className="btn ghost sm" onClick={() => setEditing(true)}>✎ Edit photo</button><input className="input grow" maxLength={300} placeholder="Describe the photo for people who cannot see it (optional)" aria-label="Photo description" value={alt} onChange={(e) => setAlt(e.target.value)} /></div>}
       {editing && <PhotoEditor src={img} onClose={() => setEditing(false)} onDone={(d) => { setImg(d); setEditing(false); }} />}
       {img && <div className="preview"><img src={img} alt="" /><button className="icon-btn x" aria-label="Remove photo" onClick={() => setImg('')}>✕</button></div>}
