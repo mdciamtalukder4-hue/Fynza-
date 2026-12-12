@@ -732,6 +732,8 @@ export function Feed() {
   const st0 = mySettings(s); const hw = hiddenWordsOf(s); const ni = st0.notInterested || [];
   const [mode, setModeS] = useState(() => { try { const m = localStorage.getItem('fynza_feed_mode'); return ['smart', 'latest', 'friends', 'following'].includes(m) ? m : (st0.feedMode || 'smart'); } catch (e) { return 'smart'; } });
   const setMode = (m) => { setModeS(m); try { localStorage.setItem('fynza_feed_mode', m); } catch (e) { /* ignore */ } updateSettings({ feedMode: m }); };
+  const [wait, setWait] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setWait(false), 2500); return () => clearTimeout(t); }, []);
   const base = s.posts.filter((p) => canSee(s, p) && !p.groupId && !p.extra && !isMuted(s, p.author) && !ni.includes(p.id) && !hitsHidden(hw, p.text)
     && (mode !== 'friends' || p.author === s.me || areFriends(s, s.me, p.author))
     && (mode !== 'following' || p.author === s.me || s.follows.some(([a, b]) => a === s.me && b === p.author)));
@@ -747,7 +749,8 @@ export function Feed() {
       <Composer onStory={() => setCreating(true)} />
       <Stories creating={creating} setCreating={setCreating} />
       <div className="seg feed-seg" role="tablist" aria-label="Feed order">{[['smart', 'Smart'], ['latest', 'Latest'], ['friends', 'Friends'], ['following', 'Following']].map(([k, l]) => <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>)}</div>
-      {posts.length === 0 && <Empty title="Your feed is empty" text="Write your first post above, or find friends."><a className="btn primary sm" href="#/friends">Find friends</a></Empty>}
+      {posts.length === 0 && user.cloud && wait && [0, 1].map((i) => <div key={i} className="card skel-card" aria-hidden="true"><div className="row gap"><i className="skel c" /><div className="grow"><i className="skel l" /><i className="skel l s" /></div></div><i className="skel l" /><i className="skel b" /></div>)}
+      {posts.length === 0 && !(user.cloud && wait) && <Empty title={mode === 'friends' ? 'No posts from friends yet' : mode === 'following' ? 'No posts from people you follow' : 'Your feed is empty'} text={mode === 'smart' || mode === 'latest' ? 'Write your first post above, or find friends.' : 'Try the Smart tab, or find more people.'}><a className="btn primary sm" href="#/friends">Find friends</a></Empty>}
       {user.cloud && <SponsoredSlot country={user.country} />}
       {posts.map((x) => <PostCard key={x.p.id} post={x.p} why={x.why} />)}
       {user.cloud && s.feedMore && <button className="btn ghost big" disabled={more} onClick={async () => { setMore(true); await loadMoreFeed(); setMore(false); }}>{more ? 'Loading…' : 'Load more'}</button>}

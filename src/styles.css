@@ -932,3 +932,7 @@ html.dark .why-line{background:var(--tint)}
 .poll-opt.sel{border-color:var(--blue,#0757F5);background:var(--tint,#EAF2FF)}.poll-opt.res i{position:absolute;left:0;top:0;bottom:0;background:var(--tint,#DCE9FF);z-index:0;transition:width .5s}
 .poll-opt.res span,.poll-opt.res b{position:relative;z-index:1}.poll-opt.res.mine{border-color:var(--blue,#0757F5)}
 .story{position:relative}.story .plus{top:auto;bottom:22px;right:6px;width:23px;height:23px;z-index:2;box-shadow:0 1px 4px rgba(0,0,0,.3)}.story.add span,.story span{display:block;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.skel-card{padding:14px;display:grid;gap:10px}.skel{display:block;background:linear-gradient(90deg,var(--tint,#E8EFFD) 25%,var(--line,#F4F7FF) 50%,var(--tint,#E8EFFD) 75%);background-size:200% 100%;animation:skel 1.2s linear infinite;border-radius:8px}
+.skel.c{width:40px;height:40px;border-radius:50%}.skel.l{height:12px;width:70%;margin:4px 0}.skel.l.s{width:40%}.skel.b{height:150px;border-radius:12px}@keyframes skel{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
