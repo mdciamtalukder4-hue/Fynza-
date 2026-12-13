@@ -17,7 +17,7 @@ const opts = {
   loader: { '.png': 'dataurl', '.jsx': 'jsx', '.js': 'jsx' },
   jsx: 'automatic',
   external: ['/auth-bg.webp', '/logo-f.png'],
-  define: { 'process.env.NODE_ENV': serve ? '"development"' : '"production"', 'process.env.FYNZA_BUILD': JSON.stringify(process.env.FYNZA_BUILD || '0'), 'process.env.FYNZA_VER': JSON.stringify(process.env.FYNZA_BUILD ? 'App ' + (() => { try { return readFileSync('VERSION', 'utf8').trim(); } catch (e) { return '2.0.0'; } })() : 'Web ' + new Date().toISOString().slice(0, 10) + (process.env.VERCEL_GIT_COMMIT_SHA ? ' · ' + process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7) : '')) },
+  define: { 'process.env.NODE_ENV': serve ? '"development"' : '"production"', 'process.env.FYNZA_BUILD': JSON.stringify(process.env.FYNZA_BUILD || '0'), 'process.env.FYNZA_VER': JSON.stringify(process.env.FYNZA_BUILD ? 'App ' + (process.env.FYNZA_VERSION || '1.' + process.env.FYNZA_BUILD) : 'Web ' + new Date().toISOString().slice(0, 10) + (process.env.VERCEL_GIT_COMMIT_SHA ? ' · ' + process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7) : '')) },
   logLevel: 'info',
 };
 if (serve) {

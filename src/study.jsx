@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore, me } from './store.js';
 import { toast } from './ui.jsx';
+import { Related } from './hub.jsx';
 
 const Head = ({ title }) => <div className="page-head"><button className="icon-btn" aria-label="Back" onClick={() => window.history.back()}>←</button><h1>{title}</h1><div /></div>;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -30,7 +31,7 @@ export function StudyTimer() {
   const week = hist.filter((x) => x.label === 'Focus' && Date.now() - x.at < 7 * 86400000).reduce((a, x) => a + x.mins, 0);
   const today = hist.filter((x) => x.label === 'Focus' && new Date(x.at).toDateString() === new Date().toDateString()).reduce((a, x) => a + x.mins, 0);
   return (
-    <div className="stack"><Head title="Study timer" />
+    <div className="stack"><Head title="Study timer" /><Related ids={['assistant','school','meetings']} />
       <section className="card pad stack" style={{ textAlign: 'center' }}>
         <div style={{ fontSize: 56, fontWeight: 800, letterSpacing: 2 }} aria-live="off">{mmss(run ? left : mins * 60)}</div>
         {run ? <><small className="muted">{run.label} · {run.mins} min</small><button className="btn" onClick={stop}>Stop</button></> : <>

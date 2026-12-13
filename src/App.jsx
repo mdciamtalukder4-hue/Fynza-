@@ -1,4 +1,4 @@
-import { Dashboard, FeatureHub, trackRoute, Tour } from './hub.jsx';
+import { Dashboard, FeatureHub, CommandCenter, trackRoute, Tour } from './hub.jsx';
 import { PrivacyCenter, PrivacyCheck } from './privacy.jsx';
 import { StudyTimer } from './study.jsx';
 import { Challenges } from './challenges.jsx';
@@ -173,6 +173,7 @@ export default function App() {
     case 'page': page = <PagePage id={arg} />; break;
     case 'settings': page = <Settings cat={arg} />; break;
     case 'dashboard': page = <Dashboard />; break;
+    case 'command': page = <CommandCenter />; break;
     case 'features': page = <FeatureHub />; break;
     case 'privacy': page = <PrivacyCenter />; break;
     case 'pro': page = <ProFlow />; break;

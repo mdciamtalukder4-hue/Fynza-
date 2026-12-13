@@ -10,6 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Work out the real app version (1.<number of published APK releases + 1>)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --paginate --jq '.[].tag_name' | wc -l)
+          echo "FYNZA_VERSION=1.$((N+1))" >> "$GITHUB_ENV"
+          echo "App version will be 1.$((N+1))"
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
@@ -17,7 +24,6 @@ jobs:
       - name: Install and build web app
         env:
           FYNZA_BUILD: ${{ github.run_number }}
-          FYNZA_VERSION_FILE: VERSION
         run: |
           npm install
           npm audit --omit=dev --audit-level=high || echo 'Dependency audit reported issues (see log above)'
@@ -56,7 +62,7 @@ jobs:
           import re
           t=t.replace('buildTypes {',sc,1)
           t=re.sub(r'versionCode \d+','versionCode ${{ github.run_number }}',t,count=1)
-          t=re.sub(r'versionName "[^"]*"','versionName "'+open('VERSION').read().strip()+'"',t,count=1)
+          t=re.sub(r'versionName "[^"]*"','versionName "'+__import__('os').environ['FYNZA_VERSION']+'"',t,count=1)
           open(p,'w').write(t)
           PY
       - name: Build debug APK
@@ -71,7 +77,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk FYNZA.apk
-          VER=$(cat VERSION)
+          VER="$FYNZA_VERSION"
           cp FYNZA.apk "FYNZA-v${VER}.apk"
           TAG="apk-${{ github.run_number }}"
           gh release create "$TAG" "FYNZA-v${VER}.apk" FYNZA.apk --title "FYNZA v${VER}" --notes "Debug APK built by GitHub Actions. Install on Android (allow unknown sources)."

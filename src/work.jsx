@@ -1,6 +1,7 @@
 import { openExternal } from './linksafe.js';
 import { useEffect, useState, useCallback } from 'react';
 import { Empty, Sheet, Avatar, toast } from './ui.jsx';
+import { Related } from './hub.jsx';
 import { useStore, me, getState } from './store.js';
 import { rest } from './supabase.js';
 
@@ -14,7 +15,7 @@ const ago = (t) => new Date(t).toLocaleDateString();
 /** Workspaces: companies and schools. Every record is private to the organization's members (enforced by database rules, not by the app). */
 export function Work({ id }) {
   const s = useStore(); const user = me(s);
-  if (!user?.cloud) return (<><Head title="Workspace" /><Empty title="Online account needed" text="Workspaces use your online FYNZA account." /></>);
+  if (!user?.cloud) return (<><Head title="Workspace" /><Related ids={['studytimer','assistant','events']} /><Empty title="Online account needed" text="Workspaces use your online FYNZA account." /></>);
   return id ? <Org id={id} /> : <OrgList />;
 }
 

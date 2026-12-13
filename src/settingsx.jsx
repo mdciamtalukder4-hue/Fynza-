@@ -4,7 +4,7 @@ import {
   IoCheckmarkCircle, IoImages, IoServer, IoKey, IoCard, IoFlag,
 } from 'react-icons/io5';
 import { useLatestApk } from './update.jsx';
-import { useStore, me, mySettings, updateSettings, setHiddenWords, blockUser, unblockUser, logout, clearDemo, toggleMute, addAccount, switchAccount } from './store.js';
+import { useStore, me, mySettings, updateSettings, setHiddenWords, blockUser, unblockUser, logout, clearDemo, toggleMute, toggleRestrict, addAccount, switchAccount } from './store.js';
 import { Avatar, Sheet, toast, go, Toggle } from './ui.jsx';
 import { Head } from './more.jsx';
 import { HelpAsk } from './hub.jsx';
@@ -139,6 +139,7 @@ export function Settings({ cat }) {
   const apk = useLatestApk();
   const blocked = s.blocks.filter(([a]) => a === user.id).map(([, b]) => s.users[b]).filter(Boolean);
   const muted = (st.mutedUsers || []).map((id) => s.users[id]).filter(Boolean);
+  const restricted = (st.restricted || []).map((id) => s.users[id]).filter(Boolean);
   const [q, setQ] = useState('');
   const [ds, setDs] = useState(() => { try { return localStorage.getItem('fz_datasaver') === '1'; } catch (e) { return false; } });
   const wrapRef = useRef(null);
@@ -178,6 +179,8 @@ export function Settings({ cat }) {
     { t: 'Quiet hours', w: 'quiet hours silence night', cat: 'notifications', sheet: 'notifs' },
     { t: 'Hidden words', w: 'hidden words filter hide mute', cat: 'content', sheet: 'hidden' },
     { t: 'Muted people', w: 'muted mute unmute', cat: 'content', sheet: 'muted' },
+    { t: 'Restricted accounts', w: 'restrict restricted limit comments', cat: 'privacy', sheet: 'restricted' },
+    { t: 'Story privacy', w: 'story stories close friends default audience', cat: 'privacy', sheet: 'storyprivacy' },
     { t: 'Not interested posts', w: 'not interested hidden posts', cat: 'content', sheet: 'notint' },
     { t: 'Saved posts', w: 'saved bookmarks collections', to: '#/saved' },
     { t: 'Activity log', w: 'activity log history', to: '#/activity' },
@@ -222,7 +225,7 @@ export function Settings({ cat }) {
           <Row icon={IoEye} color="#2DB2FF" title="Profile visitors" hint="Who viewed my profile and its privacy" to="#/visitors" />
           {online && <Row icon={IoStar} color="#1FA85A" title="Close friends" hint="Share stories with a smaller list" to="#/close-friends" />}
         </Group>
-        <Group title="People you limit">{R(IoBan, 'Blocking', blocked.length + ' blocked', 'blocked', '#D6334A')}{R(IoVolumeMute, 'Muted people', muted.length + ' muted', 'muted', '#475569')}</Group>
+        <Group title="People you limit">{R(IoBan, 'Blocking', blocked.length + ' blocked', 'blocked', '#D6334A')}{R(IoVolumeMute, 'Muted people', muted.length + ' muted', 'muted', '#475569')}{R(IoBan, 'Restricted accounts', restricted.length + ' restricted', 'restricted', '#B45309')}{R(IoPeople, 'Story privacy', st.storyDefaultClose ? 'New stories: Close friends only' : 'New stories: Everyone', 'storyprivacy', '#7C3AED')}</Group>
       </>);
       case 'security': return (<Group title="Protect your account">
         <Row icon={IoShieldCheckmark} color="#00A86B" title="Password & security" hint="Two-step login, login alerts, active sessions" to="#/security" />
@@ -327,6 +330,14 @@ export function Settings({ cat }) {
       {sheet === 'cache' && <Sheet title="Clear cache" onClose={() => setSheet('')}><Group title="Cache"><p className="muted">Clears saved video positions, recent searches, feature shortcuts history and files your browser stored for speed. Your account, posts, messages and settings are not touched.</p><button className="btn primary" onClick={clearCache}>Clear cache</button></Group></Sheet>}
       {sheet === 'hidden' && <Sheet title="Hidden words" onClose={() => setSheet('')}><HiddenWords /></Sheet>}
       {sheet === 'notint' && <Sheet title="Not interested" onClose={() => setSheet('')}><Group title="Hidden posts"><p className="muted">Posts you marked "Not interested" are hidden from your feed.</p><button className="btn ghost" disabled={!(st.notInterested || []).length} onClick={() => { updateSettings({ notInterested: [] }); toast('Cleared. Those posts can show up again.'); }}>Show them again</button></Group></Sheet>}
+      {sheet === 'restricted' && <Sheet title="Restricted accounts" onClose={() => setSheet('')}><Group title="Restricted accounts">
+        {restricted.length === 0 && <p className="muted">Nobody is restricted. Restricting hides someone's comments on your posts from you, without blocking them or telling them. Use the ⋯ menu on their profile.</p>}
+        {restricted.map((u) => <div className="person" key={u.id}><Avatar user={u} size={40} /><b className="grow">{u.name}</b><button className="btn ghost sm" onClick={() => toggleRestrict(u.id)}>Remove</button></div>)}
+      </Group></Sheet>}
+      {sheet === 'storyprivacy' && <Sheet title="Story privacy" onClose={() => setSheet('')}><Group title="Who sees your new stories">
+        <Toggle on={!!st.storyDefaultClose} onChange={(v) => updateSettings({ storyDefaultClose: v })} label="Close friends only by default" hint="New stories start as Close friends only. You can still change it for each story." />
+        <button className="btn ghost" onClick={() => go('#/close-friends')}>Edit my Close friends list</button>
+      </Group></Sheet>}
       {sheet === 'muted' && <Sheet title="Muted people" onClose={() => setSheet('')}>
       <Group title="Muted people">
         {muted.length === 0 && <p className="muted">No muted people. Muting hides someone's posts from your feed without unfriending or blocking them. Use the ⋯ menu on their profile.</p>}

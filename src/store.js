@@ -75,6 +75,8 @@ export const isSnoozed = (s, id) => (mySettings(s).snoozed?.[id] || 0) > Date.no
 export function snoozeUser(id, days) { const cur = { ...(mySettings().snoozed || {}) }; Object.keys(cur).forEach((k) => { if (cur[k] <= Date.now()) delete cur[k]; }); if (days) cur[id] = Date.now() + days * 86400000; else delete cur[id]; updateSettings({ snoozed: cur }); }
 /** Quiet hours: { on, from: 'HH:MM', to: 'HH:MM' } in the phone's local time. Pauses the badge and browser alerts; nothing is deleted. */
 export const inQuiet = (s = state) => { const q = mySettings(s).quietHours; if (!q?.on) return false; const m = new Date(); const now = m.getHours() * 60 + m.getMinutes(); const f = (x) => { const [h, mi] = String(x || '0:0').split(':'); return (+h || 0) * 60 + (+mi || 0); }; const a = f(q.from); const b = f(q.to); return a <= b ? now >= a && now < b : now >= a || now < b; };
+export const isRestricted = (s, id) => (mySettings(s).restricted || []).includes(id);
+export function toggleRestrict(id) { const cur = mySettings().restricted || []; updateSettings({ restricted: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] }); }
 export function toggleMute(id) { const cur = mySettings().mutedUsers || []; updateSettings({ mutedUsers: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] }); }
 
 export function timeAgo(t) {

@@ -4,7 +4,7 @@ import { useRef, useState, useEffect, useMemo } from 'react';
 import { IoImage, IoVideocam, IoEllipsisHorizontal, IoThumbsUp, IoThumbsUpOutline, IoChatbubbleOutline, IoShareSocialOutline, IoBookmark, IoBookmarkOutline, IoGlobeOutline, IoPeopleOutline, IoLockClosedOutline, IoAdd, IoSend, IoAlbumsOutline, IoTimeOutline, IoLinkOutline, IoPaperPlaneOutline } from 'react-icons/io5';
 import {
   useStore, me, uid, timeAgo, addPost, addPostOnline, refreshFeed, sameWorld, deletePost, react, addComment, sharePost, toggleSave, addStory, addStoryOnline, deleteStory, liveStories,
-  areFriends, isBlocked, compressImage, saveVideo, sendRequest, acceptRequest, declineRequest, requestBetween, report, blockUser, mySettings, saveError, updateSettings, hiddenWordsOf, hitsHidden, hidePostForMe, trendingTags,
+  areFriends, getState, isBlocked, compressImage, saveVideo, sendRequest, acceptRequest, declineRequest, requestBetween, report, blockUser, mySettings, saveError, updateSettings, hiddenWordsOf, hitsHidden, hidePostForMe, trendingTags,
   fullTime, loadMoreFeed, openPostOnline, ensureUsers, deleteComment, toggleCommentLike, publishNow, openChatOnline, openChat, sendMessage,
   isMuted,
 } from './store.js';
@@ -15,7 +15,7 @@ import { trackView } from './views.js';
 import { PhotoEditor, VideoEditor } from './mediaedit.jsx';
 import { callFunction } from './supabase.js';
 import { CirclesSheet, CollectionSheet, circlesOf, DraftsSheet, draftsOf, saveDrafts, newDraft } from './spaces.jsx';
-import { pollCounts, votePoll, adminRemove, markStorySeen, storyViewers, reactStory, storyReactions, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
+import { pollCounts, votePoll, adminRemove, markStorySeen, storyViewers, reactStory, setStoryReplies, storyReactions, voteStoryPoll, storyPollCounts, answerStoryQuestion, storyAnswersList } from './cloud.js';
 
 // ---------- FYNZA reactions (single shared definition; emoji are Unicode <= 11 so they render on old Android) ----------
 export const RX_DEF = [
@@ -184,7 +184,7 @@ function StoryCreate({ onClose }) {
   const [busy, setBusy] = useState(false);
   const [stk, setStk] = useState(null); // null | 'poll' | 'question'
   const [flt, setFlt] = useState('');
-  const [close, setClose] = useState(false);
+  const [close, setClose] = useState(() => !!mySettings(getState()).storyDefaultClose);
   const [mus, setMus] = useState(null); // { file, title } or { ext: {url,title,credit}, title }
   const [mp, setMp] = useState(false);
   const [pq, setPq] = useState('');
@@ -305,6 +305,7 @@ export function StoryView({ list, start, onClose }) {
   const paused = useRef(false);
   const down = useRef(0);
   const [vw, setVw] = useState(null); // viewers list sheet
+  const [roff, setRoff] = useState({});
   const [dots, setDots] = useState(false);
   const st = list[i];
   const online = !!me(s)?.cloud;
@@ -343,7 +344,8 @@ export function StoryView({ list, start, onClose }) {
       </>}
       {st.text && <p className="story-text">{st.text}</p>}
       {online && st.cloud && (st.poll || st.question) && <StorySticker key={st.id} st={st} owner={st.author === s.me} pause={(v) => { paused.current = v; }} />}
-      {st.author !== s.me && <StoryReply key={st.id} st={st} pause={(v) => { paused.current = v; }} />}
+      {st.author !== s.me && (roff[st.id] ?? st.repliesOff) && <div className="story-reply"><small className="muted" style={{ color: '#fff', opacity: .85 }}>Replies and reactions are turned off for this story.</small></div>}
+      {st.author !== s.me && !(roff[st.id] ?? st.repliesOff) && <StoryReply key={st.id} st={st} pause={(v) => { paused.current = v; }} />}
       {st.author === s.me && online && <button className="btn ghost sm story-views" onClick={showViewers}>👁 Viewers</button>}
       {vw && <Sheet title={'Seen by ' + vw.length} onClose={() => { setVw(null); paused.current = false; }}>{vw.length ? vw.map((v) => <a key={v.id} className="menu-item" href={'#/profile/' + v.id}><Avatar user={{ name: v.name, avatar: v.avatar_url }} size={32} /> <span className="grow">{v.name}</span> {v.emoji && <RxOrEmoji v={v.emoji} />} <small className="muted">{timeAgo(new Date(v.viewed_at).getTime())}</small></a>) : <p className="muted pad">No one has seen this story yet.</p>}</Sheet>}
       <button className="icon-btn story-dots" aria-label="More" onClick={() => { paused.current = true; setDots(true); }}>⋯</button>
@@ -353,7 +355,8 @@ export function StoryView({ list, start, onClose }) {
           <button className="menu-item" onClick={() => { setDots(false); onClose(); go('#/archive'); }}>Story archive (stories are kept here after 24 hours)</button>
           {st.img && <a className="menu-item" href={st.img} download={'fynza-story-' + st.id + '.jpg'} onClick={() => setDots(false)}>Save photo</a>}
           {online && <button className="menu-item" onClick={() => { setDots(false); showViewers(); }}>Viewers and reactions</button>}
-          <button className="menu-item" onClick={() => { setDots(false); onClose(); go('#/close-friends'); }}>Go to story settings</button>
+          {st.cloud && <button className="menu-item" onClick={async () => { setDots(false); const off = !(roff[st.id] ?? st.repliesOff); try { await setStoryReplies(st.id, off); setRoff({ ...roff, [st.id]: off }); toast(off ? 'Replies and reactions turned off.' : 'Replies and reactions turned on.'); } catch (e) { toast('Could not change: ' + e.message); } }}>{(roff[st.id] ?? st.repliesOff) ? 'Turn on replies and reactions' : 'Turn off replies and reactions'}</button>}
+          <button className="menu-item" onClick={() => { setDots(false); onClose(); go('#/settings/privacy'); }}>Go to story settings</button>
         </> : <>
           <button className="menu-item" onClick={() => { setDots(false); paused.current = false; askReport('user', st.author); }}>Report story</button>
         </>}
@@ -576,7 +579,8 @@ function Comments({ post }) {
       </div>
     );
   };
-  const all = post.comments;
+  const rs = (mySettings(s).restricted || []);
+  const all = post.comments.filter((c) => !rs.includes(c.author) || c.author === s.me);
   const shown = showAll ? all : all.slice(-3);
   const target = reply && all.find((c) => c.id === reply);
   return (

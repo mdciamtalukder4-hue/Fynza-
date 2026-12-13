@@ -178,7 +178,7 @@ export const clearNotifs = (meId) => rest('notifications?user_id=eq.' + meId, { 
 export const visit = (profileId) => rest('rpc/record_visit', { method: 'POST', body: { p_profile: profileId } });
 export const deleteVisit = (id) => rest('profile_visits?id=eq.' + id, { method: 'DELETE' });
 export const clearVisitsOnline = (meId) => rest('profile_visits?profile_id=eq.' + meId, { method: 'DELETE' });
-export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff', 'pinnedChats', 'circles', 'collections', 'drafts', 'textScale', 'reduceMotion', 'templates', 'aiMemory', 'aiMemoryOn','chatFolders','snoozed','quietHours','favFeatures','personalize'];
+export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff', 'pinnedChats', 'circles', 'collections', 'drafts', 'textScale', 'reduceMotion', 'templates', 'aiMemory', 'aiMemoryOn','chatFolders','snoozed','quietHours','favFeatures','personalize','restricted','storyDefaultClose'];
 export async function saveSettings(meId, patch, allPrefs) {
   const row = {}; for (const [k, v] of Object.entries(patch)) if (settingsToRow[k]) row[settingsToRow[k]] = v;
   if (allPrefs && PREF_KEYS.some((k) => k in patch)) { const pr = {}; PREF_KEYS.forEach((k) => { if (allPrefs[k] !== undefined) pr[k] = allPrefs[k]; }); row.prefs = pr; }
@@ -211,7 +211,7 @@ export async function loadMedia() {
   const shn = {}; rsh.forEach((x) => { shn[x.reel_id] = (shn[x.reel_id] || 0) + 1; });
   return {
     profiles,
-    stories: stories.map((x) => ({ id: x.id, author: x.author_id, text: x.body, img: x.media_url ? sUrls[x.media_url] || '' : '', bg: x.bg, time: T(x.created_at), cloud: true, mediaPath: x.media_url, audioUrl: x.audio_url ? sUrls[x.audio_url] || '' : (/^https:\/\//.test(x.music_url || '') ? x.music_url : ''), audioPath: x.audio_url || '', music: x.music_title || '', musicCredit: x.music_credit || '', musicArt: /^https:\/\//.test(x.music_art || '') ? x.music_art : '', poll: x.poll && Array.isArray(x.poll.options) ? x.poll : null, question: x.question || '', audience: x.audience || 'all' })),
+    stories: stories.map((x) => ({ repliesOff: !!x.replies_off, id: x.id, author: x.author_id, text: x.body, img: x.media_url ? sUrls[x.media_url] || '' : '', bg: x.bg, time: T(x.created_at), cloud: true, mediaPath: x.media_url, audioUrl: x.audio_url ? sUrls[x.audio_url] || '' : (/^https:\/\//.test(x.music_url || '') ? x.music_url : ''), audioPath: x.audio_url || '', music: x.music_title || '', musicCredit: x.music_credit || '', musicArt: /^https:\/\//.test(x.music_art || '') ? x.music_art : '', poll: x.poll && Array.isArray(x.poll.options) ? x.poll : null, question: x.question || '', audience: x.audience || 'all' })),
     reels: reels.map((x) => ({ id: x.id, author: x.author_id, videoUrl: rUrls[x.video_url] || '', videoPath: x.video_url, caption: x.caption, time: T(x.created_at), reactions: rxm[x.id] || {}, likes: Object.keys(rxm[x.id] || {}), comments: cm[x.id] || [], shares: shn[x.id] || 0, cloud: true })),
   };
 }
@@ -407,6 +407,7 @@ export const profilesByIds = (ids) => ids.length ? rest('profiles?select=*&id=' 
 export const setProfileLock = (lock) => rest('rpc/set_profile_lock', { method: 'POST', body: { p_lock: !!lock } });
 
 export const markStorySeen = (id) => rpcP('mark_story_seen', { p_story: id });
+export const setStoryReplies = (id, off) => rpcP('story_set_replies', { p_story: id, p_off: !!off });
 export const reactStory = (id, emoji) => rpcP('react_story', { p_story: id, p_emoji: emoji });
 export const storyReactions = (id) => rest('story_reactions?select=user_id,emoji&story_id=eq.' + id);
 export const storyViewers = (id) => rpcP('story_viewers', { p_story: id });

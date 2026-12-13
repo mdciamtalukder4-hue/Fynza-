@@ -155,6 +155,7 @@ export function Dashboard() {
         <div className="dash-hello"><b>Welcome back, {user.name.split(' ')[0]}!</b><small>Keep creating, connecting and growing.</small></div>
         <div className="dash-me"><Avatar user={user} size={60} /><div className="grow"><b>{user.name}</b><span>@{user.username}</span></div><button className="dash-view" onClick={() => go('#/profile/' + user.id)}>View Profile ›</button></div>
       </div>
+      <button className="hub-search" onClick={() => go('#/command')} style={{ textAlign: 'left', color: 'var(--muted)', font: 'inherit' }}><IoSearch /> Command Center — type what you want to do</button>
       <section className="dash-stats4">
         {[['Posts', posts, '#/profile/' + user.id], ['Friends', friends, '#/friends'], ['Groups', groups, '#/groups'], ['Reactions', rxN, '#/studio'], ['Comments', cmN, '#/studio']].slice(0, 4).map(([l, n, to]) => <button key={l} className="dash-s4" onClick={() => go(to)}><b>{n}</b><small>{l}</small></button>)}
       </section>
@@ -251,4 +252,32 @@ export function Tour({ Sheet }) {
       </div>
     </Sheet>
   );
+}
+
+// ---------- Command Center (#/command): type what you want, tap to go ----------
+export function CommandCenter() {
+  const s = useStore(); const user = me(s);
+  const list = useMemo(() => available(user), [user?.cloud, user?.role]); // eslint-disable-line
+  const [q, setQ] = useState('');
+  const actions = [['Create a post', () => { window.__fzCreate = 'post'; go('#/feed'); }], ['Create a story', () => { window.__fzCreate = 'story'; go('#/feed'); }], ['Open my profile', () => go('#/profile/' + user.id)], ['Run Privacy Check', () => go('#/privacy-checkup')], ['Change settings', () => go('#/settings')], ['Ask the help assistant', () => go('#/help')]];
+  const t = q.trim().toLowerCase();
+  const acts = t ? actions.filter(([l]) => l.toLowerCase().includes(t)) : actions;
+  const feats = t ? matchFeatures(list, q).slice(0, 8) : [];
+  return (
+    <div className="stack">
+      <Head title="Command Center" />
+      <label className="hub-search"><IoSearch /><input autoFocus type="search" placeholder="What do you want to do?" aria-label="Command" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      <section className="card pad"><h4 className="hub-h">Actions</h4>{acts.length ? acts.map(([l, fn]) => <button key={l} className="set-row" onClick={fn}><span className="set-tx"><b>{l}</b></span><span className="hub-cat-go">›</span></button>) : <small className="muted">No action matches.</small>}</section>
+      {t && <section className="card pad"><h4 className="hub-h">Features</h4>{feats.length ? feats.map((f) => <Tile key={f.id} f={f} st={mySettings(s)} />) : <small className="muted">No feature matches. Try the help assistant.</small>}</section>}
+      {t && matchHelp(q).length > 0 && <section className="card pad"><h4 className="hub-h">Help</h4>{matchHelp(q).slice(0, 3).map((h) => <div key={h[0]}><b>{h[0]}</b><p className="muted">{h[2]}</p></div>)}</section>}
+    </div>
+  );
+}
+
+// Small "related" chips shown on a screen (only features this account can use)
+export function Related({ ids }) {
+  const s = useStore(); const user = me(s);
+  const list = available(user).filter((f) => ids.includes(f.id));
+  if (!list.length) return null;
+  return <div className="rel-row" aria-label="Related features">{list.map((f) => { const I = f.icon; return <button key={f.id} className="rel-chip" onClick={() => go(f.to)}><I size={16} color={f.color} /> {f.name}</button>; })}</div>;
 }
