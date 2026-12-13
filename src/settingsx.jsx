@@ -247,7 +247,7 @@ export function Settings({ cat }) {
         <Group title="Appearance and data">{R(IoMoon, 'Dark mode and data saver', (st.darkMode ? 'Dark' : 'Light') + (ds ? ', data saver on' : ''), 'display', '#475569')}{R(IoServer, 'Clear cache', 'Free space used by saved files', 'cache', '#475569')}</Group>
         <Group title="App">
           <Row icon={IoCheckmarkCircle} color="#475569" title="About FYNZA" hint={'Version: ' + process.env.FYNZA_VER} onClick={() => toast('FYNZA ' + process.env.FYNZA_VER)} right={<span />} />
-          {apk && <Row icon={IoCheckmarkCircle} color="#1F4FE0" title={'Android app: latest v1.' + apk.n} hint={'Tap to download (' + apk.mb + ' MB)'} onClick={() => window.open(apk.url, '_blank')} right={<span />} />}
+          {apk && <Row icon={IoCheckmarkCircle} color="#1F4FE0" title={'Android app: latest ' + (apk.ver ? 'v' + apk.ver : 'build ' + apk.n)} hint={'Tap to download (' + apk.mb + ' MB)'} onClick={() => window.open(apk.url, '_blank')} right={<span />} />}
           {s.demoOn && <button className="btn ghost" onClick={() => { clearDemo(); toast('Demo data removed.'); }}>Remove demo people &amp; posts</button>}
         </Group>
       </>);

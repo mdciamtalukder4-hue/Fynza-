@@ -40,7 +40,7 @@ export function useLatestApk() {
       if (dead || !j) return;
       const n = parseInt(String(j.tag_name || '').replace(/^apk-/, ''), 10);
       const a = (j.assets || []).find((x) => /^FYNZA-v.*\.apk$/i.test(x.name)) || (j.assets || []).find((x) => /\.apk$/i.test(x.name));
-      if (n && a) setV({ n, url: a.browser_download_url, mb: (a.size / 1048576).toFixed(1) });
+      if (n && a) setV({ n, ver: ((a.name.match(/^FYNZA-v(.+)\.apk$/i) || [])[1]) || '', url: a.browser_download_url, mb: (a.size / 1048576).toFixed(1) });
     }).catch(() => {});
     return () => { dead = true; };
   }, []);
