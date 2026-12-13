@@ -70,7 +70,11 @@ export const mySettings = (s = state, id = state.me) => ({
 // Notification types the person turned off in Settings are hidden from the list and the unread badge.
 export const NOTIF_GROUPS = { reactions: ['like'], comments: ['comment'], shares: ['share'], requests: ['friend_request'], visits: ['visit'] };
 export const notifShown = (s, n) => { const off = mySettings(s).notifOff || []; return !off.some((g) => (NOTIF_GROUPS[g] || []).includes(n.type)); };
-export const isMuted = (s, id) => (mySettings(s).mutedUsers || []).includes(id);
+export const isMuted = (s, id) => (mySettings(s).mutedUsers || []).includes(id) || (mySettings(s).snoozed?.[id] || 0) > Date.now();
+export const isSnoozed = (s, id) => (mySettings(s).snoozed?.[id] || 0) > Date.now();
+export function snoozeUser(id, days) { const cur = { ...(mySettings().snoozed || {}) }; Object.keys(cur).forEach((k) => { if (cur[k] <= Date.now()) delete cur[k]; }); if (days) cur[id] = Date.now() + days * 86400000; else delete cur[id]; updateSettings({ snoozed: cur }); }
+/** Quiet hours: { on, from: 'HH:MM', to: 'HH:MM' } in the phone's local time. Pauses the badge and browser alerts; nothing is deleted. */
+export const inQuiet = (s = state) => { const q = mySettings(s).quietHours; if (!q?.on) return false; const m = new Date(); const now = m.getHours() * 60 + m.getMinutes(); const f = (x) => { const [h, mi] = String(x || '0:0').split(':'); return (+h || 0) * 60 + (+mi || 0); }; const a = f(q.from); const b = f(q.to); return a <= b ? now >= a && now < b : now >= a || now < b; };
 export function toggleMute(id) { const cur = mySettings().mutedUsers || []; updateSettings({ mutedUsers: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] }); }
 
 export function timeAgo(t) {

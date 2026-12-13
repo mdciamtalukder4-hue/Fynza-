@@ -1,10 +1,11 @@
+import { StudyTimer } from './study.jsx';
 import { Challenges } from './challenges.jsx';
 import { MediaLibrary } from './spaces.jsx';
 import { Work } from './work.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoAdd, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
 import { ProFlow } from './flows.jsx';
-import { answerLogin, useStore, me, refreshAll, notifShown, mySettings } from './store.js';
+import { answerLogin, useStore, me, refreshAll, notifShown, mySettings, inQuiet } from './store.js';
 import { useHash, go, Avatar, Wordmark, LogoMark, Toaster } from './ui.jsx';
 import { Welcome, Login, Register, Forgot, ResetPassword } from './auth.jsx';
 import { SecurityPage, VerifyPage, AdsPage, CreatorPage, MoneyHub, ReportLayer } from './monet.jsx';
@@ -112,6 +113,7 @@ export default function App() {
     case 'saved': page = <Saved />; break;
     case 'library': page = <MediaLibrary />; break;
     case 'challenges': page = <Challenges />; break;
+    case 'study': page = <StudyTimer />; break;
     case 'work': page = <Work id={arg} />; break;
     case 'admin': page = <Admin />; break;
     case 'market': page = <MarketGate />; break;
@@ -141,7 +143,7 @@ export default function App() {
     default: page = <Feed />;
   }
   const full = path === 'chat' || path === 'reels' || path === 'pro';
-  const unread = s.notifs.filter((n) => n.to === user.id && !n.read && notifShown(s, n)).length;
+  const unread = inQuiet(s) ? 0 : s.notifs.filter((n) => n.to === user.id && !n.read && notifShown(s, n)).length;
   const reqs = s.requests.filter((r) => r.to === user.id).length;
   const active = path || 'feed';
 

@@ -227,6 +227,9 @@ export function Settings() {
         {[['reactions', 'Reactions on my posts'], ['comments', 'Comments'], ['shares', 'Shares'], ['requests', 'Friend requests'], ['visits', 'Profile visits']].map(([k, label]) => (
           <Toggle key={k} on={!(st.notifOff || []).includes(k)} label={label} onChange={(v) => updateSettings({ notifOff: v ? (st.notifOff || []).filter((x) => x !== k) : [...(st.notifOff || []), k] })} />
         ))}
+        <Toggle on={!!st.quietHours?.on} label="Quiet hours" onChange={(v) => updateSettings({ quietHours: { from: '22:00', to: '07:00', ...(st.quietHours || {}), on: v } })} />
+        {st.quietHours?.on && <div className="row gap"><label>From <input className="input" type="time" value={st.quietHours.from || '22:00'} onChange={(e) => updateSettings({ quietHours: { ...st.quietHours, from: e.target.value } })} /></label><label>To <input className="input" type="time" value={st.quietHours.to || '07:00'} onChange={(e) => updateSettings({ quietHours: { ...st.quietHours, to: e.target.value } })} /></label></div>}
+        <small className="muted">During quiet hours the red badge and browser message alerts are paused. Nothing is deleted; you still see everything in your list.</small>
       </Group>
       </Sheet>}
       {sheet === 'display' && <Sheet title="Display" onClose={() => setSheet('')}>

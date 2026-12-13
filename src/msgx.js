@@ -3,7 +3,7 @@
 // calls / call_signals and is polled about once per second while a call is active.
 import { useSyncExternalStore } from 'react';
 import * as cloud from './cloud.js';
-import { getState, me, refreshChats } from './store.js';
+import { getState, me, refreshChats, inQuiet } from './store.js';
 import { toast } from './ui.jsx';
 
 let st = { typing: {}, presence: {}, call: null, incoming: null };
@@ -72,7 +72,7 @@ function newMessageCheck() {
       if (open) return;
       const who = s.users[m.from]?.name || 'New message';
       const body = m.text || ({ image: '📷 Photo', video: '🎬 Video', voice: '🎤 Voice message', file: '📎 ' + (m.fileName || 'File'), sticker: m.text }[m.kind] || '');
-      if (document.hidden && notifyState() === 'granted') { try { const n = new Notification(who, { body, tag: c.id, icon: './icon-192.png' }); n.onclick = () => { window.focus(); location.hash = '#/chat/' + c.id; }; } catch (e) { /* ignore */ } }
+      if (document.hidden && !inQuiet() && notifyState() === 'granted') { try { const n = new Notification(who, { body, tag: c.id, icon: './icon-192.png' }); n.onclick = () => { window.focus(); location.hash = '#/chat/' + c.id; }; } catch (e) { /* ignore */ } }
       else toast(`💬 ${who}: ${body}`);
     });
   });

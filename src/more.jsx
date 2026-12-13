@@ -342,6 +342,7 @@ export function MenuPage() {
     ['Media library', '#/library', IoImages, '#0EA5E9'],
     ['Workspace', '#/work', IoBriefcase, '#0F766E'],
     ['Challenges', '#/challenges', IoSparkles, '#D97706'],
+    ['Study timer', '#/study', IoTime, '#7C3AED'],
     ['Memories', '#/memories', IoTime, '#8B5CF6'],
     ['Events', '#/events', IoCalendar, '#F59E0B'],
     ['Close friends', '#/close-friends', IoPeople, '#16A34A'],

@@ -62,7 +62,7 @@ function Org({ id }) {
   const staff = STAFF.includes(my); const admin = my === 'owner' || my === 'admin';
   const school = org.kind === 'school';
   const nameOf = (uid) => (s.users[uid] || people[uid] || {}).name || 'Member';
-  const tabs = [['news', 'Announcements'], ['tasks', 'Tasks'], ...(school ? [['assign', 'Assignments'], ['quiz', 'Quizzes']] : [['proj', 'Projects']]), ['attend', school ? 'Attendance' : 'Attendance & leave'], ['notes', school ? 'Materials' : 'Notes'], ['people', 'People']];
+  const tabs = [['news', 'Announcements'], ['tasks', 'Tasks'], ...(school ? [['assign', 'Assignments'], ['quiz', 'Quizzes']] : [['proj', 'Projects']]), ['meet', 'Meetings'], ['attend', school ? 'Attendance' : 'Attendance & leave'], ['notes', school ? 'Materials' : 'Notes'], ['people', 'People']];
   return (
     <div className="stack"><Head title={org.name} />
       <div className="circle-chips">{tabs.map(([k, l]) => <button key={k} className={'chip' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{l}</button>)}</div>
@@ -71,6 +71,7 @@ function Org({ id }) {
       {tab === 'assign' && <Assignments org={org} staff={staff} nameOf={nameOf} />}
       {tab === 'quiz' && <Quizzes org={org} staff={staff} nameOf={nameOf} />}
       {tab === 'proj' && <Projects org={org} staff={staff} />}
+      {tab === 'meet' && <Meetings org={org} staff={staff} members={members} nameOf={nameOf} me={user.id} />}
       {tab === 'attend' && <Attendance org={org} staff={staff} members={members} nameOf={nameOf} me={user.id} />}
       {tab === 'notes' && <Notes org={org} staff={staff} />}
       {tab === 'people' && <People org={org} members={members} my={my} admin={admin} nameOf={nameOf} people={people} reload={load} me={user.id} school={school} />}
@@ -238,4 +239,51 @@ function Projects({ org, staff }) {
           {staff && <div className="row gap"><select className="input sm" aria-label="Status" value={p.status} onChange={async (e) => { await rest('org_projects?id=eq.' + p.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { status: e.target.value } }); load(); }}><option value="active">Active</option><option value="paused">Paused</option><option value="done">Done</option></select><button className="btn ghost sm danger" onClick={async () => { if (confirm('Delete this project?')) { await rest('org_projects?id=eq.' + p.id, { method: 'DELETE' }); load(); loadMs(); } }}>Delete project</button></div>}</>}
       </section>); })}
   </>);
+}
+
+const fdt = (t) => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+/** Meetings: schedule, agenda, shared notes and action items. Video happens on the link you paste (Meet, Zoom, Jitsi…); FYNZA does not host video yet. */
+function Meetings({ org, staff, members, nameOf, me: meId }) {
+  const [l, load] = useList('org_meetings?select=*&order=starts_at.asc&org_id=eq.' + org.id);
+  const [mk, setMk] = useState(null); const [open, setOpen] = useState(null);
+  const save = async () => {
+    if (!mk.title.trim() || !mk.when) { toast('Add a title and a time.'); return; }
+    if (mk.link && !/^https:\/\/\S{4,}$/.test(mk.link.trim())) { toast('The meeting link must start with https://'); return; }
+    try { await rest('org_meetings', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { org_id: org.id, title: mk.title.trim(), starts_at: new Date(mk.when).toISOString(), duration_min: +mk.dur || 30, link: mk.link.trim() || null, agenda: mk.agenda, created_by: getState().me } }); setMk(null); load(); } catch (e) { toast(e.message); }
+  };
+  const now = Date.now(); const up = (l || []).filter((m) => new Date(m.starts_at).getTime() + m.duration_min * 60000 >= now); const past = (l || []).filter((m) => !up.includes(m)).reverse();
+  const card = (m) => <Meeting key={m.id} m={m} org={org} staff={staff} members={members} nameOf={nameOf} meId={meId} open={open === m.id} toggle={() => setOpen(open === m.id ? null : m.id)} reload={load} />;
+  return (<>
+    {staff && !mk && <button className="btn primary" onClick={() => setMk({ title: '', when: '', dur: 30, link: '', agenda: '' })}>+ Schedule a meeting</button>}
+    {mk && <section className="card pad stack"><input className="input" placeholder="Meeting title" maxLength={120} value={mk.title} onChange={(e) => setMk({ ...mk, title: e.target.value })} />
+      <input className="input" type="datetime-local" aria-label="Start time" value={mk.when} onChange={(e) => setMk({ ...mk, when: e.target.value })} />
+      <select className="input" aria-label="Length" value={mk.dur} onChange={(e) => setMk({ ...mk, dur: e.target.value })}>{[15, 30, 45, 60, 90, 120].map((d) => <option key={d} value={d}>{d} minutes</option>)}</select>
+      <input className="input" placeholder="Video link (optional, https://…)" value={mk.link} onChange={(e) => setMk({ ...mk, link: e.target.value })} />
+      <textarea className="input" rows={3} placeholder="Agenda" maxLength={4000} value={mk.agenda} onChange={(e) => setMk({ ...mk, agenda: e.target.value })} />
+      <div className="row gap"><button className="btn primary" onClick={save}>Schedule</button><button className="btn ghost" onClick={() => setMk(null)}>Cancel</button></div></section>}
+    {l && !l.length && !mk && <Empty title="No meetings" text={staff ? 'Schedule one. Members see the time in their own time zone.' : 'No meetings scheduled.'} />}
+    {up.length > 0 && <b className="pad">Upcoming</b>}{up.map(card)}
+    {past.length > 0 && <b className="pad">Past</b>}{past.map(card)}
+  </>);
+}
+
+function Meeting({ m, org, staff, members, nameOf, meId, open, toggle, reload }) {
+  const [acts, loadA] = useList('org_meeting_actions?select=*&order=created_at.asc&meeting_id=eq.' + m.id);
+  const [notes, setNotes] = useState(m.notes || ''); const [txt, setTxt] = useState(''); const [who, setWho] = useState('');
+  const soon = new Date(m.starts_at) - Date.now() < 3600000 && new Date(m.starts_at) > Date.now();
+  const saveNotes = async () => { try { await rpc('meeting_set_notes', { p_meeting: m.id, p_notes: notes }); toast('Notes saved.'); } catch (e) { toast(e.message); } };
+  const addA = async () => { if (!txt.trim()) return; try { await rest('org_meeting_actions', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { meeting_id: m.id, org_id: org.id, text: txt.trim(), assignee: who || null, created_by: meId } }); setTxt(''); loadA(); } catch (e) { toast(e.message); } };
+  const summary = () => { const t = ['Meeting: ' + m.title, 'Time: ' + fdt(m.starts_at), m.agenda ? 'Agenda:\n' + m.agenda : '', notes ? 'Notes:\n' + notes : '', (acts || []).length ? 'Action items:\n' + acts.map((a) => (a.done ? '[x] ' : '[ ] ') + a.text + (a.assignee ? ' (' + nameOf(a.assignee) + ')' : '')).join('\n') : ''].filter(Boolean).join('\n\n'); try { navigator.clipboard.writeText(t); toast('Meeting summary copied.'); } catch (e) { toast('Could not copy.'); } };
+  return (
+    <section className="card pad stack"><div className="row gap"><b className="grow" style={{ cursor: 'pointer' }} onClick={toggle}>{m.title}</b>{soon && <span className="chip on">Starts soon</span>}</div>
+      <small className="muted">{fdt(m.starts_at)} · {m.duration_min} min</small>
+      {m.link && <a className="btn primary sm" href={m.link} target="_blank" rel="noopener noreferrer">Join meeting</a>}
+      {open && <>
+        {m.agenda && <div><b>Agenda</b><p style={{ whiteSpace: 'pre-wrap' }}>{m.agenda}</p></div>}
+        <div><b>Shared notes</b><textarea className="input" rows={5} maxLength={20000} value={notes} onChange={(e) => setNotes(e.target.value)} /><button className="btn sm" onClick={saveNotes}>Save notes</button></div>
+        <div><b>Action items</b>{(acts || []).map((a) => <label key={a.id} className="row gap"><input type="checkbox" checked={a.done} disabled={!(staff || a.assignee === meId || a.created_by === meId)} onChange={async () => { await rest('org_meeting_actions?id=eq.' + a.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { done: !a.done } }); loadA(); }} /><span>{a.text}{a.assignee ? ' · ' + nameOf(a.assignee) : ''}</span></label>)}
+          <div className="row gap"><input className="input" placeholder="New action item" value={txt} onChange={(e) => setTxt(e.target.value)} /><select className="input sm" aria-label="Assign to" value={who} onChange={(e) => setWho(e.target.value)}><option value="">Anyone</option>{members.map((x) => <option key={x.user_id} value={x.user_id}>{nameOf(x.user_id)}</option>)}</select><button className="btn" onClick={addA}>Add</button></div></div>
+        <div className="row gap"><button className="btn sm" onClick={summary}>Copy summary</button>{staff && <button className="btn ghost sm danger" onClick={async () => { if (confirm('Delete this meeting?')) { await rest('org_meetings?id=eq.' + m.id, { method: 'DELETE' }); reload(); } }}>Delete</button>}</div>
+      </>}
+    </section>);
 }
