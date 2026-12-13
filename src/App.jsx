@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoAdd, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
 import { ProFlow } from './flows.jsx';
 import { answerLogin, useStore, me, refreshAll, notifShown, mySettings, inQuiet } from './store.js';
-import { useHash, go, Avatar, Wordmark, LogoMark, Toaster, useBackClose, toast, Sheet } from './ui.jsx';
+import { useHash, go, Avatar, Wordmark, LogoMark, Toaster, useBackClose, closeTopOverlay, toast, Sheet } from './ui.jsx';
 import { Welcome, Login, Register, Forgot, ResetPassword } from './auth.jsx';
 import { SecurityPage, VerifyPage, AdsPage, CreatorPage, MoneyHub, ReportLayer } from './monet.jsx';
 import { Feed, SideRail, PostPage } from './feed.jsx';
@@ -87,6 +87,26 @@ export default function App() {
   useBackClose(() => setPlus(false), plus);
   // Phone Back: step back through pages; at the very first page ask once more before leaving the app.
   useEffect(() => {
+    // Android app: take over the phone Back button (works even when WebView skips history entries).
+    let capApp = null; try { capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; } catch (e) { capApp = null; }
+    if (capApp && typeof capApp.addListener === 'function') {
+      let last = 0, handle = null, gone = false;
+      const isRoot = () => ['', '#', '#/', '#/feed'].includes(location.hash.replace(/\?.*$/, ''));
+      const onBack = () => {
+        if (closeTopOverlay()) return;
+        if (!isRoot()) {
+          const before = location.hash;
+          history.back();
+          // nothing to go back to (page was opened directly): fall back to the home feed
+          setTimeout(() => { if (location.hash === before) go('#/feed'); }, 250);
+          return;
+        }
+        if (Date.now() - last < 2200) { try { capApp.exitApp(); } catch (e) { /* ignore */ } return; }
+        last = Date.now(); toast('Press Back again to exit FYNZA.');
+      };
+      try { Promise.resolve(capApp.addListener('backButton', onBack)).then((h) => { handle = h; if (gone && h && h.remove) h.remove(); }).catch(() => {}); } catch (e) { /* ignore */ }
+      return () => { gone = true; if (handle && handle.remove) handle.remove(); };
+    }
     try { history.replaceState({ ...(history.state || {}), fzInit: 1 }, '', location.href); history.pushState({ fzRoot: 1 }, '', location.href); } catch (e) { return undefined; }
     let timer = 0;
     const onPop = (e) => {

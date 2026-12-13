@@ -71,6 +71,7 @@ export function Video({ vkey, url: direct, className, controls = true, ...rest }
 
 /** Phone Back button closes the open sheet/viewer instead of leaving the app. */
 const overlayStack = [];
+export const closeTopOverlay = () => { if (!overlayStack.length) return false; try { history.back(); } catch (e) { return false; } return true; };
 export function useBackClose(onClose, enabled = true) {
   const cb = useRef(onClose); cb.current = onClose;
   useEffect(() => {

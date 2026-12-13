@@ -3,6 +3,8 @@ import { Empty, toast, Sheet } from './ui.jsx';
 import { Head } from './more.jsx';
 import { useStore, me, mySettings, updateSettings } from './store.js';
 import { callFunction } from './supabase.js';
+import { matchHelp, matchFeatures, available } from './hub.jsx';
+import { go } from './ui.jsx';
 
 // FYNZA Assistant: chat with Google Gemini through a server function; the API key never reaches the app.
 const MODES = [['general', 'General', ''], ['tutor', 'Study tutor', 'Explain a topic step by step…'], ['research', 'Research', 'What do you want to research?'], ['writing', 'Writing', 'Paste text to improve…'], ['document', 'Document', 'Paste a document to summarise…'], ['meeting', 'Meeting notes', 'Paste meeting notes…'], ['business', 'Business', 'Describe your business question…'], ['productivity', 'Productivity', 'What goals do you want to plan?'], ['coding', 'Coding', 'Describe the code you need…'], ['translation', 'Translate', 'Text to translate (say the language)…'], ['knowledge', 'Knowledge', 'Ask a question…']];
@@ -38,7 +40,11 @@ export function Assistant() {
     setMsgs(next); setText(''); setBusy(true);
     try {
       const r = await callFunction('ai-chat', { provider: 'gemini', mode: mode === 'general' ? undefined : mode, memory: memoryOn ? st.aiMemory : undefined, messages: next.filter((m) => m.role !== 'error') });
-      setMsgs([...next, { role: 'assistant', content: r.text || '(no answer)' }]);
+      // Real places in FYNZA that match the question (from the app's own feature list, not from the AI)
+      const nav = []; const seen = new Set();
+      matchHelp(t).slice(0, 1).forEach((h) => { if (h[3] && !seen.has(h[3])) { seen.add(h[3]); nav.push([h[0], h[3]]); } });
+      matchFeatures(available(user), t).slice(0, 2).forEach((f) => { if (!seen.has(f.to)) { seen.add(f.to); nav.push([f.name, f.to]); } });
+      setMsgs([...next, { role: 'assistant', content: r.text || '(no answer)', nav: nav.slice(0, 3) }]);
     } catch (x) { setMsgs([...next, { role: 'error', content: x.message }]); }
     setBusy(false);
   };
@@ -59,7 +65,7 @@ export function Assistant() {
       <div className="circle-chips" aria-label="Assistant type">{MODES.map(([k, l]) => <button key={k} className={'chip' + (mode === k ? ' on' : '')} onClick={() => setMode(k)}>{l}</button>)}</div>
       <section className="card pad ai-box">
         {!msgs.length && <p className="muted">Ask Gemini anything. Pick a type above for study help, research, writing, documents, meeting notes, business, coding or translation. Answers come from an AI and can be wrong, and the assistant never posts or sends anything for you. Please do not share passwords or private details. You can send up to 30 messages a day.{memoryOn ? ' Your memory notes are being shared with the assistant.' : ''}</p>}
-        {msgs.map((m, i) => <div key={i} className={'ai-msg ' + m.role}><small className="muted">{m.role === 'user' ? 'You' : m.role === 'error' ? 'Problem' : 'Gemini'}</small><p style={{ whiteSpace: 'pre-wrap' }}>{m.content}</p>{m.role === 'assistant' && <div className="row gap"><button className="btn ghost sm" onClick={() => speak(m.content)}>🔊 Read aloud</button><button className="btn ghost sm" onClick={() => { navigator.clipboard && navigator.clipboard.writeText(m.content).then(() => toast('Copied.')); }}>Copy</button></div>}</div>)}
+        {msgs.map((m, i) => <div key={i} className={'ai-msg ' + m.role}><small className="muted">{m.role === 'user' ? 'You' : m.role === 'error' ? 'Problem' : 'Gemini'}</small><p style={{ whiteSpace: 'pre-wrap' }}>{m.content}</p>{m.nav && m.nav.length > 0 && <div className="row gap wrap">{m.nav.map(([l, to]) => <button key={to} className="btn ghost sm" onClick={() => go(to)}>Open: {l}</button>)}</div>}{m.role === 'assistant' && <div className="row gap"><button className="btn ghost sm" onClick={() => speak(m.content)}>🔊 Read aloud</button><button className="btn ghost sm" onClick={() => { navigator.clipboard && navigator.clipboard.writeText(m.content).then(() => toast('Copied.')); }}>Copy</button></div>}</div>)}
         {busy && <p className="muted">Thinking…</p>}
         <div ref={end} />
       </section>

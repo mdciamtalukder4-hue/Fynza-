@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   IoHome, IoPeople, IoPlayCircle, IoChatbubbleOutline, IoSparkles, IoBookmark, IoImages, IoBriefcase, IoTime, IoCalendar, IoFlag, IoStatsChart,
-  IoShieldCheckmark, IoLockClosed, IoSettings, IoHelpCircle, IoEye, IoList, IoPeopleCircle, IoSearch, IoStar, IoStarOutline, IoCreate, IoNotifications, IoRocket, IoStorefront, IoAdd,
+  IoShieldCheckmark, IoLockClosed, IoSettings, IoHelpCircle, IoEye, IoList, IoPeopleCircle, IoSearch, IoStar, IoStarOutline, IoCreate, IoNotifications, IoRocket, IoStorefront, IoAdd, IoSchool, IoHardwareChip, IoVideocam, IoSettingsSharp,
 } from 'react-icons/io5';
 import { useStore, me, mySettings, updateSettings } from './store.js';
 import { Avatar, go, Empty, toast } from './ui.jsx';
 import { Head } from './more.jsx';
 
 // ---------- Feature directory: every entry opens a page that really exists ----------
+export const CAT_ICON = { social: [IoPeople, '#1F5FE0'], edu: [IoSchool, '#0B5BD3'], work: [IoBriefcase, '#EA7B1E'], ai: [IoHardwareChip, '#6D3AE0'], media: [IoVideocam, '#E8195A'], events: [IoCalendar, '#16A34A'], groups: [IoPeopleCircle, '#5B3FD0'], safe: [IoSettingsSharp, '#1E2A4A'], fav: [IoStar, '#F5A300'], rec: [IoTime, '#0757F5'] };
 export const CATS = [
   ['social', 'Social', 'Connect with people, build your network', 'c-social'], ['edu', 'Education', 'Learn, grow and explore knowledge', 'c-edu'],
   ['work', 'Business & Work', 'Work smarter, achieve more', 'c-work'], ['ai', 'AI Assistant', 'Get smart help with AI technology', 'c-ai'],
@@ -115,10 +116,10 @@ export function FeatureHub() {
         <section className="card pad hub-quick"><div className="row gap"><h4 className="hub-h grow">🔥 Quick Access</h4><button className="btn ghost sm" onClick={() => setView('all')}>See All ›</button></div>
           <div className="hub-qrow">{quick.map((f) => { const I = f.icon; return <button key={f.id} className="hub-qi" onClick={() => go(f.to)}><I size={26} color={f.color} /><small>{f.name}</small></button>; })}</div></section>
         <h4 className="hub-cath">Feature Categories</h4>
-        <div className="hub-cats">{CATS.map(([c, label, sub, cls]) => { const n = list.filter((f) => f.cat === c).length; return n ? <button key={c} className={'hub-cat ' + cls} onClick={() => setCat(c)}><span className="hub-cat-t"><b>{label}</b><small>{sub}</small></span><span className="hub-cat-go">›</span></button> : null; })}</div>
+        <div className="hub-cats">{CATS.map(([c, label, sub, cls]) => { const n = list.filter((f) => f.cat === c).length; return n ? <button key={c} className={'hub-cat ' + cls} onClick={() => setCat(c)}>{(() => { const [CI, cc] = CAT_ICON[c]; return <CI className="hub-cat-ic" size={28} color={cc} />; })()}<span className="hub-cat-t"><b>{label}</b><small>{sub}</small></span><span className="hub-cat-go">›</span></button> : null; })}</div>
         <div className="hub-cats">
-          <button className="hub-cat c-fav" onClick={() => setView('fav')}><span className="hub-cat-t"><b>Your Favorites</b><small>Quick access to your favorite features</small></span><span className="hub-cat-go">›</span></button>
-          <button className="hub-cat c-rec" onClick={() => setView('recent')}><span className="hub-cat-t"><b>Recently Used</b><small>Continue where you left off</small></span><span className="hub-cat-go">›</span></button>
+          <button className="hub-cat c-fav" onClick={() => setView('fav')}><IoStar className="hub-cat-ic" size={34} color="#F5A300" /><span className="hub-cat-t"><b>Your Favorites</b><small>Quick access to your favorite features</small></span><span className="hub-cat-go">›</span></button>
+          <button className="hub-cat c-rec" onClick={() => setView('recent')}><IoTime className="hub-cat-ic" size={34} color="#0757F5" /><span className="hub-cat-t"><b>Recently Used</b><small>Continue where you left off</small></span><span className="hub-cat-go">›</span></button>
         </div>
         <div className="hub-banner"><span className="grow"><b>Explore More with FYNZA</b><small>A smarter, more connected social experience</small></span><button onClick={() => setView('all')}>Start Exploring ›</button></div>
         <small className="muted pad">Tap the star on any feature to pin it to your Quick Access. Only features available to your account are shown.</small></>}
