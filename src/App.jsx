@@ -88,7 +88,21 @@ export default function App() {
   // Phone Back: step back through pages; at the very first page ask once more before leaving the app.
   useEffect(() => {
     // Android app: take over the phone Back button (works even when WebView skips history entries).
-    let capApp = null; try { capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; } catch (e) { capApp = null; }
+    let capApp = null;
+    try { const C = window.Capacitor; capApp = (C && C.Plugins && C.Plugins.App) || (C && C.isNativePlatform && C.isNativePlatform() && C.registerPlugin ? C.registerPlugin('App') : null); } catch (e) { capApp = null; }
+    let cleanup = () => {};
+    const webGuard = () => {
+      try { history.replaceState({ ...(history.state || {}), fzInit: 1 }, '', location.href); history.pushState({ fzRoot: 1 }, '', location.href); } catch (e) { return; }
+      let timer = 0;
+      const onPop = (e) => {
+        if (!(e.state && e.state.fzInit)) return;
+        toast('Press Back again to exit FYNZA.');
+        clearTimeout(timer);
+        timer = setTimeout(() => { try { if (history.state && history.state.fzInit) history.pushState({ fzRoot: 1 }, '', location.href); } catch (x) { /* ignore */ } }, 2500);
+      };
+      window.addEventListener('popstate', onPop);
+      cleanup = () => { window.removeEventListener('popstate', onPop); clearTimeout(timer); };
+    };
     if (capApp && typeof capApp.addListener === 'function') {
       let last = 0, handle = null, gone = false;
       const isRoot = () => ['', '#', '#/', '#/feed'].includes(location.hash.replace(/\?.*$/, ''));
@@ -97,26 +111,17 @@ export default function App() {
         if (!isRoot()) {
           const before = location.hash;
           history.back();
-          // nothing to go back to (page was opened directly): fall back to the home feed
           setTimeout(() => { if (location.hash === before) go('#/feed'); }, 250);
           return;
         }
         if (Date.now() - last < 2200) { try { capApp.exitApp(); } catch (e) { /* ignore */ } return; }
         last = Date.now(); toast('Press Back again to exit FYNZA.');
       };
-      try { Promise.resolve(capApp.addListener('backButton', onBack)).then((h) => { handle = h; if (gone && h && h.remove) h.remove(); }).catch(() => {}); } catch (e) { /* ignore */ }
-      return () => { gone = true; if (handle && handle.remove) handle.remove(); };
+      try { Promise.resolve(capApp.addListener('backButton', onBack)).then((h) => { handle = h; if (gone && h && h.remove) h.remove(); }).catch(() => { if (!gone) webGuard(); }); } catch (e) { webGuard(); }
+      return () => { gone = true; if (handle && handle.remove) handle.remove(); cleanup(); };
     }
-    try { history.replaceState({ ...(history.state || {}), fzInit: 1 }, '', location.href); history.pushState({ fzRoot: 1 }, '', location.href); } catch (e) { return undefined; }
-    let timer = 0;
-    const onPop = (e) => {
-      if (!(e.state && e.state.fzInit)) return;
-      toast('Press Back again to exit FYNZA.');
-      clearTimeout(timer);
-      timer = setTimeout(() => { try { if (history.state && history.state.fzInit) history.pushState({ fzRoot: 1 }, '', location.href); } catch (x) { /* ignore */ } }, 2500);
-    };
-    window.addEventListener('popstate', onPop);
-    return () => { window.removeEventListener('popstate', onPop); clearTimeout(timer); };
+    webGuard();
+    return () => cleanup();
   }, []);
   const doRefresh = async () => { setTick((t) => t + 1); try { await refreshAll(); } catch (e) { /* errors are shown by the store */ } };
   const pr = usePullRefresh(!!user, doRefresh);

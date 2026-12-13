@@ -142,15 +142,15 @@ function Stories({ creating, setCreating }) {
   return (
     <>
       <div className="stories" aria-label="Stories">
-        {!authors.includes(user.id) && <button className="story add" onClick={() => setCreating(true)} aria-label="Create story">
-          <Avatar user={user} size={64} /><i className="plus"><IoAdd size={16} /></i><span>Your story</span>
-        </button>}
+        <button className="story add" onClick={() => setCreating(true)} aria-label="Create story">
+          <Avatar user={user} size={64} /><i className="plus"><IoAdd size={16} /></i><span>Create story</span>
+        </button>
         {authors.map((au) => {
           const a = s.users[au];
           const first = ordered.find((x) => x.author === au);
           return (
             <button key={au} className="story" onClick={() => setView(ordered.indexOf(first))}>
-              <Avatar user={a} size={64} ring seen={allSeen(visible.filter((x) => x.author === au))} />{au === user.id && <i className="plus" role="button" aria-label="Add to your story" onClick={(e) => { e.stopPropagation(); setCreating(true); }}><IoAdd size={16} /></i>}<span>{au === user.id ? 'Your story' : a?.name.split(' ')[0]}</span>
+              <Avatar user={a} size={64} ring seen={allSeen(visible.filter((x) => x.author === au))} /><span>{au === user.id ? 'Your story' : a?.name.split(' ')[0]}</span>
             </button>
           );
         })}
@@ -264,14 +264,17 @@ function StoryCreate({ onClose }) {
   );
 }
 
+const RX_SET = [['like', 'Like'], ['love', 'Love'], ['care', 'Care'], ['haha', 'Haha'], ['wow', 'Wow'], ['sad', 'Sad'], ['angry', 'Angry']];
+const RX_EMOJI = { like: '👍', love: '❤️', care: '🥰', haha: '😂', wow: '😮', sad: '😢', angry: '😡' };
+const RxOrEmoji = ({ v }) => (RX_EMOJI[v] ? <RxIcon type={v} size={26} /> : <span style={{ fontSize: 22 }}>{v}</span>);
 function StoryReply({ st, pause }) {
   const s = useStore();
   const [t, setT] = useState(''); const [busy, setBusy] = useState(false); const [open, setOpen] = useState(false);
   const online = !!me(s)?.cloud;
   const [mine, setMine] = useState('');
   const react = async (e) => {
-    if (!online || !st.cloud) return sendTo(e);
-    try { await reactStory(st.id, e); setMine(e); toast('You reacted ' + e); } catch (x) { toast('Could not react: ' + x.message); }
+    if (!online || !st.cloud) return sendTo(RX_EMOJI[e] || e);
+    try { await reactStory(st.id, e); setMine(e); toast('You reacted: ' + (RX_SET.find((x) => x[0] === e) || [e, e])[1]); } catch (x) { toast('Could not react: ' + x.message); }
   };
   const sendTo = async (text) => {
     if (!text.trim() || busy) return; setBusy(true);
@@ -285,10 +288,10 @@ function StoryReply({ st, pause }) {
   };
   return (
     <div className="story-reply" onPointerDown={(e) => e.stopPropagation()}>
-      <div className="story-emo always">{['❤️', '🔥', '😂', '😮', '😢', '👏'].map((e) => <button key={e} className={mine === e ? 'on' : ''} onClick={() => react(e)}>{e}</button>)}</div>
+      <div className="story-emo always">{RX_SET.map(([k, lab]) => <button key={k} className={mine === k ? 'on' : ''} aria-label={lab} onClick={() => react(k)}><RxIcon type={k} size={34} /></button>)}</div>
       <form onSubmit={(e) => { e.preventDefault(); sendTo(t); }}>
         <input aria-label="Reply to story" placeholder="Send message" maxLength={300} value={t} onFocus={() => { pause(true); setOpen(true); }} onBlur={() => { pause(false); setTimeout(() => setOpen(false), 200); }} onChange={(e) => setT(e.target.value)} />
-        {t.trim() ? <button className="story-send" disabled={busy}>Send</button> : <button type="button" className="story-heart" aria-label="Send a heart" onClick={() => react('❤️')}>♡</button>}
+        {t.trim() ? <button className="story-send" disabled={busy}>Send</button> : <button type="button" className="story-heart" aria-label="Send a heart" onClick={() => react('love')}>♡</button>}
       </form>
     </div>
   );
@@ -342,12 +345,15 @@ export function StoryView({ list, start, onClose }) {
       {online && st.cloud && (st.poll || st.question) && <StorySticker key={st.id} st={st} owner={st.author === s.me} pause={(v) => { paused.current = v; }} />}
       {st.author !== s.me && <StoryReply key={st.id} st={st} pause={(v) => { paused.current = v; }} />}
       {st.author === s.me && online && <button className="btn ghost sm story-views" onClick={showViewers}>👁 Viewers</button>}
-      {vw && <Sheet title={'Seen by ' + vw.length} onClose={() => { setVw(null); paused.current = false; }}>{vw.length ? vw.map((v) => <a key={v.id} className="menu-item" href={'#/profile/' + v.id}><Avatar user={{ name: v.name, avatar: v.avatar_url }} size={32} /> <span className="grow">{v.name}</span> {v.emoji && <span style={{ fontSize: 22 }}>{v.emoji}</span>} <small className="muted">{timeAgo(new Date(v.viewed_at).getTime())}</small></a>) : <p className="muted pad">No one has seen this story yet.</p>}</Sheet>}
+      {vw && <Sheet title={'Seen by ' + vw.length} onClose={() => { setVw(null); paused.current = false; }}>{vw.length ? vw.map((v) => <a key={v.id} className="menu-item" href={'#/profile/' + v.id}><Avatar user={{ name: v.name, avatar: v.avatar_url }} size={32} /> <span className="grow">{v.name}</span> {v.emoji && <RxOrEmoji v={v.emoji} />} <small className="muted">{timeAgo(new Date(v.viewed_at).getTime())}</small></a>) : <p className="muted pad">No one has seen this story yet.</p>}</Sheet>}
       <button className="icon-btn story-dots" aria-label="More" onClick={() => { paused.current = true; setDots(true); }}>⋯</button>
       {dots && <Sheet title="Story" onClose={() => { setDots(false); paused.current = false; }}>
         {st.author === s.me ? <>
-          {online && <button className="menu-item" onClick={() => { setDots(false); showViewers(); }}>Viewers</button>}
-          <button className="menu-item danger" onClick={() => { deleteStory(st.id); setDots(false); onClose(); toast('Story deleted.'); }}>Delete story</button>
+          <button className="menu-item danger" onClick={() => { deleteStory(st.id); setDots(false); onClose(); toast('Story deleted.'); }}>Delete</button>
+          <button className="menu-item" onClick={() => { setDots(false); onClose(); go('#/archive'); }}>Story archive (stories are kept here after 24 hours)</button>
+          {st.img && <a className="menu-item" href={st.img} download={'fynza-story-' + st.id + '.jpg'} onClick={() => setDots(false)}>Save photo</a>}
+          {online && <button className="menu-item" onClick={() => { setDots(false); showViewers(); }}>Viewers and reactions</button>}
+          <button className="menu-item" onClick={() => { setDots(false); onClose(); go('#/close-friends'); }}>Go to story settings</button>
         </> : <>
           <button className="menu-item" onClick={() => { setDots(false); paused.current = false; askReport('user', st.author); }}>Report story</button>
         </>}

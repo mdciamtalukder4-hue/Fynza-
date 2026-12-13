@@ -332,7 +332,6 @@ export function MenuPage() {
   const reqs = s.requests.filter((r) => r.to === user.id).length;
   const tiles = [
     ['Dashboard', '#/dashboard', IoStatsChart, '#1F4FE0'],
-    ['All features', '#/features', IoSparkles, '#7C3AED'],
     ['Creator Dashboard', '#/studio', IoStatsChart, '#0EA5E9'],
     ['Messages', '#/messenger', IoChatbubbleOutline, '#7C3AED'],
     ['Groups', '#/groups', IoPeopleCircle, '#2563EB'],
@@ -370,9 +369,10 @@ export function MenuPage() {
   return (
     <div className="stack mn-top">
       <a className="card mn-prof" href={'#/profile/' + user.id}><Avatar user={user} size={52} /><div className="grow"><b>{user.name}</b><small className="muted" style={{ display: 'block' }}>View your profile</small></div><IoChevronForward className="chev" /></a>
-      <button className="card mn-prof" onClick={invite} style={{ border: 0, textAlign: 'left', color: 'inherit' }}><span className="m-ic" style={{ background: 'linear-gradient(145deg,#F43F5Ebb,#F43F5E)' }}><IoHeart size={20} color="#fff" /></span><b className="grow">Invite friends</b></button>
+      <a className="card mn-prof" href="#/features"><span className="m-ic" style={{ background: 'linear-gradient(145deg,#7C3AEDbb,#7C3AED)' }}><IoSparkles size={20} color="#fff" /></span><b className="grow">All features</b><IoChevronForward color="#8A99B8" /></a>
       <div className="mn-grid">
         {tiles.map(([l, h, I, c, n]) => <a key={l} className="mn-tile" href={h}><span className="m-ic" style={{ background: 'linear-gradient(145deg,' + c + 'bb,' + c + ')' }}><I size={20} color="#fff" /></span><span>{l}</span>{n > 0 && <i className="badge">{n}</i>}</a>)}
+        <button className="mn-tile" onClick={invite} style={{ border: 0, font: 'inherit', color: 'inherit' }}><span className="m-ic" style={{ background: 'linear-gradient(145deg,#F43F5Ebb,#F43F5E)' }}><IoHeart size={20} color="#fff" /></span><span>Invite friends</span></button>
       </div>
       <Sec k="set" title="Settings & privacy" icon={IoSettings}>
         <a href="#/settings"><span>Settings</span></a>
