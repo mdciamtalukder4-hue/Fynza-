@@ -178,7 +178,7 @@ export const clearNotifs = (meId) => rest('notifications?user_id=eq.' + meId, { 
 export const visit = (profileId) => rest('rpc/record_visit', { method: 'POST', body: { p_profile: profileId } });
 export const deleteVisit = (id) => rest('profile_visits?id=eq.' + id, { method: 'DELETE' });
 export const clearVisitsOnline = (meId) => rest('profile_visits?profile_id=eq.' + meId, { method: 'DELETE' });
-export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff', 'pinnedChats', 'circles', 'collections', 'drafts', 'textScale', 'reduceMotion', 'templates', 'aiMemory', 'aiMemoryOn','chatFolders','snoozed','quietHours','favFeatures','personalize','restricted','storyDefaultClose'];
+export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff', 'pinnedChats', 'circles', 'collections', 'drafts', 'textScale', 'reduceMotion', 'templates', 'aiMemory', 'aiMemoryOn','chatFolders','snoozed','quietHours','favFeatures','personalize','restricted','storyDefaultClose','lang'];
 export async function saveSettings(meId, patch, allPrefs) {
   const row = {}; for (const [k, v] of Object.entries(patch)) if (settingsToRow[k]) row[settingsToRow[k]] = v;
   if (allPrefs && PREF_KEYS.some((k) => k in patch)) { const pr = {}; PREF_KEYS.forEach((k) => { if (allPrefs[k] !== undefined) pr[k] = allPrefs[k]; }); row.prefs = pr; }
@@ -435,3 +435,15 @@ export async function reactionsFor(ids) {
 }
 
 export const setDisappear = (convId, secs) => rest('rpc/set_disappear', { method: 'POST', body: { p_conv: convId, p_secs: secs || null } });
+
+// ---------- study rooms ----------
+export const myStudyRooms = () => rpcP('my_study_rooms');
+export const publicStudyRooms = () => rpcP('public_study_rooms');
+export const createStudyRoom = (name, topic, isPublic) => rpcP('create_study_room', { p_name: name, p_topic: topic, p_public: !!isPublic });
+export const joinStudyRoom = (code, room) => rpcP('join_study_room', { p_code: code || '', p_room: room || null });
+export const leaveStudyRoom = (room) => rpcP('leave_study_room', { p_room: room });
+export const deleteStudyRoom = (room) => rpcP('delete_study_room', { p_room: room });
+export const studySetStatus = (room, status, min) => rpcP('study_set_status', { p_room: room, p_status: status, p_min: min || 0 });
+export const studyRoomPeople = (room) => rpcP('study_room_people', { p_room: room });
+export const studyRoomSay = (room, body) => rpcP('study_room_say', { p_room: room, p_body: body });
+export const studyRoomMsgs = (room) => rpcP('study_room_msgs_get', { p_room: room });

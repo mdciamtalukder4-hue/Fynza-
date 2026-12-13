@@ -1,3 +1,5 @@
+import { t, pickLang, setLang, LANGS } from './i18n.js';
+import { StudyRooms, StudyRoom } from './rooms.jsx';
 import { Dashboard, FeatureHub, CommandCenter, trackRoute, Tour } from './hub.jsx';
 import { PrivacyCenter, PrivacyCheck } from './privacy.jsx';
 import { StudyTimer } from './study.jsx';
@@ -83,6 +85,7 @@ export default function App() {
   const tscale = (user && mySettings(s).textScale) || 1; const rmotion = !!(user && mySettings(s).reduceMotion);
   useEffect(() => { document.body.style.zoom = tscale === 1 ? '' : String(tscale); document.documentElement.classList.toggle('reduce-motion', rmotion); }, [tscale, rmotion]);
   const [tick, setTick] = useState(0);
+  setLang(pickLang(mySettings(s).lang || (() => { try { return localStorage.getItem('fz_lang'); } catch (e) { return ''; } })(), user?.country));
   const [plus, setPlus] = useState(false);
   useBackClose(() => setPlus(false), plus);
   // Phone Back: step back through pages; at the very first page ask once more before leaving the app.
@@ -155,6 +158,8 @@ export default function App() {
     case 'library': page = <MediaLibrary />; break;
     case 'challenges': page = <Challenges />; break;
     case 'study': page = <StudyTimer />; break;
+    case 'rooms': page = <StudyRooms />; break;
+    case 'room': page = <StudyRoom id={arg} />; break;
     case 'work': page = <Work id={arg} />; break;
     case 'admin': page = <Admin />; break;
     case 'market': page = <MarketGate />; break;
@@ -240,7 +245,7 @@ export default function App() {
       <nav className="tabbar" aria-label="Main">
         {TABS.map(([k, label, I, IA]) => {
           const Ic = active === k ? IA : I;
-          return <a key={k} href={'#/' + k} className={active === k ? 'on' : ''} onClick={() => { if (active === k) { window.scrollTo({ top: 0, behavior: 'smooth' }); doRefresh(); } }}><Ic size={25} /><span>{label}</span>{k === 'friends' && reqs > 0 && <i className="badge">{reqs}</i>}</a>;
+          return <a key={k} href={'#/' + k} className={active === k ? 'on' : ''} onClick={() => { if (active === k) { window.scrollTo({ top: 0, behavior: 'smooth' }); doRefresh(); } }}><Ic size={25} /><span>{t(label)}</span>{k === 'friends' && reqs > 0 && <i className="badge">{reqs}</i>}</a>;
         })}
       </nav>
       <CallLayer />

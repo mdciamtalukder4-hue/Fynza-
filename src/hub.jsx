@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { useEffect, useMemo, useState } from 'react';
 import {
   IoHome, IoPeople, IoPlayCircle, IoChatbubbleOutline, IoSparkles, IoBookmark, IoImages, IoBriefcase, IoTime, IoCalendar, IoFlag, IoStatsChart,
@@ -27,6 +28,7 @@ export const FEATURES = [
   { id: 'messages', name: 'Messages', cat: 'social', icon: IoChatbubbleOutline, color: '#7C3AED', to: '#/messenger', about: 'Private chats and group chats with voice, photos, folders and disappearing messages.' },
   { id: 'closefriends', name: 'Close friends', cat: 'social', icon: IoPeople, color: '#16A34A', to: '#/close-friends', cloud: true, about: 'A smaller list for sharing stories privately.' },
   { id: 'assistant', name: 'AI Assistant', cat: 'ai', icon: IoSparkles, color: '#7C3AED', to: '#/assistant', cloud: true, about: 'Ask questions, get writing help, summaries, translations and study help.' },
+  { id: 'rooms', name: 'Study rooms', cat: 'edu', icon: IoPeopleCircle, color: '#0B5BD3', to: '#/rooms', cloud: true, about: 'Study together: see who is focusing and chat in a room.' },
   { id: 'studytimer', name: 'Study timer', cat: 'edu', icon: IoTime, color: '#7C3AED', to: '#/study', about: 'Focus and break timer that tracks your study time on this phone.' },
   { id: 'school', name: 'School workspace', cat: 'edu', icon: IoBriefcase, color: '#0F766E', to: '#/work', cloud: true, about: 'Classes with announcements, assignments, quizzes, attendance and notes.' },
   { id: 'company', name: 'Company workspace', cat: 'work', icon: IoBriefcase, color: '#0F766E', to: '#/work', cloud: true, about: 'Teams with tasks, projects, meetings, announcements and roles.' },
@@ -105,21 +107,21 @@ export function FeatureHub() {
   return (
     <div className="stack hub-page">
       <div className="hub-hero"><button className="icon-btn" aria-label="Back" onClick={() => window.history.back()}>←</button>
-        <div className="grow"><h2>All Features</h2><p>Discover and explore all amazing features</p></div><span className="hub-star" aria-hidden="true"><IoStar size={40} color="#fff" /></span></div>
-      <label className="hub-search"><IoSearch /><input type="search" placeholder="Search features..." aria-label="Search features" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <div className="grow"><h2>{t('All features')}</h2><p>Discover and explore all amazing features</p></div><span className="hub-star" aria-hidden="true"><IoStar size={40} color="#fff" /></span></div>
+      <label className="hub-search"><IoSearch /><input type="search" placeholder={t('Search features...')} aria-label="Search features" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       {q.trim() ? (hits.length ? <section className="card pad">{hits.map((f) => <Tile key={f.id} f={f} st={st} star />)}</section> : <Empty title="No feature found" text="Try another word, like “study”, “privacy” or “meeting”." />)
         : C ? showList(C[1], list.filter((f) => f.cat === cat), 'Nothing here for your account yet.')
         : view === 'fav' ? showList('Your Favorites', favs, 'Tap the star next to any feature to pin it here.')
         : view === 'recent' ? showList('Recently Used', [...recent, ...often.filter((f) => !recent.includes(f))], 'Features you open will show up here.')
         : view === 'all' ? showList('All features', list, '')
         : <>
-        <section className="card pad hub-quick"><div className="row gap"><h4 className="hub-h grow">🔥 Quick Access</h4><button className="btn ghost sm" onClick={() => setView('all')}>See All ›</button></div>
+        <section className="card pad hub-quick"><div className="row gap"><h4 className="hub-h grow">🔥 {t('Quick Access')}</h4><button className="btn ghost sm" onClick={() => setView('all')}>See All ›</button></div>
           <div className="hub-qrow">{quick.map((f) => { const I = f.icon; return <button key={f.id} className="hub-qi" onClick={() => go(f.to)}><I size={26} color={f.color} /><small>{f.name}</small></button>; })}</div></section>
-        <h4 className="hub-cath">Feature Categories</h4>
-        <div className="hub-cats">{CATS.map(([c, label, sub, cls]) => { const n = list.filter((f) => f.cat === c).length; return n ? <button key={c} className={'hub-cat ' + cls} onClick={() => setCat(c)}>{(() => { const [CI, cc] = CAT_ICON[c]; return <CI className="hub-cat-ic" size={28} color={cc} />; })()}<span className="hub-cat-t"><b>{label}</b><small>{sub}</small></span><span className="hub-cat-go">›</span></button> : null; })}</div>
+        <h4 className="hub-cath">{t('Feature Categories')}</h4>
+        <div className="hub-cats">{CATS.map(([c, label, sub, cls]) => { const n = list.filter((f) => f.cat === c).length; return n ? <button key={c} className={'hub-cat ' + cls} onClick={() => setCat(c)}>{(() => { const [CI, cc] = CAT_ICON[c]; return <CI className="hub-cat-ic" size={28} color={cc} />; })()}<span className="hub-cat-t"><b>{t(label)}</b><small>{sub}</small></span><span className="hub-cat-go">›</span></button> : null; })}</div>
         <div className="hub-cats">
-          <button className="hub-cat c-fav" onClick={() => setView('fav')}><IoStar className="hub-cat-ic" size={34} color="#F5A300" /><span className="hub-cat-t"><b>Your Favorites</b><small>Quick access to your favorite features</small></span><span className="hub-cat-go">›</span></button>
-          <button className="hub-cat c-rec" onClick={() => setView('recent')}><IoTime className="hub-cat-ic" size={34} color="#0757F5" /><span className="hub-cat-t"><b>Recently Used</b><small>Continue where you left off</small></span><span className="hub-cat-go">›</span></button>
+          <button className="hub-cat c-fav" onClick={() => setView('fav')}><IoStar className="hub-cat-ic" size={34} color="#F5A300" /><span className="hub-cat-t"><b>{t('Your Favorites')}</b><small>Quick access to your favorite features</small></span><span className="hub-cat-go">›</span></button>
+          <button className="hub-cat c-rec" onClick={() => setView('recent')}><IoTime className="hub-cat-ic" size={34} color="#0757F5" /><span className="hub-cat-t"><b>{t('Recently Used')}</b><small>Continue where you left off</small></span><span className="hub-cat-go">›</span></button>
         </div>
         <div className="hub-banner"><span className="grow"><b>Explore More with FYNZA</b><small>A smarter, more connected social experience</small></span><button onClick={() => setView('all')}>Start Exploring ›</button></div>
         <small className="muted pad">Tap the star on any feature to pin it to your Quick Access. Only features available to your account are shown.</small></>}

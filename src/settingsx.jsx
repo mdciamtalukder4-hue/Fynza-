@@ -1,3 +1,4 @@
+import { t, getLang, LANGS } from './i18n.js';
 import { useEffect, useRef, useState } from 'react';
 import {
   IoPerson, IoShieldCheckmark, IoLockClosed, IoBriefcase, IoStatsChart, IoStar, IoTime, IoEye, IoBan, IoList, IoCash, IoHelpCircle, IoLogOut, IoChevronForward,
@@ -179,6 +180,7 @@ export function Settings({ cat }) {
     { t: 'Quiet hours', w: 'quiet hours silence night', cat: 'notifications', sheet: 'notifs' },
     { t: 'Hidden words', w: 'hidden words filter hide mute', cat: 'content', sheet: 'hidden' },
     { t: 'Muted people', w: 'muted mute unmute', cat: 'content', sheet: 'muted' },
+    { t: 'Language', w: 'language bangla bengali hindi arabic spanish french translate', cat: 'app', sheet: 'lang' },
     { t: 'Restricted accounts', w: 'restrict restricted limit comments', cat: 'privacy', sheet: 'restricted' },
     { t: 'Story privacy', w: 'story stories close friends default audience', cat: 'privacy', sheet: 'storyprivacy' },
     { t: 'Not interested posts', w: 'not interested hidden posts', cat: 'content', sheet: 'notint' },
@@ -249,6 +251,7 @@ export function Settings({ cat }) {
       case 'app': return (<>
         <Group title="Appearance and data">{R(IoMoon, 'Dark mode and data saver', (st.darkMode ? 'Dark' : 'Light') + (ds ? ', data saver on' : ''), 'display', '#475569')}{R(IoServer, 'Clear cache', 'Free space used by saved files', 'cache', '#475569')}</Group>
         <Group title="App">
+          <Row icon={IoGlobe} color="#0757F5" title={t('Language')} hint={(LANGS.find((x) => x[0] === getLang()) || [])[1] + (st.lang ? '' : ' (automatic)')} onClick={() => setSheet('lang')} />
           <Row icon={IoCheckmarkCircle} color="#475569" title="About FYNZA" hint={'Version: ' + process.env.FYNZA_VER} onClick={() => toast('FYNZA ' + process.env.FYNZA_VER)} right={<span />} />
           {apk && <Row icon={IoCheckmarkCircle} color="#1F4FE0" title={'Android app: latest ' + (apk.ver ? 'v' + apk.ver : 'build ' + apk.n)} hint={'Tap to download (' + apk.mb + ' MB)'} onClick={() => window.open(apk.url, '_blank')} right={<span />} />}
           {s.demoOn && <button className="btn ghost" onClick={() => { clearDemo(); toast('Demo data removed.'); }}>Remove demo people &amp; posts</button>}
@@ -278,7 +281,7 @@ export function Settings({ cat }) {
             <IoChevronForward color="#8A99B8" />
           </section>
           <section className="card set-group">
-            {CATS.map(([c, title, hint, I, color]) => <Row key={c} icon={I} color={color} title={title} hint={hint} onClick={() => go('#/settings/' + c)} />)}
+            {CATS.map(([c, title, hint, I, color]) => <Row key={c} icon={I} color={color} title={t(title)} hint={hint} onClick={() => go('#/settings/' + c)} />)}
           </section>
           <Row icon={IoStatsChart} color="#1F4FE0" title="Dashboard" hint="Your overview and shortcuts" to="#/dashboard" />
         </>}
@@ -330,6 +333,11 @@ export function Settings({ cat }) {
       {sheet === 'cache' && <Sheet title="Clear cache" onClose={() => setSheet('')}><Group title="Cache"><p className="muted">Clears saved video positions, recent searches, feature shortcuts history and files your browser stored for speed. Your account, posts, messages and settings are not touched.</p><button className="btn primary" onClick={clearCache}>Clear cache</button></Group></Sheet>}
       {sheet === 'hidden' && <Sheet title="Hidden words" onClose={() => setSheet('')}><HiddenWords /></Sheet>}
       {sheet === 'notint' && <Sheet title="Not interested" onClose={() => setSheet('')}><Group title="Hidden posts"><p className="muted">Posts you marked "Not interested" are hidden from your feed.</p><button className="btn ghost" disabled={!(st.notInterested || []).length} onClick={() => { updateSettings({ notInterested: [] }); toast('Cleared. Those posts can show up again.'); }}>Show them again</button></Group></Sheet>}
+      {sheet === 'lang' && <Sheet title={t('Language')} onClose={() => setSheet('')}><Group title={t('Language')}>
+        <button className={'set-row' + (!st.lang ? ' on' : '')} onClick={() => { updateSettings({ lang: '' }); try { localStorage.removeItem('fz_lang'); } catch (e) { /* ignore */ } toast('Language follows your country and phone.'); }}><span className="set-tx"><b>Automatic</b><small>Uses your country, then your phone's language</small></span>{!st.lang && <span>✓</span>}</button>
+        {LANGS.map(([c, nm]) => <button key={c} className={'set-row' + (st.lang === c ? ' on' : '')} onClick={() => { updateSettings({ lang: c }); try { localStorage.setItem('fz_lang', c); } catch (e) { /* ignore */ } }}><span className="set-tx"><b>{nm}</b></span>{st.lang === c && <span>✓</span>}</button>)}
+        <small className="muted">Menus, navigation and settings titles are translated. Other text and everything people post stay as written. Translations are machine-made and may have mistakes.</small>
+      </Group></Sheet>}
       {sheet === 'restricted' && <Sheet title="Restricted accounts" onClose={() => setSheet('')}><Group title="Restricted accounts">
         {restricted.length === 0 && <p className="muted">Nobody is restricted. Restricting hides someone's comments on your posts from you, without blocking them or telling them. Use the ⋯ menu on their profile.</p>}
         {restricted.map((u) => <div className="person" key={u.id}><Avatar user={u} size={40} /><b className="grow">{u.name}</b><button className="btn ghost sm" onClick={() => toggleRestrict(u.id)}>Remove</button></div>)}

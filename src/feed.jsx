@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { confirmSendLinks } from './linksafe.js';
 import { MusicPicker } from './musicx.jsx';
 import { useRef, useState, useEffect, useMemo } from 'react';
@@ -9,6 +10,7 @@ import {
   isMuted,
 } from './store.js';
 import { askReport, SponsoredSlot } from './monet.jsx';
+import { HighlightPicker } from './profile.jsx';
 import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing, useBackClose } from './ui.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { trackView } from './views.js';
@@ -143,14 +145,14 @@ function Stories({ creating, setCreating }) {
     <>
       <div className="stories" aria-label="Stories">
         <button className="story add" onClick={() => setCreating(true)} aria-label="Create story">
-          <Avatar user={user} size={64} /><i className="plus"><IoAdd size={16} /></i><span>Create story</span>
+          <Avatar user={user} size={64} /><i className="plus"><IoAdd size={16} /></i><span>{t('Create story')}</span>
         </button>
         {authors.map((au) => {
           const a = s.users[au];
           const first = ordered.find((x) => x.author === au);
           return (
             <button key={au} className="story" onClick={() => setView(ordered.indexOf(first))}>
-              <Avatar user={a} size={64} ring seen={allSeen(visible.filter((x) => x.author === au))} /><span>{au === user.id ? 'Your story' : a?.name.split(' ')[0]}</span>
+              <Avatar user={a} size={64} ring seen={allSeen(visible.filter((x) => x.author === au))} /><span>{au === user.id ? t('Your story') : a?.name.split(' ')[0]}</span>
             </button>
           );
         })}
@@ -306,6 +308,7 @@ export function StoryView({ list, start, onClose }) {
   const down = useRef(0);
   const [vw, setVw] = useState(null); // viewers list sheet
   const [roff, setRoff] = useState({});
+  const [hl, setHl] = useState(null);
   const [dots, setDots] = useState(false);
   const st = list[i];
   const online = !!me(s)?.cloud;
@@ -347,6 +350,7 @@ export function StoryView({ list, start, onClose }) {
       {st.author !== s.me && (roff[st.id] ?? st.repliesOff) && <div className="story-reply"><small className="muted" style={{ color: '#fff', opacity: .85 }}>Replies and reactions are turned off for this story.</small></div>}
       {st.author !== s.me && !(roff[st.id] ?? st.repliesOff) && <StoryReply key={st.id} st={st} pause={(v) => { paused.current = v; }} />}
       {st.author === s.me && online && <button className="btn ghost sm story-views" onClick={showViewers}>👁 Viewers</button>}
+      {hl && <HighlightPicker story={hl} onClose={() => { setHl(null); paused.current = false; }} />}
       {vw && <Sheet title={'Seen by ' + vw.length} onClose={() => { setVw(null); paused.current = false; }}>{vw.length ? vw.map((v) => <a key={v.id} className="menu-item" href={'#/profile/' + v.id}><Avatar user={{ name: v.name, avatar: v.avatar_url }} size={32} /> <span className="grow">{v.name}</span> {v.emoji && <RxOrEmoji v={v.emoji} />} <small className="muted">{timeAgo(new Date(v.viewed_at).getTime())}</small></a>) : <p className="muted pad">No one has seen this story yet.</p>}</Sheet>}
       <button className="icon-btn story-dots" aria-label="More" onClick={() => { paused.current = true; setDots(true); }}>⋯</button>
       {dots && <Sheet title="Story" onClose={() => { setDots(false); paused.current = false; }}>
@@ -354,6 +358,7 @@ export function StoryView({ list, start, onClose }) {
           <button className="menu-item danger" onClick={() => { deleteStory(st.id); setDots(false); onClose(); toast('Story deleted.'); }}>Delete</button>
           <button className="menu-item" onClick={() => { setDots(false); onClose(); go('#/archive'); }}>Story archive (stories are kept here after 24 hours)</button>
           {st.img && <a className="menu-item" href={st.img} download={'fynza-story-' + st.id + '.jpg'} onClick={() => setDots(false)}>Save photo</a>}
+          {st.cloud && <button className="menu-item" onClick={() => { setDots(false); paused.current = true; setHl(st); }}>Add to highlight</button>}
           {online && <button className="menu-item" onClick={() => { setDots(false); showViewers(); }}>Viewers and reactions</button>}
           {st.cloud && <button className="menu-item" onClick={async () => { setDots(false); const off = !(roff[st.id] ?? st.repliesOff); try { await setStoryReplies(st.id, off); setRoff({ ...roff, [st.id]: off }); toast(off ? 'Replies and reactions turned off.' : 'Replies and reactions turned on.'); } catch (e) { toast('Could not change: ' + e.message); } }}>{(roff[st.id] ?? st.repliesOff) ? 'Turn on replies and reactions' : 'Turn off replies and reactions'}</button>}
           <button className="menu-item" onClick={() => { setDots(false); onClose(); go('#/settings/privacy'); }}>Go to story settings</button>
@@ -807,7 +812,7 @@ export function Feed() {
   return (
     <div className="stack">
       <WelcomeCard />
-      <div className="home-hello"><b>Hello, {(me(s)?.name || '').split(' ')[0]} 👋</b><small>Welcome back to FYNZA</small></div>
+      <div className="home-hello"><b>{t('Hello')}, {(me(s)?.name || '').split(' ')[0]} 👋</b><small>{t('Welcome back to FYNZA')}</small></div>
       <Composer onStory={() => setCreating(true)} />
       <Stories creating={creating} setCreating={setCreating} />
       <div className="seg feed-seg" role="tablist" aria-label="Feed order">{[['smart', 'Smart'], ['latest', 'Latest'], ['friends', 'Friends'], ['following', 'Following']].map(([k, l]) => <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>)}</div>
