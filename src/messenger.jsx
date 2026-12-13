@@ -1,3 +1,4 @@
+import { confirmSendLinks } from './linksafe.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IoAdd, IoSend, IoImage, IoArrowBack, IoCall, IoVideocam, IoMic, IoAttach, IoHappyOutline, IoClose, IoArrowUndo, IoCreate, IoTrash, IoCopy,
@@ -204,6 +205,7 @@ export function Chat({ id }) {
   const send = (e) => {
     e?.preventDefault();
     const text = t.trim(); if (!text) return;
+    if (!confirmSendLinks(text)) return;
     stick.current = true;
     if (edit) { editMessageOnline(id, edit.id, text); setEdit(null); setT(''); return; }
     if (cloud) sendRich(id, { text, kind: 'text', replyTo: reply?.id }); else sendMessage(id, text);

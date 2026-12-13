@@ -21,7 +21,6 @@ function Overview() {
   return (<>
     <div className="admin-stats">{cells.map(([l, v]) => <div className="card pad stat" key={l}><b>{v}</b><small className="muted">{l}</small></div>)}</div>
     <OfficialPost />
-    <section className="card pad"><b>SMS gateway</b><p className="muted">Use an Android phone with a SIM card as FYNZA’s own SMS sender for phone sign-up, login codes and SMS 2FA.</p><a className="btn ghost" href="#/sms-gateway">Open gateway screen</a></section>
   </>);
 }
 
@@ -167,7 +166,7 @@ function SystemHealth() {
   const [h, setH] = useState(null); const [err, setErr] = useState('');
   const load = () => { setErr(''); import('./supabase.js').then(({ rest }) => rest('rpc/admin_health', { method: 'POST', body: {} })).then(setH).catch((e) => setErr(e.message || 'Failed')); };
   useEffect(load, []);
-  const rows = h ? [['Users', h.users], ['New users (24h)', h.new_users_24h], ['Posts', h.posts], ['Posts (24h)', h.posts_24h], ['Comments', h.comments], ['Messages', h.messages], ['Open reports', h.open_reports], ['Workspaces', h.orgs], ['Database size (MB)', h.db_mb]] : [];
+  const rows = h ? [['Users', h.users], ['New users (24h)', h.new_users_24h], ['Posts', h.posts], ['Posts (24h)', h.posts_24h], ['Comments', h.comments], ['Messages', h.messages], ['Open reports', h.open_reports], ['Workspaces', h.orgs], ['Database size (MB)', h.db_mb], ['Locked logins now', h.locked_logins_now], ['Failed logins (1h)', h.failed_logins_1h], ['Security events (24h)', h.security_events_24h], ['Admin actions (24h)', h.admin_actions_24h], ['Banned users', h.banned_users]] : [];
   return (<div className="card" style={{ padding: 14 }}><h3 style={{ margin: '0 0 8px' }}>System health</h3>
     {err && <p className="muted">Could not load: {err}</p>}
     {!h && !err && <p className="muted">Loading…</p>}

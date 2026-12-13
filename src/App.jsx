@@ -20,7 +20,6 @@ import { Groups, GroupPage, Pages, PagePage } from './groups.jsx';
 import { Admin } from './admin.jsx';
 import { Market } from './market.jsx';
 import { UpdateBanner } from './update.jsx';
-import { SmsGateway } from './gateway.jsx';
 import { Assistant } from './assistant.jsx';
 import { Events, EventPage, Memories, ActivityLog, Studio } from './extras.jsx';
 import { CloseFriends, StoryArchive } from './storyx.jsx';
@@ -125,7 +124,6 @@ export default function App() {
     case 'archive': page = <StoryArchive />; break;
     case 'activity': page = <ActivityLog />; break;
     case 'assistant': page = <Assistant />; break;
-    case 'sms-gateway': page = <SmsGateway />; break;
     case 'post': page = <PostPage id={arg} />; break;
     case 'privacy-checkup': page = <PrivacyCheckup />; break;
     case 'pages': page = <Pages />; break;

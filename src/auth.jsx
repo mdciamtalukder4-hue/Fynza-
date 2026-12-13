@@ -195,7 +195,6 @@ export function Forgot() {
   };
   return (
     <AuthFrame title="Reset password" sub="Choose how to recover your account.">
-      <Seg value={mode} onChange={(m) => { setMode(m); setErr(''); setDone(false); setStep(1); }} items={[['email', 'Email'], ['phone', 'Phone (SMS)']]} />
       {mode === 'email' ? (done ? <div className="form-ok" role="status">If an account exists for this email, a reset link has been sent. Check your email. <a href="#/login">Log in</a></div> : (
         <form onSubmit={sendEmail} className="form">
           <label htmlFor="fe">Email</label>
@@ -266,7 +265,6 @@ export function Register() {
         <input id="rn" autoComplete="name" value={f.name} onChange={up('name')} required />
         <label htmlFor="ru">Username</label>
         <input id="ru" autoComplete="username" placeholder="yourname" value={f.username} onChange={up('username')} required />
-        <Seg value={by} onChange={setBy} items={[['email', 'Email'], ['phone', 'Phone number']]} />
         {by === 'email' ? (<>
           <label htmlFor="re">Email</label>
           <input id="re" type="email" autoComplete="email" value={f.email} onChange={up('email')} required />

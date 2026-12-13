@@ -19,6 +19,7 @@ jobs:
           FYNZA_BUILD: ${{ github.run_number }}
         run: |
           npm install
+          npm audit --omit=dev --audit-level=high || echo 'Dependency audit reported issues (see log above)'
           npm run build
       - name: Add Capacitor Android
         run: |
@@ -26,15 +27,22 @@ jobs:
           npx cap add android
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' $M
-          sed -i 's#<application#<uses-permission android:name="android.permission.SEND_SMS" />\n    <uses-feature android:name="android.hardware.telephony" android:required="false" />\n    <application#' $M
-          J=android/app/src/main/java/com/fynza/app
-          cp android-plugin/FynzaSmsPlugin.java android-plugin/MainActivity.java $J/
+          # --- Security hardening: no backups of app data, no plain-HTTP traffic, system certificate authorities only ---
+          sed -i 's#android:allowBackup="true"#android:allowBackup="false" android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network_security_config"#' $M
+          mkdir -p android/app/src/main/res/xml
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<network-security-config>\n  <base-config cleartextTrafficPermitted="false"><trust-anchors><certificates src="system"/></trust-anchors></base-config>\n</network-security-config>\n' > android/app/src/main/res/xml/network_security_config.xml
+          grep -q 'networkSecurityConfig' $M || (echo 'Manifest hardening did not apply' && exit 1)
           R=android/app/src/main/res
           cp -r res/mipmap-* $R/
           rm -f $R/drawable-v24/ic_launcher_foreground.xml $R/drawable/ic_launcher_foreground.xml
           printf '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#0A0414" android:pathData="M0,0h108v108h-108z"/></vector>\n' > $R/drawable/ic_launcher_background.xml.tmp; rm -f $R/drawable/ic_launcher_background.xml{,.tmp}; cp res/ic_launcher_background.png $R/drawable/ic_launcher_background.png
           find $R -name 'splash.png' -exec cp res/splash.png {} \;
           npx cap sync android
+      - name: Permission audit (fails the build if a prohibited permission appears)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          if grep -E 'SEND_SMS|READ_SMS|RECEIVE_SMS|READ_CONTACTS|READ_CALL_LOG|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION|BIND_ACCESSIBILITY_SERVICE|BIND_DEVICE_ADMIN|SYSTEM_ALERT_WINDOW|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO' $M; then echo 'Prohibited permission found'; exit 1; fi
+          echo 'Declared permissions:'; grep -o 'uses-permission android:name="[^"]*"' $M
       - name: Use fixed debug signing key (so updates install over old versions)
         run: |
           cp res/debug.keystore android/app/fynza.keystore

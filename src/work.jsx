@@ -1,3 +1,4 @@
+import { openExternal } from './linksafe.js';
 import { useEffect, useState, useCallback } from 'react';
 import { Empty, Sheet, Avatar, toast } from './ui.jsx';
 import { useStore, me, getState } from './store.js';
@@ -277,7 +278,7 @@ function Meeting({ m, org, staff, members, nameOf, meId, open, toggle, reload })
   return (
     <section className="card pad stack"><div className="row gap"><b className="grow" style={{ cursor: 'pointer' }} onClick={toggle}>{m.title}</b>{soon && <span className="chip on">Starts soon</span>}</div>
       <small className="muted">{fdt(m.starts_at)} · {m.duration_min} min</small>
-      {m.link && <a className="btn primary sm" href={m.link} target="_blank" rel="noopener noreferrer">Join meeting</a>}
+      {m.link && <a className="btn primary sm" href={m.link} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); openExternal(m.link); }}>Join meeting</a>}
       {open && <>
         {m.agenda && <div><b>Agenda</b><p style={{ whiteSpace: 'pre-wrap' }}>{m.agenda}</p></div>}
         <div><b>Shared notes</b><textarea className="input" rows={5} maxLength={20000} value={notes} onChange={(e) => setNotes(e.target.value)} /><button className="btn sm" onClick={saveNotes}>Save notes</button></div>

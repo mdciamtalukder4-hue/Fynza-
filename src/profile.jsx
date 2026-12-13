@@ -1,3 +1,4 @@
+import { openExternal } from './linksafe.js';
 import { useEffect, useRef, useState } from 'react';
 import { IoArrowBack, IoEllipsisHorizontal, IoPersonAdd, IoChatbubbleEllipses, IoCamera, IoEye, IoCheckmark, IoLockClosed, IoAdd, IoPlay, IoBriefcase, IoPeople, IoLink } from 'react-icons/io5';
 import {
@@ -55,7 +56,7 @@ function DetailsCard({ d, own, onEdit }) {
     <div className="card pad pv2-about">
       <div className="row between"><b>About</b>{own && <button className="btn ghost sm" onClick={onEdit}>Edit details</button>}</div>
       {rows.length ? rows.map(([k, v]) => (
-        <p key={k} className="pv2-row"><span className="muted">{k}</span>{k === 'Website' && /^https?:\/\//i.test(v) ? <a href={v} target="_blank" rel="noopener noreferrer nofollow">{v.replace(/^https?:\/\//i, '')}</a> : <b>{v}</b>}</p>
+        <p key={k} className="pv2-row"><span className="muted">{k}</span>{k === 'Website' && /^https?:\/\//i.test(v) ? <a href={v} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => { e.preventDefault(); openExternal(v); }}>{v.replace(/^https?:\/\//i, '')}</a> : <b>{v}</b>}</p>
       )) : <p className="muted">Add your work, education, city and more.</p>}
     </div>
   );
@@ -393,7 +394,7 @@ export function Profile({ id }) {
                   {shownDetails?.current_city && <p className="pro-row">📍 {shownDetails.current_city}</p>}
                   {shownDetails?.work && <p className="pro-row">💼 {shownDetails.work}</p>}
                 </div>
-                {shownDetails?.website && <div className="card pad pro-box"><b>Links</b><p className="pro-row"><IoLink size={18} /> <a href={/^https?:/.test(shownDetails.website) ? shownDetails.website : 'https://' + shownDetails.website} target="_blank" rel="noreferrer">{shownDetails.website}</a></p></div>}
+                {shownDetails?.website && <div className="card pad pro-box"><b>Links</b><p className="pro-row"><IoLink size={18} /> <a href={/^https?:/.test(shownDetails.website) ? shownDetails.website : 'https://' + shownDetails.website} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); openExternal(shownDetails.website); }}>{shownDetails.website}</a></p></div>}
                 <div className="card pad pro-box"><b>Contact info</b><p className="pro-row"><IoChatbubbleEllipses size={18} /> FYNZA · @{u.username}</p></div>
                 {posts.length ? posts.map((pp) => <PostCard key={pp.id} post={pp} />) : <Empty title="No posts" />}
               </>

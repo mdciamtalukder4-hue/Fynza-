@@ -1,3 +1,4 @@
+import { confirmSendLinks } from './linksafe.js';
 import { MusicPicker } from './musicx.jsx';
 import { useRef, useState, useEffect, useMemo } from 'react';
 import { IoImage, IoVideocam, IoEllipsisHorizontal, IoThumbsUp, IoThumbsUpOutline, IoChatbubbleOutline, IoShareSocialOutline, IoBookmark, IoBookmarkOutline, IoGlobeOutline, IoPeopleOutline, IoLockClosedOutline, IoAdd, IoSend, IoAlbumsOutline, IoTimeOutline, IoLinkOutline, IoPaperPlaneOutline } from 'react-icons/io5';
@@ -443,6 +444,7 @@ export function Composer({ onStory }) {
   const maxV = () => localInput(new Date(Date.now() + 365 * 86400000));
   const post = async () => {
     if (!text.trim() && !img && !vid) return;
+    if (!confirmSendLinks(text)) return;
     let pollBody = null;
     if (poll) {
       const o = poll.opts.map((x) => x.trim()).filter(Boolean);
