@@ -17,12 +17,11 @@ Never put secrets (API keys, passwords) in chat or in the repo. Never claim a fe
 - Birthday + gender at signup are stored privately in `profile_private` (owner-only RLS). About details use `get_profile_details(uuid)` RPC with per-field visibility (`profile_details.field_vis`, birth year default "me"); direct table select is owner-only.
 - Official account `fynza` (id 00000000-0000-4000-8000-00000000f1a0) now has a real login (owner has the temporary password; they must change it).
 
-## Open items
-1. Email OTP: Supabase SMTP (Gmail) was failing with 535 "Username and Password not accepted" -> owner must paste a Google App Password in Supabase Authentication > SMTP. Check `auth_logs` after a test signup.
-2. Story music (owner-supplied audio files only), more Facebook-like settings (notification settings, login alerts, data download, deactivate/delete account, language), Professional mode insights polish.
-3. AI keys (`ANTHROPIC_API_KEY` / `XAI_API_KEY`) must be added by the owner in Supabase Edge Function secrets. SMS provider/gateway not set up yet.
-4. Verify on a real phone: story ring, Close friends (two accounts), reactions, new signup form, About privacy.
-5. Group changes into few pushes (each push builds an APK).
+## Open items (updated 2026-12-13; full list in FYNZA-Full-Audit-BN.md)
+1. Owner actions: re-enable 2FA on admin `fynza`; enable Supabase "Leaked password protection"; Firebase google-services.json (push); Gmail App Password as Supabase secret (SMTP); website real contact info; Google Play account; video service for live meetings; test everything on a real phone and send exact errors.
+2. App version is computed in CI as 1.<number of published releases + 1> (not the build number). Release tag stays `apk-<run number>` and is used by the in-app update banner.
+3. i18n: `src/i18n.js` translates only navigation/menus/settings titles (12 languages, machine-made). Extend by wrapping more strings with `t()`.
+4. Not built: E2E encryption, live video meetings, push, passkeys, trusted devices, email notifications, courses, live co-editing, natural-language AI search. Legacy tables `sms_outbox`, `sms_gateway_keys` are unused (drop after owner OK).
 
 ## Build / test quickly
 `cd <repo> && npm i && node build.mjs` then serve `dist/` with any static server. Playwright is used for screenshots.
