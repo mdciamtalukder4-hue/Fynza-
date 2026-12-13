@@ -797,6 +797,7 @@ export function Feed() {
   return (
     <div className="stack">
       <WelcomeCard />
+      <div className="home-hello"><b>Hello, {(me(s)?.name || '').split(' ')[0]} 👋</b><small>Welcome back to FYNZA</small></div>
       <Composer onStory={() => setCreating(true)} />
       <Stories creating={creating} setCreating={setCreating} />
       <div className="seg feed-seg" role="tablist" aria-label="Feed order">{[['smart', 'Smart'], ['latest', 'Latest'], ['friends', 'Friends'], ['following', 'Following']].map(([k, l]) => <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>)}</div>

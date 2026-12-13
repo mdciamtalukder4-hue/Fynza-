@@ -226,6 +226,15 @@ export function ActivityLog() {
   );
 }
 
+
+// Small line chart (real numbers only)
+function Spark({ data, label }) {
+  const W = 300, H = 90, max = Math.max(1, ...data), step = W / Math.max(1, data.length - 1);
+  const pts = data.map((v, i) => [i * step, H - 8 - (v / max) * (H - 20)]);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  return <svg viewBox={'0 0 ' + W + ' ' + H} className="spark" role="img" aria-label={label}><path d={line + ' L' + W + ' ' + H + ' L0 ' + H + ' Z'} fill="rgba(7,87,245,.12)" /><path d={line} fill="none" stroke="#0757F5" strokeWidth="2.5" strokeLinejoin="round" />{pts.map((p, i) => (data[i] > 0 ? <circle key={i} cx={p[0]} cy={p[1]} r="2.6" fill="#0757F5" /> : null))}</svg>;
+}
+
 // ---------- Creator dashboard: real numbers from your own posts, reels and views ----------
 export function Studio() {
   const s = useStore();
@@ -271,6 +280,15 @@ export function Studio() {
       <Head title="Creator Dashboard" />
       <div className="pd-chips" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === 'home' && (<>
+        <section className="dash-hero"><div className="dash-hello"><b>Welcome back, {(u?.name || '').split(' ')[0]}!</b><small>Keep creating, connecting and growing.</small></div>
+          <div className="studio-grid4"><div><b>{views === null && u?.cloud ? '…' : viewsCur}</b><small>Views</small></div><div><b>{sum(cur, rx)}</b><small>Reactions</small></div><div><b>{sum(cur, cm)}</b><small>Comments</small></div><div><b>{followersList.length}</b><small>Followers</small></div></div></section>
+        <section className="card pad"><b>Quick Actions</b>
+          <div className="dash-grid5">{[['Create Post', IoCreate, () => { window.__fzCreate = 'post'; go('#/feed'); }], ['Create Story', IoAdd, () => { window.__fzCreate = 'story'; go('#/feed'); }], ['Upload Photo', IoCreate, () => { window.__fzCreate = 'photo'; go('#/feed'); }], ['Upload Video', IoPlayCircle, () => { window.__fzCreate = 'video'; go('#/feed'); }], ['Reels', IoPlayCircle, () => go('#/reels')]].map(([l, I, fn]) => <button key={l} className="dash-qa" onClick={fn}><I size={22} /><small>{l}</small></button>)}</div></section>
+        <section className="card pad"><b>Your Progress</b><small className="muted" style={{ display: 'block' }}>{views && views.length ? 'Daily views of your posts, last 28 days' : 'Daily profile visits, last 28 days'}</small>
+          {(() => { const src = views && views.length ? [...views.map((v) => v.t), ...rviews.map((v) => v.t)] : visits.map((v) => v.time); const d = Array.from({ length: 28 }, (_, i) => src.filter((x) => { const a = now - (27 - i) * DAY; return x >= a - (a % DAY) && x < a - (a % DAY) + DAY; }).length); return d.some((n) => n > 0) ? <Spark data={d} label="Your progress over 28 days" /> : <p className="muted">No views or visits in the last 28 days yet. Post something to get started.</p>; })()}</section>
+        <section className="card pad"><div className="row" style={{ justifyContent: 'space-between' }}><b>Top Content</b><button className="link-btn" onClick={() => setTab('content')}>See all</button></div>
+          {ranked.slice(0, 3).map((p) => <a key={p.id} className="person" href={'#/post/' + p.id}><div className="grow"><b className="name">{(p.text || 'Photo or video post').replace(/\s*\[\[reel:[^\]]+\]\]/, '').slice(0, 60)}</b><small className="muted" style={{ display: 'block' }}>{views === null ? '' : viewsOf(p.id) + ' views · '}{rx(p)} reactions · {cm(p)} comments</small></div><IoChevronForward /></a>)}
+          {ranked.length === 0 && <p className="muted">Your best posts will appear here.</p>}</section>
         <section className="card pad pd-head">
           <Avatar user={u} size={56} />
           <div className="grow"><b>{u?.name}</b><small className="muted" style={{ display: 'block' }}>{followersList.length} followers{cat ? ' · ' + cat : ''}</small></div>
