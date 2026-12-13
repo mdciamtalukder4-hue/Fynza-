@@ -9,7 +9,7 @@ import {
   isMuted,
 } from './store.js';
 import { askReport, SponsoredSlot } from './monet.jsx';
-import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing } from './ui.jsx';
+import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing, useBackClose } from './ui.jsx';
 import { RxIcon } from './reactionIcons.jsx';
 import { trackView } from './views.js';
 import { PhotoEditor, VideoEditor } from './mediaedit.jsx';
@@ -175,6 +175,7 @@ function bakeFilter(url, css) {
   });
 }
 function StoryCreate({ onClose }) {
+  useBackClose(onClose);
   const s0 = useStore();
   const [text, setText] = useState('');
   const [bg, setBg] = useState(BGS[0]);
@@ -294,6 +295,7 @@ function StoryReply({ st, pause }) {
 }
 
 export function StoryView({ list, start, onClose }) {
+  useBackClose(onClose);
   const s = useStore();
   const [i, setI] = useState(start);
   const [pct, setPct] = useState(0);

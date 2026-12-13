@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoAdd, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
 import { ProFlow } from './flows.jsx';
 import { answerLogin, useStore, me, refreshAll, notifShown, mySettings, inQuiet } from './store.js';
-import { useHash, go, Avatar, Wordmark, LogoMark, Toaster } from './ui.jsx';
+import { useHash, go, Avatar, Wordmark, LogoMark, Toaster, useBackClose, toast } from './ui.jsx';
 import { Welcome, Login, Register, Forgot, ResetPassword } from './auth.jsx';
 import { SecurityPage, VerifyPage, AdsPage, CreatorPage, MoneyHub, ReportLayer } from './monet.jsx';
 import { Feed, SideRail, PostPage } from './feed.jsx';
@@ -81,6 +81,20 @@ export default function App() {
   useEffect(() => { document.body.style.zoom = tscale === 1 ? '' : String(tscale); document.documentElement.classList.toggle('reduce-motion', rmotion); }, [tscale, rmotion]);
   const [tick, setTick] = useState(0);
   const [plus, setPlus] = useState(false);
+  useBackClose(() => setPlus(false), plus);
+  // Phone Back: step back through pages; at the very first page ask once more before leaving the app.
+  useEffect(() => {
+    try { history.replaceState({ ...(history.state || {}), fzInit: 1 }, '', location.href); history.pushState({ fzRoot: 1 }, '', location.href); } catch (e) { return undefined; }
+    let timer = 0;
+    const onPop = (e) => {
+      if (!(e.state && e.state.fzInit)) return;
+      toast('Press Back again to exit FYNZA.');
+      clearTimeout(timer);
+      timer = setTimeout(() => { try { if (history.state && history.state.fzInit) history.pushState({ fzRoot: 1 }, '', location.href); } catch (x) { /* ignore */ } }, 2500);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => { window.removeEventListener('popstate', onPop); clearTimeout(timer); };
+  }, []);
   const doRefresh = async () => { setTick((t) => t + 1); try { await refreshAll(); } catch (e) { /* errors are shown by the store */ } };
   const pr = usePullRefresh(!!user, doRefresh);
 
@@ -169,7 +183,7 @@ export default function App() {
           })}
         </nav>
         <div className="top-actions">
-          <button className="top-btn" aria-label="Create" onClick={() => setPlus(!plus)}><IoAdd size={18} /></button>
+          <button className="top-btn" aria-label="Create" onClick={() => setPlus(!plus)}><IoAdd size={22} /></button>
           <a href="#/search" aria-label="Search" className="top-btn"><IoSearch size={22} /></a>
           <a href="#/messenger" aria-label="Message" className="top-btn"><IoChatbubbleEllipsesOutline size={22} /></a>
           <a href="#/notifications" aria-label="Notifications" className="top-btn"><IoNotificationsOutline size={22} />{unread > 0 && <i className="badge">{unread > 9 ? '9+' : unread}</i>}</a>

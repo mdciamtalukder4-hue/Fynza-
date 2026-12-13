@@ -68,7 +68,29 @@ export function Video({ vkey, url: direct, className, controls = true, ...rest }
 }
 
 // ---------- small things ----------
+
+/** Phone Back button closes the open sheet/viewer instead of leaving the app. */
+const overlayStack = [];
+export function useBackClose(onClose, enabled = true) {
+  const cb = useRef(onClose); cb.current = onClose;
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const id = Math.random().toString(36).slice(2); const h0 = location.hash;
+    try { history.pushState({ fzOverlay: id }, '', location.href); } catch (e) { return undefined; }
+    let popped = false; overlayStack.push(id);
+    const onPop = () => { if (popped || overlayStack[overlayStack.length - 1] !== id) return; popped = true; overlayStack.pop(); cb.current && cb.current(); };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      const ix = overlayStack.lastIndexOf(id); if (ix >= 0) overlayStack.splice(ix, 1);
+      // closed with the X button: remove the extra history entry, but only if nothing else was opened meanwhile
+      if (!popped && history.state && history.state.fzOverlay === id && location.hash === h0) { try { history.back(); } catch (e) { /* ignore */ } }
+    };
+  }, [enabled]);
+}
+
 export function Sheet({ title, onClose, children }) {
+  useBackClose(onClose);
   useEffect(() => {
     const k = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
