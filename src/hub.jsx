@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   IoHome, IoPeople, IoPlayCircle, IoChatbubbleOutline, IoSparkles, IoBookmark, IoImages, IoBriefcase, IoTime, IoCalendar, IoFlag, IoStatsChart,
-  IoShieldCheckmark, IoLockClosed, IoSettings, IoHelpCircle, IoEye, IoList, IoPeopleCircle, IoSearch, IoStar, IoStarOutline, IoCreate, IoNotifications, IoRocket, IoStorefront,
+  IoShieldCheckmark, IoLockClosed, IoSettings, IoHelpCircle, IoEye, IoList, IoPeopleCircle, IoSearch, IoStar, IoStarOutline, IoCreate, IoNotifications, IoRocket, IoStorefront, IoAdd,
 } from 'react-icons/io5';
 import { useStore, me, mySettings, updateSettings } from './store.js';
 import { Avatar, go, Empty, toast } from './ui.jsx';
@@ -9,31 +9,34 @@ import { Head } from './more.jsx';
 
 // ---------- Feature directory: every entry opens a page that really exists ----------
 export const CATS = [
-  ['social', 'Social'], ['comm', 'Communication'], ['ai', 'AI tools'], ['edu', 'Study & learning'], ['work', 'Company & work'],
-  ['groups', 'Groups & communities'], ['mine', 'Personal & creator'], ['safe', 'Account & security'],
+  ['social', 'Social', 'Connect with people, build your network', 'c-social'], ['edu', 'Education', 'Learn, grow and explore knowledge', 'c-edu'],
+  ['work', 'Business & Work', 'Work smarter, achieve more', 'c-work'], ['ai', 'AI Assistant', 'Get smart help with AI technology', 'c-ai'],
+  ['media', 'Media & Entertainment', 'Watch, create and enjoy content', 'c-media'], ['events', 'Events & Meetings', 'Join events and meetings easily', 'c-events'],
+  ['groups', 'Groups & Community', 'Join groups and be part of community', 'c-groups'], ['safe', 'Settings & More', 'Manage your account and more options', 'c-safe'],
 ];
 // cloud: needs an online account. staff: admin/moderator/support only.
 export const FEATURES = [
   { id: 'feed', name: 'News feed', cat: 'social', icon: IoHome, color: '#2563EB', to: '#/feed', about: 'Posts from friends and people you follow. Switch between Smart, Latest, Friends and Following.' },
   { id: 'friends', name: 'Friends', cat: 'social', icon: IoPeople, color: '#0891B2', to: '#/friends', about: 'Friend requests, people you may know and your friends list.' },
-  { id: 'reels', name: 'Reels', cat: 'social', icon: IoPlayCircle, color: '#EA580C', to: '#/reels', about: 'Short videos to watch and share.' },
-  { id: 'events', name: 'Events', cat: 'social', icon: IoCalendar, color: '#F59E0B', to: '#/events', about: 'Create and join events with friends or groups.' },
-  { id: 'memories', name: 'Memories', cat: 'social', icon: IoTime, color: '#8B5CF6', to: '#/memories', about: 'Posts you shared on this day in earlier years.' },
-  { id: 'challenges', name: 'Challenges', cat: 'social', icon: IoSparkles, color: '#D97706', to: '#/challenges', cloud: true, about: 'Join a hashtag challenge or start your own.' },
+  { id: 'reels', name: 'Reels', cat: 'media', icon: IoPlayCircle, color: '#EA580C', to: '#/reels', about: 'Short videos to watch and share.' },
+  { id: 'events', name: 'Events', cat: 'events', icon: IoCalendar, color: '#F59E0B', to: '#/events', about: 'Create and join events with friends or groups.' },
+  { id: 'memories', name: 'Memories', cat: 'media', icon: IoTime, color: '#8B5CF6', to: '#/memories', about: 'Posts you shared on this day in earlier years.' },
+  { id: 'challenges', name: 'Challenges', cat: 'media', icon: IoSparkles, color: '#D97706', to: '#/challenges', cloud: true, about: 'Join a hashtag challenge or start your own.' },
   { id: 'saved', name: 'Saved', cat: 'social', icon: IoBookmark, color: '#4F46E5', to: '#/saved', about: 'Posts you saved, grouped in collections.' },
-  { id: 'messages', name: 'Messages', cat: 'comm', icon: IoChatbubbleOutline, color: '#7C3AED', to: '#/messenger', about: 'Private chats and group chats with voice, photos, folders and disappearing messages.' },
-  { id: 'closefriends', name: 'Close friends', cat: 'comm', icon: IoPeople, color: '#16A34A', to: '#/close-friends', cloud: true, about: 'A smaller list for sharing stories privately.' },
+  { id: 'messages', name: 'Messages', cat: 'social', icon: IoChatbubbleOutline, color: '#7C3AED', to: '#/messenger', about: 'Private chats and group chats with voice, photos, folders and disappearing messages.' },
+  { id: 'closefriends', name: 'Close friends', cat: 'social', icon: IoPeople, color: '#16A34A', to: '#/close-friends', cloud: true, about: 'A smaller list for sharing stories privately.' },
   { id: 'assistant', name: 'AI Assistant', cat: 'ai', icon: IoSparkles, color: '#7C3AED', to: '#/assistant', cloud: true, about: 'Ask questions, get writing help, summaries, translations and study help.' },
   { id: 'studytimer', name: 'Study timer', cat: 'edu', icon: IoTime, color: '#7C3AED', to: '#/study', about: 'Focus and break timer that tracks your study time on this phone.' },
   { id: 'school', name: 'School workspace', cat: 'edu', icon: IoBriefcase, color: '#0F766E', to: '#/work', cloud: true, about: 'Classes with announcements, assignments, quizzes, attendance and notes.' },
   { id: 'company', name: 'Company workspace', cat: 'work', icon: IoBriefcase, color: '#0F766E', to: '#/work', cloud: true, about: 'Teams with tasks, projects, meetings, announcements and roles.' },
+  { id: 'meetings', name: 'Meetings', cat: 'events', icon: IoCalendar, color: '#16A34A', to: '#/work', cloud: true, about: 'Schedule meetings with agenda, shared notes and action items.' },
   { id: 'groups', name: 'Groups', cat: 'groups', icon: IoPeopleCircle, color: '#2563EB', to: '#/groups', about: 'Find, create and manage groups and communities.' },
   { id: 'pages', name: 'Pages', cat: 'groups', icon: IoFlag, color: '#E11D48', to: '#/pages', about: 'Pages for brands, creators and organisations.' },
-  { id: 'creator', name: 'Creator dashboard', cat: 'mine', icon: IoStatsChart, color: '#0EA5E9', to: '#/studio', about: 'Insights, best time to post and your content calendar.' },
-  { id: 'library', name: 'Media library', cat: 'mine', icon: IoImages, color: '#0EA5E9', to: '#/library', cloud: true, about: 'Your photos and videos in one place.' },
-  { id: 'archive', name: 'Story archive', cat: 'mine', icon: IoTime, color: '#F97316', to: '#/archive', cloud: true, about: 'Your old stories, kept privately.' },
-  { id: 'activity', name: 'Activity log', cat: 'mine', icon: IoList, color: '#64748B', to: '#/activity', about: 'Everything you have done on FYNZA.' },
-  { id: 'market', name: 'Marketplace', cat: 'mine', icon: IoStorefront, color: '#0891B2', to: '#/market', about: 'Buying and selling. Coming soon.' },
+  { id: 'creator', name: 'Creator dashboard', cat: 'media', icon: IoStatsChart, color: '#0EA5E9', to: '#/studio', about: 'Insights, best time to post and your content calendar.' },
+  { id: 'library', name: 'Media library', cat: 'media', icon: IoImages, color: '#0EA5E9', to: '#/library', cloud: true, about: 'Your photos and videos in one place.' },
+  { id: 'archive', name: 'Story archive', cat: 'media', icon: IoTime, color: '#F97316', to: '#/archive', cloud: true, about: 'Your old stories, kept privately.' },
+  { id: 'activity', name: 'Activity log', cat: 'safe', icon: IoList, color: '#64748B', to: '#/activity', about: 'Everything you have done on FYNZA.' },
+  { id: 'market', name: 'Marketplace', cat: 'work', icon: IoStorefront, color: '#0891B2', to: '#/market', about: 'Buying and selling. Coming soon.' },
   { id: 'settings', name: 'Settings', cat: 'safe', icon: IoSettings, color: '#475569', to: '#/settings', about: 'Account, privacy, security, notifications and preferences.' },
   { id: 'privacycheck', name: 'Privacy Check', cat: 'safe', icon: IoShieldCheckmark, color: '#16A34A', to: '#/privacy-checkup', about: 'A guided review of who can see and contact you.' },
   { id: 'privacy', name: 'Privacy Center', cat: 'safe', icon: IoLockClosed, color: '#0A3DC4', to: '#/privacy', about: 'Your privacy controls and data in one place.' },
@@ -86,22 +89,39 @@ export const matchFeatures = (list, q) => {
 };
 
 // ---------- Feature Hub ----------
+const QUICK_DEFAULT = ['feed', 'friends', 'reels', 'groups', 'events', 'saved'];
 export function FeatureHub() {
   const s = useStore(); const user = me(s); const st = mySettings(s);
   const list = useMemo(() => available(user), [user?.cloud, user?.role]); // eslint-disable-line
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(''); const [cat, setCat] = useState(null); const [view, setView] = useState(null);
   const { recent, often } = useStats(list);
   const favs = favoritesOf(st).map((id) => list.find((f) => f.id === id)).filter(Boolean);
+  const quick = (favs.length ? favs : QUICK_DEFAULT.map((id) => list.find((f) => f.id === id)).filter(Boolean)).slice(0, 6);
   const hits = matchFeatures(list, q);
+  const C = CATS.find((c) => c[0] === cat);
+  const back = () => { setCat(null); setView(null); };
+  const showList = (title, arr, empty) => <div className="stack"><button className="btn ghost sm hub-backbtn" onClick={back}>← All features</button><section className="card pad"><h4 className="hub-h">{title}</h4>{arr.length ? arr.map((f) => <Tile key={f.id} f={f} st={st} star />)  : <small className="muted">{empty}</small>}</section></div>;
   return (
-    <div className="stack"><Head title="All features" />
-      <label className="hub-search"><IoSearch /><input type="search" placeholder="Search features" aria-label="Search features" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-      {q.trim() ? (hits.length ? <section className="card pad">{hits.map((f) => <Tile key={f.id} f={f} st={st} star />)}</section> : <Empty title="No feature found" text="Try another word, like “study”, “privacy” or “meeting”." />) : <>
-        {favs.length > 0 && <section className="card pad"><h4 className="hub-h">Your favorites</h4>{favs.map((f) => <Tile key={f.id} f={f} st={st} star />)}</section>}
-        {recent.length > 0 && <section className="card pad"><h4 className="hub-h">Recently used</h4>{recent.map((f) => <Tile key={f.id} f={f} st={st} star />)}</section>}
-        {often.length > 0 && <section className="card pad"><h4 className="hub-h">Often used</h4>{often.map((f) => <Tile key={f.id} f={f} st={st} star />)}</section>}
-        {CATS.map(([c, label]) => { const fs = list.filter((f) => f.cat === c); return fs.length ? <section className="card pad" key={c}><h4 className="hub-h">{label}</h4>{fs.map((f) => <Tile key={f.id} f={f} st={st} star />)}</section> : null; })}
-        <small className="muted pad">Tap the star to pin a feature to your dashboard. Only features available to your account are shown.</small></>}
+    <div className="stack hub-page">
+      <div className="hub-hero"><button className="icon-btn" aria-label="Back" onClick={() => window.history.back()}>←</button>
+        <div className="grow"><h2>All Features</h2><p>Discover and explore all amazing features</p></div><span className="hub-star" aria-hidden="true"><IoStar size={40} color="#fff" /></span></div>
+      <label className="hub-search"><IoSearch /><input type="search" placeholder="Search features..." aria-label="Search features" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      {q.trim() ? (hits.length ? <section className="card pad">{hits.map((f) => <Tile key={f.id} f={f} st={st} star />)}</section> : <Empty title="No feature found" text="Try another word, like “study”, “privacy” or “meeting”." />)
+        : C ? showList(C[1], list.filter((f) => f.cat === cat), 'Nothing here for your account yet.')
+        : view === 'fav' ? showList('Your Favorites', favs, 'Tap the star next to any feature to pin it here.')
+        : view === 'recent' ? showList('Recently Used', [...recent, ...often.filter((f) => !recent.includes(f))], 'Features you open will show up here.')
+        : view === 'all' ? showList('All features', list, '')
+        : <>
+        <section className="card pad hub-quick"><div className="row gap"><h4 className="hub-h grow">🔥 Quick Access</h4><button className="btn ghost sm" onClick={() => setView('all')}>See All ›</button></div>
+          <div className="hub-qrow">{quick.map((f) => { const I = f.icon; return <button key={f.id} className="hub-qi" onClick={() => go(f.to)}><I size={26} color={f.color} /><small>{f.name}</small></button>; })}</div></section>
+        <h4 className="hub-cath">Feature Categories</h4>
+        <div className="hub-cats">{CATS.map(([c, label, sub, cls]) => { const n = list.filter((f) => f.cat === c).length; return n ? <button key={c} className={'hub-cat ' + cls} onClick={() => setCat(c)}><span className="hub-cat-t"><b>{label}</b><small>{sub}</small></span><span className="hub-cat-go">›</span></button> : null; })}</div>
+        <div className="hub-cats">
+          <button className="hub-cat c-fav" onClick={() => setView('fav')}><span className="hub-cat-t"><b>Your Favorites</b><small>Quick access to your favorite features</small></span><span className="hub-cat-go">›</span></button>
+          <button className="hub-cat c-rec" onClick={() => setView('recent')}><span className="hub-cat-t"><b>Recently Used</b><small>Continue where you left off</small></span><span className="hub-cat-go">›</span></button>
+        </div>
+        <div className="hub-banner"><span className="grow"><b>Explore More with FYNZA</b><small>A smarter, more connected social experience</small></span><button onClick={() => setView('all')}>Start Exploring ›</button></div>
+        <small className="muted pad">Tap the star on any feature to pin it to your Quick Access. Only features available to your account are shown.</small></>}
     </div>
   );
 }
@@ -114,6 +134,10 @@ export function Dashboard() {
   const posts = s.posts.filter((p) => p.author === user.id).length;
   const friends = s.friends.filter((f) => (Array.isArray(f) ? f.includes(user.id) : f.a === user.id || f.b === user.id)).length;
   const groups = s.groups.filter((g) => (g.members || []).includes(user.id)).length;
+  const myPosts = s.posts.filter((p) => p.author === user.id);
+  const rxN = myPosts.reduce((n, p) => n + Object.keys(p.reactions || {}).length, 0);
+  const cmN = myPosts.reduce((n, p) => n + (p.comments || []).length, 0);
+  const [tab, setTab] = useState('recent');
   const reqs = s.requests.filter((r) => r.to === user.id).length;
   const unread = s.notifs.filter((n) => n.to === user.id && !n.read).length;
   const unreadChats = s.chats.filter((c) => (c.members || []).includes(user.id) && (c.unread || 0) > 0).length;
@@ -125,29 +149,33 @@ export function Dashboard() {
   const [hour] = useState(new Date().getHours());
   const hello = hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   return (
-    <div className="stack"><Head title="Dashboard" />
-      <section className="card pad dash-me">
-        <Avatar user={user} size={64} />
-        <div className="grow"><small className="muted">{hello},</small><b style={{ display: 'block', fontSize: 18 }}>{user.name}</b><span className="muted">@{user.username}</span></div>
-        <button className="btn ghost sm" onClick={() => go('#/profile/' + user.id)}><IoCreate /> Profile</button>
+    <div className="stack"><Head title="My Dashboard" />
+      <div className="dash-hero">
+        <div className="dash-hello"><b>Welcome back, {user.name.split(' ')[0]}!</b><small>Keep creating, connecting and growing.</small></div>
+        <div className="dash-me"><Avatar user={user} size={60} /><div className="grow"><b>{user.name}</b><span>@{user.username}</span></div><button className="dash-view" onClick={() => go('#/profile/' + user.id)}>View Profile ›</button></div>
+      </div>
+      <section className="dash-stats4">
+        {[['Posts', posts, '#/profile/' + user.id], ['Friends', friends, '#/friends'], ['Groups', groups, '#/groups'], ['Reactions', rxN, '#/studio'], ['Comments', cmN, '#/studio']].slice(0, 4).map(([l, n, to]) => <button key={l} className="dash-s4" onClick={() => go(to)}><b>{n}</b><small>{l}</small></button>)}
       </section>
-      <section className="dash-stats">
-        {[['Posts', posts, '#/profile/' + user.id], ['Friends', friends, '#/friends'], ['Groups', groups, '#/groups']].map(([l, n, to]) => <button key={l} className="card dash-stat" onClick={() => go(to)}><b>{n}</b><small>{l}</small></button>)}
+      <section className="card pad"><div className="row gap"><h4 className="hub-h grow">Quick Actions</h4><button className="btn ghost sm" onClick={() => go('#/features')}>See All ›</button></div>
+        <div className="dash-grid5">{[['Create Post', IoCreate, () => { window.__fzCreate = 'post'; go('#/feed'); }], ['Start Story', IoAdd, () => { window.__fzCreate = 'story'; go('#/feed'); }], ['Join Group', IoPeopleCircle, () => go('#/groups')], ['Meetings', IoCalendar, () => go(user.cloud ? '#/work' : '#/events')], ['AI Assistant', IoSparkles, () => go(user.cloud ? '#/assistant' : '#/help')]].map(([l, I, fn]) => <button key={l} className="dash-qa" onClick={fn}><I size={22} /><small>{l}</small></button>)}</div>
       </section>
       {(reqs > 0 || unread > 0 || unreadChats > 0) && <section className="card pad"><h4 className="hub-h">Needs your attention</h4>
         {reqs > 0 && <button className="set-row" onClick={() => go('#/friends')}><span className="set-tx"><b>{reqs} friend request{reqs > 1 ? 's' : ''}</b></span></button>}
         {unread > 0 && <button className="set-row" onClick={() => go('#/notifications')}><span className="set-tx"><b>{unread} new notification{unread > 1 ? 's' : ''}</b></span></button>}
         {unreadChats > 0 && <button className="set-row" onClick={() => go('#/messenger')}><span className="set-tx"><b>{unreadChats} chat{unreadChats > 1 ? 's' : ''} with unread messages</b></span></button>}
       </section>}
-      <section className="card pad"><div className="row gap"><h4 className="hub-h grow">Quick access</h4><button className="btn ghost sm" onClick={() => go('#/features')}>All features</button></div>
+      <section className="card pad"><div className="row gap"><h4 className="hub-h grow">Your favorites</h4><button className="btn ghost sm" onClick={() => go('#/features')}>All features ›</button></div>
         <div className="dash-grid">{quick.map((f) => { const I = f.icon; return <button key={f.id} className="dash-q" onClick={() => go(f.to)}><span className="set-ic" style={{ background: f.color }}><I size={22} color="#fff" /></span><small>{f.name}</small></button>; })}</div>
         {!favs.length && <small className="muted">Pin your own favorites with the star in All features.</small>}
       </section>
-      <section className="card pad"><h4 className="hub-h">Create</h4>
-        <div className="dash-grid">{[['Post', 'post'], ['Photo', 'photo'], ['Story', 'story'], ['Poll', 'poll']].map(([l, k]) => <button key={k} className="dash-q" onClick={() => { window.__fzCreate = k; go('#/feed'); }}><span className="set-ic" style={{ background: '#1F4FE0' }}><IoCreate size={22} color="#fff" /></span><small>{l}</small></button>)}</div>
+      <section className="card pad"><h4 className="hub-h">Your Activity</h4>
+        <div className="dash-tabs">{[['recent', 'Recent'], ['posts', 'Posts'], ['comments', 'Comments'], ['reactions', 'Reactions']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+        {tab === 'recent' && (mine.length ? mine.map((n) => <div key={n.id} className="person"><IoNotifications color="#8A99B8" /><span className="grow">{s.users[n.from]?.name || 'Someone'} · {String(n.type).replace(/_/g, ' ')}</span></div>) : <small className="muted">Nothing yet.</small>)}
+        {tab === 'posts' && (myPosts.length ? myPosts.slice(0, 5).map((p) => <button key={p.id} className="set-row" onClick={() => go('#/post/' + p.id)}><span className="set-tx"><b>{(p.text || 'Photo/video post').slice(0, 60)}</b><small>{Object.keys(p.reactions || {}).length} reactions · {(p.comments || []).length} comments</small></span></button>) : <small className="muted">You have not posted yet.</small>)}
+        {tab === 'comments' && (() => { const c = s.posts.flatMap((p) => (p.comments || []).filter((x) => x.author === user.id).map((x) => ({ ...x, pid: p.id }))).slice(0, 5); return c.length ? c.map((x) => <button key={x.id} className="set-row" onClick={() => go('#/post/' + x.pid)}><span className="set-tx"><b>{String(x.text).slice(0, 60)}</b></span></button>) : <small className="muted">No comments yet.</small>; })()}
+        {tab === 'reactions' && (() => { const r = s.posts.filter((p) => p.reactions && p.reactions[user.id]).slice(0, 5); return r.length ? r.map((p) => <button key={p.id} className="set-row" onClick={() => go('#/post/' + p.id)}><span className="set-tx"><b>{p.reactions[user.id]} · {(p.text || 'Post').slice(0, 50)}</b></span></button>) : <small className="muted">No reactions yet.</small>; })()}
       </section>
-      {mine.length > 0 && <section className="card pad"><div className="row gap"><h4 className="hub-h grow">Recent activity</h4><button className="btn ghost sm" onClick={() => go('#/notifications')}>See all</button></div>
-        {mine.map((n) => <div key={n.id} className="person"><IoNotifications color="#8A99B8" /><span className="grow">{s.users[n.from]?.name || 'Someone'} · {String(n.type).replace(/_/g, ' ')}</span></div>)}</section>}
       {recent.length > 0 && <section className="card pad"><h4 className="hub-h">Continue where you left off</h4><div className="dash-grid">{recent.map((f) => { const I = f.icon; return <button key={f.id} className="dash-q" onClick={() => go(f.to)}><span className="set-ic" style={{ background: f.color }}><I size={22} color="#fff" /></span><small>{f.name}</small></button>; })}</div></section>}
       {user.cloud && <section className="card pad"><h4 className="hub-h">Privacy and security</h4>
         <button className="set-row" onClick={() => go('#/privacy-checkup')}><span className="set-tx"><b>Run Privacy Check</b><small>Review who can see and contact you</small></span></button>

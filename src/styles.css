@@ -976,3 +976,41 @@ html.dark .why-line{background:var(--tint)}
 .pc-step.on{border-color:var(--blue,#0757F5);background:var(--blue,#0757F5);color:#fff}
 .pc-step.done{border-color:#16A34A;color:#16A34A}
 @media (max-width:360px){.dash-grid{grid-template-columns:repeat(3,1fr)}}
+/* ---- Feature Hub / Dashboard redesign (brand blue kept) ---- */
+.hub-hero{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#0757F5,#14A0FF);color:#fff;border-radius:18px;padding:14px 14px 14px 8px}
+.hub-hero h2{margin:0;font-size:24px}.hub-hero p{margin:2px 0 0;font-size:13px;opacity:.92}
+.hub-hero .icon-btn{color:#fff;font-size:22px}
+.hub-star{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:none}
+.hub-qrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.hub-qi{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--tint);border:0;border-radius:14px;padding:10px 2px;font:inherit;color:inherit;cursor:pointer;min-height:64px;text-align:center}
+.hub-qi small{font-weight:600;font-size:12px}
+.hub-cath{margin:6px 4px 0;font-size:18px}
+.hub-cats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hub-cat{display:flex;align-items:center;gap:6px;border:1px solid rgba(7,87,245,.12);border-radius:16px;padding:12px;font:inherit;color:var(--ink);text-align:left;cursor:pointer;min-height:78px}
+.hub-cat-t{display:flex;flex-direction:column;gap:2px;flex:1}.hub-cat-t b{font-size:14.5px}.hub-cat-t small{font-size:11.5px;color:var(--muted)}
+.hub-cat-go{width:26px;height:26px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:18px;color:var(--blue);flex:none;box-shadow:0 1px 4px rgba(10,24,64,.15)}
+.c-social{background:linear-gradient(135deg,#DCEBFF,#EAF2FF)}.c-edu{background:linear-gradient(135deg,#D9F0FF,#E6F6FF)}
+.c-work{background:linear-gradient(135deg,#FFE9D6,#FFF3E8)}.c-ai{background:linear-gradient(135deg,#E5DCFF,#F1EBFF)}
+.c-media{background:linear-gradient(135deg,#FFDDE7,#FFEDF2)}.c-events{background:linear-gradient(135deg,#D8F5E2,#E9FAEF)}
+.c-groups{background:linear-gradient(135deg,#E6DEFF,#F0EBFF)}.c-safe{background:linear-gradient(135deg,#E3E8F3,#EEF1F8)}
+.c-fav{background:linear-gradient(135deg,#FFF3CC,#FFF9E6)}.c-rec{background:linear-gradient(135deg,#DDE8FF,#EDF3FF)}
+.hub-banner{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0A3DC4,#0757F5 60%,#14A0FF);color:#fff;border-radius:18px;padding:14px}
+.hub-banner b{display:block;font-size:16px}.hub-banner small{opacity:.9;font-size:12px}
+.hub-banner button{background:#fff;color:var(--blue);border:0;border-radius:999px;padding:10px 14px;font-weight:700;font:inherit;font-weight:700;cursor:pointer}
+.hub-backbtn{align-self:flex-start}
+.dash-hero{background:linear-gradient(135deg,#0A3DC4,#0757F5 60%,#14A0FF);border-radius:18px;padding:14px;color:#fff}
+.dash-hello b{display:block;font-size:19px}.dash-hello small{opacity:.9}
+.dash-hero .dash-me{background:#fff;color:var(--ink);border-radius:16px;padding:12px;margin-top:12px;display:flex;align-items:center;gap:12px}
+.dash-me span{display:block;color:var(--muted);font-size:13px}
+.dash-view{background:var(--tint);color:var(--blue);border:0;border-radius:999px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;font-size:12.5px}
+.dash-stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dash-s4{display:flex;flex-direction:column;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 2px;font:inherit;color:var(--ink);cursor:pointer}
+.dash-s4 b{font-size:19px}.dash-s4 small{color:var(--muted);font-size:11.5px}
+.dash-grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
+.dash-qa{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--tint);color:var(--blue);border:0;border-radius:14px;padding:10px 2px;font:inherit;cursor:pointer;min-height:64px}
+.dash-qa small{color:var(--ink);font-size:10.5px;text-align:center;font-weight:600}
+.dash-tabs{display:flex;gap:6px;overflow-x:auto;margin:6px 0 8px}
+.dash-tabs button{border:0;background:var(--tint);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.dash-tabs button.on{background:var(--blue);color:#fff}
+.pc-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:8px 0}
+.pc-hero h3{margin:0}

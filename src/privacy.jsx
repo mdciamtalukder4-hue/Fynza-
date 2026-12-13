@@ -36,6 +36,7 @@ const STEPS = [
 export function PrivacyCheck() {
   const s = useStore(); const user = me(s); const st = mySettings(s); const cloud = !!user?.cloud;
   const [step, setStep] = useState(0);
+  const [started, setStarted] = useState(false);
   const [det, setD] = useDetails(user);
   const [mfa, setMfa] = useState(cloud ? null : undefined);
   useEffect(() => { if (!cloud) return undefined; let on = true; mfaFactors().then((f) => on && setMfa(f.some((x) => x.status === 'verified'))).catch(() => on && setMfa(undefined)); return () => { on = false; }; }, [cloud]);
@@ -57,13 +58,16 @@ export function PrivacyCheck() {
   ];
   return (
     <div className="stack"><Head title="Privacy Check" />
-      {!done && <section className="card pad">
+      {!started && <section className="card pad pc-hero"><IoShieldCheckmark size={64} color="#0757F5" /><h3>Your Privacy, Your Control</h3><p className="muted">Review your privacy settings and keep your account safer.</p>
+        <div style={{ width: '100%', textAlign: 'left' }}>{STEPS.map((x, i) => <div key={x[0]} className="set-row" style={{ cursor: 'default' }}><span className="set-tx"><b>{x[1]}</b></span></div>)}</div>
+        <button className="btn primary" style={{ width: '100%' }} onClick={() => setStarted(true)}>Start Privacy Check</button></section>}
+      {started && !done && <section className="card pad">
         <div className="pc-steps" aria-label={'Step ' + (step + 1) + ' of ' + STEPS.length}>{STEPS.map((x, i) => <button key={x[0]} className={'pc-step' + (i === step ? ' on' : i < step ? ' done' : '')} onClick={() => setStep(i)} aria-label={'Go to step ' + (i + 1) + ': ' + x[1]}>{i + 1}</button>)}</div>
         <h2 style={{ margin: '8px 0 4px' }}>{STEPS[step][1]}</h2>
         <p className="muted">{STEPS[step][2]}</p>
       </section>}
 
-      {step === 0 && <section className="card pad stack">
+      {started && step === 0 && <section className="card pad stack">
         <Toggle on={st.profilePublic !== false} label="Public profile" hint="Off = only friends can see your posts and info." onChange={async (v) => { const e = await lockProfile(!v); if (e) toast(e); }} />
         <Sel label="Who sees your new posts" hint="You can still change it for each post." value={st.postAudience || 'public'} onChange={(v) => updateSettings({ postAudience: v })} options={[['public', 'Public'], ['friends', 'Friends'], ['me', 'Only me']]} />
         {det && <>
@@ -74,7 +78,7 @@ export function PrivacyCheck() {
         {cloud && det === null && <small className="muted">Loading your details settings…</small>}
       </section>}
 
-      {step === 1 && <section className="card pad stack">
+      {started && step === 1 && <section className="card pad stack">
         <Sel label="Who can message you" value={st.whoCanMessage || 'everyone'} onChange={(v) => updateSettings({ whoCanMessage: v })} options={[['everyone', 'Everyone'], ['friends', 'Friends only']]} />
         {cloud && <Sel label="Who can send you friend requests" value={st.whoCanRequest || 'everyone'} onChange={(v) => updateSettings({ whoCanRequest: v })} options={[['everyone', 'Everyone'], ['friends_of_friends', 'Friends of friends']]} />}
         <Toggle on={st.showLastSeen !== false} label="Active status" hint="If off, you will not see others' status and they will not see yours." onChange={(v) => updateSettings({ showLastSeen: v })} />
@@ -82,21 +86,21 @@ export function PrivacyCheck() {
         <button className="set-row" onClick={() => go('#/visitors')}><span className="set-tx"><b>Profile visitors</b><small>See and control who can tell you viewed their profile</small></span><IoChevronForward color="#8A99B8" /></button>
       </section>}
 
-      {step === 2 && <section className="card pad stack">
+      {started && step === 2 && <section className="card pad stack">
         {cloud && <Sel label="Who can comment on your posts" value={st.whoCanComment || 'everyone'} onChange={(v) => updateSettings({ whoCanComment: v })} options={[['everyone', 'Everyone who can see them'], ['friends', 'Friends only']]} />}
         <button className="set-row" onClick={() => go('#/settings/privacy')}><span className="set-tx"><b>Blocked people</b><small>{blocked} blocked. Block from a profile’s ⋯ menu.</small></span><IoChevronForward color="#8A99B8" /></button>
         <button className="set-row" onClick={() => go('#/settings/content')}><span className="set-tx"><b>Hidden words and muted people</b><small>{(st.hiddenWords || []).length} words hidden, {(st.mutedUsers || []).length} people muted</small></span><IoChevronForward color="#8A99B8" /></button>
         {cloud && <button className="set-row" onClick={() => go('#/close-friends')}><span className="set-tx"><b>Close friends</b><small>Share stories with a smaller list</small></span><IoChevronForward color="#8A99B8" /></button>}
       </section>}
 
-      {step === 3 && <section className="card pad stack">
+      {started && step === 3 && <section className="card pad stack">
         <Toggle on={st.personalize !== false} label="Personalised Smart feed" hint="Smart feed uses what you like and who you talk to to order posts. If off, Smart works like Latest." onChange={(v) => updateSettings({ personalize: v })} />
         <p className="muted">FYNZA uses your profile, posts, messages and the people you connect with to run the app. It does not use your contacts, location, SMS, microphone or camera unless you start a feature that needs it (voice message, photo).</p>
         <button className="btn" onClick={() => downloadMyInfo(s, user)}><IoDownload /> Download your information</button>
         <button className="set-row" onClick={() => go('#/privacy')}><span className="set-tx"><b>Privacy Center</b><small>What we collect, why, and your choices</small></span><IoChevronForward color="#8A99B8" /></button>
       </section>}
 
-      {step === 4 && <section className="card pad stack">
+      {started && step === 4 && <section className="card pad stack">
         {cloud ? <div className="person"><span className={'pc-dot ' + (mfa ? 'ok' : 'warn')} aria-hidden="true">{mfa ? '✓' : mfa === null ? '…' : '!'}</span><div className="grow"><b>Two-step login</b><p className="muted">{mfa === null ? 'Checking…' : mfa === undefined ? 'Could not check right now.' : mfa ? 'On for your account.' : 'Off. It asks for a code from an authenticator app when you log in.'}</p></div>{mfa === false && <button className="btn primary sm" onClick={() => go('#/security')}>Set up</button>}</div> : <p className="muted">Security settings are available for online accounts.</p>}
         {cloud && <button className="set-row" onClick={() => go('#/security')}><span className="set-tx"><b>Devices and login activity</b><small>See where you are logged in and sign out other devices</small></span><IoChevronForward color="#8A99B8" /></button>}
         {cloud && <button className="set-row" onClick={() => go('#/settings/account')}><span className="set-tx"><b>Change password</b><small>Use a long password you do not use anywhere else</small></span><IoChevronForward color="#8A99B8" /></button>}
@@ -111,7 +115,7 @@ export function PrivacyCheck() {
         <button className="btn ghost" onClick={() => setStep(0)}>Review again</button>
       </>}
 
-      {!done && <div className="row gap"><button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button><span className="grow" /><button className="btn primary" onClick={() => setStep(step + 1)}>{step === STEPS.length - 1 ? 'See summary' : 'Next'}</button></div>}
+      {started && !done && <div className="row gap"><button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button><span className="grow" /><button className="btn primary" onClick={() => setStep(step + 1)}>{step === STEPS.length - 1 ? 'See summary' : 'Next'}</button></div>}
     </div>
   );
 }
