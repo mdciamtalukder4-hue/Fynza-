@@ -790,7 +790,7 @@ export function Feed() {
     && (mode !== 'following' || p.author === s.me || s.follows.some(([a, b]) => a === s.me && b === p.author)));
   // order is recomputed only when the set of posts or the mode changes, so posts do not jump around while you react
   const idKey = base.map((p) => p.id).join(',');
-  const ranked = useMemo(() => (mode === 'smart' ? rankPosts(s, base) : null), [mode, idKey]); // eslint-disable-line
+  const ranked = useMemo(() => (mode === 'smart' && mySettings(s).personalize !== false ? rankPosts(s, base) : null), [mode, idKey, mySettings(s).personalize]); // eslint-disable-line
   const byId = Object.fromEntries(base.map((p) => [p.id, p]));
   const rows = ranked ? ranked.filter((x) => byId[x.p.id]).map((x) => ({ p: byId[x.p.id], why: x.why })) : base.map((p) => ({ p, why: '' }));
   const posts = rows;

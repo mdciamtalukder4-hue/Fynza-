@@ -1,3 +1,5 @@
+import { Dashboard, FeatureHub, trackRoute, Tour } from './hub.jsx';
+import { PrivacyCenter, PrivacyCheck } from './privacy.jsx';
 import { StudyTimer } from './study.jsx';
 import { Challenges } from './challenges.jsx';
 import { MediaLibrary } from './spaces.jsx';
@@ -6,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoAdd, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
 import { ProFlow } from './flows.jsx';
 import { answerLogin, useStore, me, refreshAll, notifShown, mySettings, inQuiet } from './store.js';
-import { useHash, go, Avatar, Wordmark, LogoMark, Toaster, useBackClose, toast } from './ui.jsx';
+import { useHash, go, Avatar, Wordmark, LogoMark, Toaster, useBackClose, toast, Sheet } from './ui.jsx';
 import { Welcome, Login, Register, Forgot, ResetPassword } from './auth.jsx';
 import { SecurityPage, VerifyPage, AdsPage, CreatorPage, MoneyHub, ReportLayer } from './monet.jsx';
 import { Feed, SideRail, PostPage } from './feed.jsx';
@@ -75,6 +77,7 @@ export default function App() {
   const hash = useHash();
   const [, path = '', arg = ''] = hash.replace(/\?.*$/, '').split('/');
   const user = me(s);
+  useEffect(() => { if (user) trackRoute(hash.replace(/\?.*$/, '')); }, [hash]); // eslint-disable-line
   const dark = !!(user && mySettings(s).darkMode);
   useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
   const tscale = (user && mySettings(s).textScale) || 1; const rmotion = !!(user && mySettings(s).reduceMotion);
@@ -139,11 +142,14 @@ export default function App() {
     case 'activity': page = <ActivityLog />; break;
     case 'assistant': page = <Assistant />; break;
     case 'post': page = <PostPage id={arg} />; break;
-    case 'privacy-checkup': page = <PrivacyCheckup />; break;
+    case 'privacy-checkup': page = <PrivacyCheck />; break;
     case 'pages': page = <Pages />; break;
     case 'group': page = <GroupPage id={arg} />; break;
     case 'page': page = <PagePage id={arg} />; break;
-    case 'settings': page = <Settings />; break;
+    case 'settings': page = <Settings cat={arg} />; break;
+    case 'dashboard': page = <Dashboard />; break;
+    case 'features': page = <FeatureHub />; break;
+    case 'privacy': page = <PrivacyCenter />; break;
     case 'pro': page = <ProFlow />; break;
     case 'help': page = <Help />; break;
     case 'security': page = <SecurityPage />; break;
@@ -170,6 +176,7 @@ export default function App() {
           </div>
         </div>
       )}
+      {user && <Tour Sheet={Sheet} />}
       {plus && <div className="plus-backdrop" onClick={() => setPlus(false)}><div className="plus-menu" onClick={(e) => e.stopPropagation()}>
         {[['Post', 'post'], ['Photo', 'photo'], ['Video', 'video'], ['Story', 'story'], ...(user.cloud ? [['Poll', 'poll'], ['Schedule post', 'schedule']] : []), ['Reel', 'reel']].map(([l, k]) => <button key={k} onClick={() => { setPlus(false); if (k === 'reel') return go('#/reels'); if (path === 'feed' || path === '') window.dispatchEvent(new CustomEvent('fynza-create', { detail: k })); else { window.__fzCreate = k; go('#/feed'); } }}>{l}</button>)}
       </div></div>}

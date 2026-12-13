@@ -957,3 +957,22 @@ html.dark .why-line{background:var(--tint)}
 .top-btn:focus{outline:none}.top-btn:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 .top-btn:active{background:rgba(255,255,255,.18)}
 .top-btn{background:transparent;border:0;padding:0;-webkit-appearance:none;appearance:none;cursor:pointer}
+
+/* Hub, dashboard, settings, privacy check (uses the existing FYNZA colours) */
+.hub-search{display:flex;align-items:center;gap:8px;background:var(--tint);border-radius:12px;padding:0 12px}
+.hub-search input{flex:1;border:0;background:transparent;padding:12px 0;font-size:15.5px;color:var(--ink)}
+.hub-search input:focus{outline:none}
+.hub-h{margin:0 0 6px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#4A5D8A}
+.hub-tile{display:flex;align-items:center;gap:6px}
+.hub-open{flex:1;display:flex;align-items:center;gap:12px;background:none;border:0;padding:10px 2px;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:48px}
+.dash-me{display:flex;align-items:center;gap:14px}
+.dash-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dash-stat{display:flex;flex-direction:column;align-items:center;padding:14px 6px;border:0;cursor:pointer;font:inherit;color:inherit}
+.dash-stat b{font-size:22px}
+.dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.dash-q{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:8px 2px;font:inherit;color:inherit;cursor:pointer;min-height:64px;text-align:center}
+.pc-steps{display:flex;gap:8px}
+.pc-step{width:36px;height:36px;border-radius:50%;border:2px solid #C9D4F5;background:#fff;color:#4A5D8A;font-weight:700;cursor:pointer}
+.pc-step.on{border-color:var(--blue,#0757F5);background:var(--blue,#0757F5);color:#fff}
+.pc-step.done{border-color:#16A34A;color:#16A34A}
+@media (max-width:360px){.dash-grid{grid-template-columns:repeat(3,1fr)}}

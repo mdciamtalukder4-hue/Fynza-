@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   IoPerson, IoShieldCheckmark, IoLockClosed, IoBriefcase, IoStatsChart, IoStar, IoTime, IoEye, IoBan, IoList, IoCash, IoHelpCircle, IoLogOut, IoChevronForward,
-  IoCheckmarkCircle, IoImages, IoServer, IoKey, IoCard,
+  IoCheckmarkCircle, IoImages, IoServer, IoKey, IoCard, IoFlag,
 } from 'react-icons/io5';
 import { useLatestApk } from './update.jsx';
 import { useStore, me, mySettings, updateSettings, setHiddenWords, blockUser, unblockUser, logout, clearDemo, toggleMute, addAccount, switchAccount } from './store.js';
 import { Avatar, Sheet, toast, go, Toggle } from './ui.jsx';
 import { Head } from './more.jsx';
+import { HelpAsk } from './hub.jsx';
+import { askReport } from './monet.jsx';
 import { ConnectSheet } from './auth.jsx';
 import { isOnline, rest, patchMyProfile, changePassword, listAccounts } from './supabase.js';
 import { IoDownload, IoTrash, IoPeople, IoSettings, IoNotifications, IoMoon, IoVolumeMute, IoGlobe } from 'react-icons/io5';
@@ -58,7 +60,7 @@ function Personal({ user, onClose }) {
 }
 
 // Everything the app has loaded about me, as a JSON file (profile, my posts, my stories, friends, settings).
-function downloadMyInfo(s, user) {
+export function downloadMyInfo(s, user) {
   const mine = (x) => x.author === user.id;
   const data = {
     exportedAt: new Date().toISOString(), note: 'Data loaded in the FYNZA app on this device.',
@@ -130,7 +132,7 @@ function ProCard({ user }) {
   );
 }
 
-export function Settings() {
+export function Settings({ cat }) {
   const [conn, setConn] = useState(false); const [sheet, setSheet] = useState('');
   const s = useStore(); const user = me(s); const st = mySettings(s);
   const online = !!user.cloud;
@@ -140,67 +142,145 @@ export function Settings() {
   const [q, setQ] = useState('');
   const [ds, setDs] = useState(() => { try { return localStorage.getItem('fz_datasaver') === '1'; } catch (e) { return false; } });
   const wrapRef = useRef(null);
-  useEffect(() => {
-    const root = wrapRef.current; if (!root) return;
-    const k = q.trim().toLowerCase();
-    root.querySelectorAll('section.set-group').forEach((g) => {
-      let any = false;
-      g.querySelectorAll('.set-row').forEach((r) => { const ok = !k || r.textContent.toLowerCase().includes(k); r.style.display = ok ? '' : 'none'; if (ok) any = true; });
-      const nested = g.querySelector('section.set-group');
-      g.style.display = !k || any || nested ? '' : 'none';
-    });
-  }, [q, sheet]);
   const fid = 'FZ-' + String(user.id).replace(/[^a-z0-9]/gi, '').slice(-8).toUpperCase();
   const R = (icon, title, hint, sh, color) => <Row icon={icon} color={color} title={title} hint={hint} onClick={() => setSheet(sh)} />;
+  const pro = online && !!user.pro;
+  const clearCache = async () => {
+    try { Object.keys(localStorage).filter((k) => /^(fz_resume|fynza_recent_searches|fz_feat_use)$/.test(k)).forEach((k) => localStorage.removeItem(k)); if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } toast('Saved video positions, recent searches and cached files were cleared. Your account and posts are not affected.'); } catch (e) { toast('Could not clear the cache.'); }
+  };
+  const CATS = [
+    ['account', 'Accounts Center', 'Personal details, password, sessions, account', IoPerson, '#1F4FE0'],
+    ['privacy', 'Privacy', 'Who can see and contact you', IoLockClosed, '#0A3DC4'],
+    ['security', 'Security', 'Two-step login, devices, alerts', IoShieldCheckmark, '#00A86B'],
+    ['notifications', 'Notifications', 'What alerts you get, quiet hours', IoNotifications, '#F59E0B'],
+    ['content', 'Content preferences', 'Feed, hidden and muted content, saved', IoList, '#7C3AED'],
+    ['access', 'Accessibility', 'Text size and motion', IoEye, '#0891B2'],
+    ['app', 'App preferences', 'Theme, data saver, cache, updates', IoSettings, '#475569'],
+    ['support', 'Help and support', 'Help center, report a problem, policies', IoHelpCircle, '#475569'],
+  ];
+  // every entry opens a real setting: either a page/sheet in Settings or another page
+  const INDEX = [
+    { t: 'Change password', w: 'password change reset secret', cat: 'account', sheet: 'pw', on: online },
+    { t: 'Personal details', w: 'name bio birthday gender profile edit', cat: 'account', sheet: 'personal', on: online },
+    { t: 'Manage account', w: 'account manage', cat: 'account' },
+    { t: 'Switch or add account', w: 'accounts switch add second', cat: 'account', sheet: 'accts', on: online },
+    { t: 'Download your information', w: 'download export data copy', to: '#/privacy' },
+    { t: 'Deactivate account', w: 'deactivate pause temporarily hide account', to: '#/security', on: online },
+    { t: 'Delete account', w: 'delete remove account permanently', cat: 'account', sheet: 'del', on: online },
+    { t: 'Login activity and devices', w: 'login activity sessions devices sign out review', to: '#/security', on: online },
+    { t: 'Two-step login', w: 'two step 2fa authentication security', to: '#/security', on: online },
+    { t: 'Hide my profile (make private)', w: 'hide profile private lock public visibility', cat: 'privacy', sheet: 'privacy' },
+    { t: 'Who can message or comment', w: 'message comment contact friend request audience', cat: 'privacy', sheet: 'privacy' },
+    { t: 'Block someone', w: 'block unblock stop ban', cat: 'privacy', sheet: 'blocked' },
+    { t: 'Manage privacy', w: 'privacy manage center', to: '#/privacy' },
+    { t: 'Privacy Check', w: 'privacy check checkup review', to: '#/privacy-checkup' },
+    { t: 'Notification settings', w: 'notification notifications alerts badge change', cat: 'notifications', sheet: 'notifs' },
+    { t: 'Quiet hours', w: 'quiet hours silence night', cat: 'notifications', sheet: 'notifs' },
+    { t: 'Hidden words', w: 'hidden words filter hide mute', cat: 'content', sheet: 'hidden' },
+    { t: 'Muted people', w: 'muted mute unmute', cat: 'content', sheet: 'muted' },
+    { t: 'Not interested posts', w: 'not interested hidden posts', cat: 'content', sheet: 'notint' },
+    { t: 'Saved posts', w: 'saved bookmarks collections', to: '#/saved' },
+    { t: 'Activity log', w: 'activity log history', to: '#/activity' },
+    { t: 'Text size', w: 'text size font bigger larger accessibility', cat: 'access', sheet: 'a11y' },
+    { t: 'Reduce motion', w: 'reduce motion animation accessibility', cat: 'access', sheet: 'a11y' },
+    { t: 'Dark mode', w: 'dark mode theme night appearance', cat: 'app', sheet: 'display' },
+    { t: 'Data saver', w: 'data saver usage mobile data video', cat: 'app', sheet: 'display' },
+    { t: 'Clear cache', w: 'cache clear storage space', cat: 'app', sheet: 'cache' },
+    { t: 'Help center', w: 'help support question', cat: 'support' },
+    { t: 'Report a problem', w: 'report problem bug issue', cat: 'support' },
+  ].filter((x) => x.on !== false);
+  const k = q.trim().toLowerCase();
+  const words = k.split(/\s+/).filter((x) => x.length > 1);
+  const found = k ? INDEX.map((x) => ({ x, sc: words.filter((w) => (x.t + ' ' + x.w).toLowerCase().includes(w)).length })).filter((r) => r.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 8).map((r) => r.x) : [];
+  const openEntry = (x) => { if (x.sheet) setSheet(x.sheet); if (x.to) go(x.to); else go('#/settings/' + x.cat); setQ(''); };
+  const catInfo = CATS.find((c) => c[0] === cat);
+  const page = () => {
+    switch (cat) {
+      case 'account': return (<>
+        <Group title="Your information">
+          {online ? <Row icon={IoPerson} title="Personal details" hint="Name, bio, birthday, gender" onClick={() => setSheet('personal')} /> : <p className="muted">Personal details are available for online accounts.</p>}
+          {online && <Row icon={IoCheckmarkCircle} color="#14A0FF" title="FYNZA Verified" to="#/verify" />}
+          {isOnline() && user.cloud && R(IoPeople, 'Accounts on this phone', 'Add account or switch account', 'accts', '#0A3DC4')}
+          <Row icon={IoDownload} color="#475569" title="Download your information" hint="Profile, posts, stories and friends as a file" onClick={() => downloadMyInfo(s, user)} />
+        </Group>
+        {online && <ProCard user={user} />}
+        <Group title="Sign-in">
+          {online && <Row icon={IoKey} color="#6D5BFF" title="Change password" onClick={() => setSheet('pw')} />}
+          <Row icon={IoShieldCheckmark} color="#00A86B" title="Login activity and devices" hint="See where you are logged in" to="#/security" />
+        </Group>
+        {online && <Group title="Leave FYNZA">
+          <Row icon={IoTime} color="#475569" title="Deactivate account" hint="Hide your account until you log in again" to="#/security" />
+          <Row icon={IoTrash} color="#D6334A" title="Delete account" hint="Permanently remove your account" onClick={() => setSheet('del')} />
+        </Group>}
+        <button className="btn ghost danger" onClick={() => { logout(); go('#/'); }}><IoLogOut /> Log out</button>
+      </>);
+      case 'privacy': return (<>
+        <Group title="Who can see you">
+          <Row icon={IoLockClosed} color="#0A3DC4" title="Privacy Check" hint="A guided review in five short steps" to="#/privacy-checkup" />
+          <Row icon={IoLockClosed} color="#0A3DC4" title="Privacy Center" hint="Your data, consent and explanations" to="#/privacy" />
+          {R(IoGlobe, 'Profile, posts and contact', 'Public profile, post audience, messages, active status', 'privacy', '#2DB2FF')}
+          <Row icon={IoEye} color="#2DB2FF" title="Profile visitors" hint="Who viewed my profile and its privacy" to="#/visitors" />
+          {online && <Row icon={IoStar} color="#1FA85A" title="Close friends" hint="Share stories with a smaller list" to="#/close-friends" />}
+        </Group>
+        <Group title="People you limit">{R(IoBan, 'Blocking', blocked.length + ' blocked', 'blocked', '#D6334A')}{R(IoVolumeMute, 'Muted people', muted.length + ' muted', 'muted', '#475569')}</Group>
+      </>);
+      case 'security': return (<Group title="Protect your account">
+        <Row icon={IoShieldCheckmark} color="#00A86B" title="Password & security" hint="Two-step login, login alerts, active sessions" to="#/security" />
+        {online && <Row icon={IoKey} color="#6D5BFF" title="Change password" onClick={() => setSheet('pw')} />}
+        <small className="muted">Security keeps other people out of your account. Privacy decides what people can see. They are separate settings.</small>
+      </Group>);
+      case 'notifications': return (<Group title="Alerts">{R(IoNotifications, 'Notifications and quiet hours', 'What you are told about, and when', 'notifs', '#F59E0B')}</Group>);
+      case 'content': return (<>
+        <Group title="Your feed">
+          <Row icon={IoList} color="#475569" title="Feed type" hint="Choose Smart, Latest, Friends or Following at the top of your feed" to="#/feed" />
+          <Toggle on={st.personalize !== false} onChange={(v) => updateSettings({ personalize: v })} label="Personalised Smart feed" hint="Smart feed uses what you like and who you talk to. If off, Smart works like Latest. Only this phone and your account are used." />
+        </Group>
+        <Group title="Hide and mute">
+          {R(IoSettings, 'Hidden words', (st.hiddenWords || []).length + ' words hidden', 'hidden', '#475569')}
+          {R(IoSettings, 'Not interested', (st.notInterested || []).length + ' hidden posts', 'notint', '#475569')}
+          {R(IoVolumeMute, 'Muted people', muted.length + ' muted', 'muted', '#475569')}
+        </Group>
+        <Group title="Your content"><Row icon={IoList} color="#475569" title="Saved" to="#/saved" /><Row icon={IoTime} color="#475569" title="Activity log" to="#/activity" />{online && <Row icon={IoImages} color="#475569" title="Story archive" to="#/archive" />}</Group>
+      </>);
+      case 'access': return (<Group title="Make FYNZA easier to use">{R(IoEye, 'Text size and motion', 'Text size ' + (st.textScale || 1) + 'x' + (st.reduceMotion ? ', reduced motion on' : ''), 'a11y', '#0891B2')}</Group>);
+      case 'app': return (<>
+        <Group title="Appearance and data">{R(IoMoon, 'Dark mode and data saver', (st.darkMode ? 'Dark' : 'Light') + (ds ? ', data saver on' : ''), 'display', '#475569')}{R(IoServer, 'Clear cache', 'Free space used by saved files', 'cache', '#475569')}</Group>
+        <Group title="App">
+          <Row icon={IoCheckmarkCircle} color="#475569" title="About FYNZA" hint={'Version: ' + process.env.FYNZA_VER} onClick={() => toast('FYNZA ' + process.env.FYNZA_VER)} right={<span />} />
+          {apk && <Row icon={IoCheckmarkCircle} color="#1F4FE0" title={'Android app: latest v1.' + apk.n} hint={'Tap to download (' + apk.mb + ' MB)'} onClick={() => window.open(apk.url, '_blank')} right={<span />} />}
+          {s.demoOn && <button className="btn ghost" onClick={() => { clearDemo(); toast('Demo data removed.'); }}>Remove demo people &amp; posts</button>}
+        </Group>
+      </>);
+      case 'support': return (<>
+        <Group title="Get help"><Row icon={IoHelpCircle} color="#475569" title="Help center" hint="Answers and guided help" to="#/help" /><Row icon={IoFlag} color="#475569" title="Report a problem" hint="Tell us what went wrong" onClick={() => askReport('problem', 'app')} /></Group>
+        <Group title="Policies"><Row icon={IoCheckmarkCircle} color="#475569" title="Privacy policy" hint="What FYNZA collects and why" to="#/privacy" /><Row icon={IoCheckmarkCircle} color="#475569" title="Terms and community rules" hint="How to use FYNZA safely" to="#/help" /></Group>
+      </>);
+      default: return null;
+    }
+  };
   return (
     <div className="stack" ref={wrapRef}>
-      <Head title="Settings & Privacy" />
-      <input className="set-search" type="search" placeholder="Search settings" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search settings" />
-      <section className="card pad set-me" onClick={() => go('#/profile/' + user.id)}>
-        <Avatar user={user} size={64} />
-        <div className="grow"><b>{user.name}</b><div className="muted">@{user.username}</div><small className="muted">ID {fid}</small></div>
-        <IoChevronForward color="#8A99B8" />
-      </section>
-
-      <Group title="Your account">
-        {online ? <Row icon={IoPerson} title="Personal details" hint="Name, bio, birthday, gender" onClick={() => setSheet('personal')} /> : <p className="muted">Personal details are available for online accounts.</p>}
-        {online && <Row icon={IoKey} color="#6D5BFF" title="Change password" onClick={() => setSheet('pw')} />}
-        <Row icon={IoShieldCheckmark} color="#00A86B" title="Password & security" hint="Two-step login, devices, login alerts" to="#/security" />
-        <Row icon={IoCheckmarkCircle} color="#14A0FF" title="FYNZA Verified" to="#/verify" />
-        {isOnline() && user.cloud && R(IoPeople, 'Accounts on this phone', 'Add account or switch account', 'accts', '#0A3DC4')}
-      </Group>
-
-      <Group title="Tools and resources">
-        <Row icon={IoLockClosed} color="#0A3DC4" title="Privacy checkup" hint="Review who sees what" to="#/privacy-checkup" />
-        {R(IoSettings, 'Default audience settings', 'Who sees your new posts, public profile, friend requests', 'privacy', '#475569')}
-        <Row icon={IoDownload} color="#475569" title="Download your information" hint="Profile, posts, stories and friends as a file" onClick={() => downloadMyInfo(s, user)} />
-      </Group>
-
-      <Group title="Preferences">
-        {R(IoNotifications, 'Notifications', 'Choose what you get notified about', 'notifs', '#F59E0B')}
-        {R(IoMoon, 'Dark mode', st.darkMode ? 'On' : 'Off', 'display', '#475569')}
-        {R(IoList, 'Content and activity', 'Saved, activity log, story archive', 'content', '#475569')}
-        {R(IoVolumeMute, 'Muted people', muted.length + ' muted', 'muted', '#475569')}
-        {R(IoSettings, 'Hidden words', (st.hiddenWords || []).length + ' words hidden', 'hidden', '#475569')}
-        {R(IoSettings, 'Not interested', (st.notInterested || []).length + ' hidden posts', 'notint', '#475569')}
-      </Group>
-
-      <Group title="Audience and visibility">
-        {online && <ProCard user={user} />}
-        {R(IoGlobe, 'Profile and who can contact you', 'Public profile, messages, active status, read receipts', 'privacy', '#2DB2FF')}
-        <Row icon={IoEye} color="#2DB2FF" title="Profile visitors" hint="Who viewed my profile and its privacy" to="#/visitors" />
-        {online && <Row icon={IoStar} color="#1FA85A" title="Close friends" hint="Share stories with a smaller list" to="#/close-friends" />}
-        {R(IoBan, 'Blocking', blocked.length + ' blocked', 'blocked', '#D6334A')}
-      </Group>
-
-      <Group title="More">
-        <Row icon={IoHelpCircle} color="#475569" title="Help & support" to="#/help" />
-        <Row icon={IoCheckmarkCircle} color="#475569" title="About FYNZA" hint={'Version: ' + process.env.FYNZA_VER} onClick={() => toast('FYNZA ' + process.env.FYNZA_VER)} right={<span />} />
-        {apk && <Row icon={IoCheckmarkCircle} color="#1F4FE0" title={'Android app: latest v1.' + apk.n} hint={'Tap to download (' + apk.mb + ' MB)'} onClick={() => window.open(apk.url, '_blank')} right={<span />} />}
-        {online && <Row icon={IoTrash} color="#D6334A" title="Delete account" hint="Permanently remove your account" onClick={() => setSheet('del')} />}
-        {s.demoOn && <button className="btn ghost" onClick={() => { clearDemo(); toast('Demo data removed.'); }}>Remove demo people &amp; posts</button>}
-        <button className="btn ghost danger" onClick={() => { logout(); go('#/'); }}><IoLogOut /> Log out</button>
-      </Group>
+      <Head title={catInfo ? catInfo[1] : 'Settings'} />
+      {!cat && <>
+        <input className="set-search" type="search" placeholder="Search settings, e.g. change password" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search settings" />
+        {k && <section className="card set-group"><h4>Results</h4>
+          {found.map((x) => <button key={x.t} className="set-row" onClick={() => openEntry(x)}><span className="set-tx"><b>{x.t}</b><small>{x.to ? 'Opens ' + x.to.replace('#/', '') : (CATS.find((c) => c[0] === x.cat) || [])[1]}</small></span><IoChevronForward size={18} color="#8A99B8" /></button>)}
+          {!found.length && <p className="muted">No setting matches “{q}”. Try the help box below.</p>}
+        </section>}
+        {k && !found.length && <HelpAsk />}
+        {!k && <>
+          <section className="card pad set-me" onClick={() => go('#/profile/' + user.id)}>
+            <Avatar user={user} size={64} />
+            <div className="grow"><b>{user.name}</b><div className="muted">@{user.username}</div><small className="muted">ID {fid}</small></div>
+            <IoChevronForward color="#8A99B8" />
+          </section>
+          <section className="card set-group">
+            {CATS.map(([c, title, hint, I, color]) => <Row key={c} icon={I} color={color} title={title} hint={hint} onClick={() => go('#/settings/' + c)} />)}
+          </section>
+          <Row icon={IoStatsChart} color="#1F4FE0" title="Dashboard" hint="Your overview and shortcuts" to="#/dashboard" />
+        </>}
+      </>}
+      {cat && page()}
 
       {conn && <ConnectSheet onClose={() => setConn(false)} />}
       {sheet === 'personal' && <Personal user={user} onClose={() => setSheet('')} />}
@@ -236,10 +316,15 @@ export function Settings() {
       <Group title="Display">
         <Toggle on={!!st.darkMode} onChange={(v) => updateSettings({ darkMode: v })} label="Dark mode" hint="Easier on the eyes at night. Photos and videos keep their real colours." />
         <Toggle on={ds} onChange={(v) => { setDs(v); try { localStorage.setItem('fz_datasaver', v ? '1' : '0'); } catch (e) { /* ignore */ } toast(v ? 'Data saver on. Videos load only when you press play.' : 'Data saver off.'); }} label="Data saver" hint="Videos in posts load only when you press play, so they use less mobile data. This phone only." />
+      </Group>
+      </Sheet>}
+      {sheet === 'a11y' && <Sheet title="Text size and motion" onClose={() => setSheet('')}>
+      <Group title="Accessibility">
         <div className="set-row" style={{ display: 'block' }}><b>Text size</b><div className="chips">{[['Small', 0.92], ['Normal', 1], ['Large', 1.12], ['Extra large', 1.25]].map(([l, v]) => <button key={l} className={'chip' + ((st.textScale || 1) === v ? ' on' : '')} onClick={() => updateSettings({ textScale: v })}>{l}</button>)}</div></div>
         <Toggle on={!!st.reduceMotion} onChange={(v) => updateSettings({ reduceMotion: v })} label="Reduce motion" hint="Turns off most animations. Also follows your phone's setting." />
       </Group>
       </Sheet>}
+      {sheet === 'cache' && <Sheet title="Clear cache" onClose={() => setSheet('')}><Group title="Cache"><p className="muted">Clears saved video positions, recent searches, feature shortcuts history and files your browser stored for speed. Your account, posts, messages and settings are not touched.</p><button className="btn primary" onClick={clearCache}>Clear cache</button></Group></Sheet>}
       {sheet === 'hidden' && <Sheet title="Hidden words" onClose={() => setSheet('')}><HiddenWords /></Sheet>}
       {sheet === 'notint' && <Sheet title="Not interested" onClose={() => setSheet('')}><Group title="Hidden posts"><p className="muted">Posts you marked "Not interested" are hidden from your feed.</p><button className="btn ghost" disabled={!(st.notInterested || []).length} onClick={() => { updateSettings({ notInterested: [] }); toast('Cleared. Those posts can show up again.'); }}>Show them again</button></Group></Sheet>}
       {sheet === 'muted' && <Sheet title="Muted people" onClose={() => setSheet('')}>

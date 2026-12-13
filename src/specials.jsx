@@ -69,7 +69,7 @@ export function PrivacyCheckup() {
 }
 
 /** Read-only preview: what a stranger or a friend can do with your account, worked out from your current settings. */
-function Simulator({ st, det }) {
+export function Simulator({ st, det }) {
   const [who, setWho] = useState('stranger');
   const stranger = who === 'stranger';
   const vis = (v) => (v === 'public' || v == null ? true : v === 'friends' ? !stranger : false);

@@ -1,3 +1,4 @@
+import { HelpAsk, openTour, matchFeatures, matchHelp, available } from './hub.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { collectionsOf, saveCollections } from './spaces.jsx';
 import {
@@ -330,6 +331,8 @@ export function MenuPage() {
   const [open, setOpen] = useState({ set: true, help: true });
   const reqs = s.requests.filter((r) => r.to === user.id).length;
   const tiles = [
+    ['Dashboard', '#/dashboard', IoStatsChart, '#1F4FE0'],
+    ['All features', '#/features', IoSparkles, '#7C3AED'],
     ['Creator Dashboard', '#/studio', IoStatsChart, '#0EA5E9'],
     ['Messages', '#/messenger', IoChatbubbleOutline, '#7C3AED'],
     ['Groups', '#/groups', IoPeopleCircle, '#2563EB'],
@@ -529,7 +532,7 @@ export function Help() {
     ['How do I see my profile visitors?', 'Menu → Who viewed my profile. It has history, total visits and privacy controls.'],
     ['How do I report or block someone?', 'From the ⋯ menu on their profile or post.'],
   ];
-  return (<div className="stack"><Head title="Help & Support" /><section className="card pad">{q.map(([a, b]) => <div key={a} className="faq"><b>{a}</b><p className="muted">{b}</p></div>)}</section></div>);
+  return (<div className="stack"><Head title="Help & Support" /><HelpAsk /><button className="btn ghost" onClick={openTour}>Take the quick tour again</button><section className="card pad">{q.map(([a, b]) => <div key={a} className="faq"><b>{a}</b><p className="muted">{b}</p></div>)}</section></div>);
 }
 
 // ---------- Search ----------
@@ -572,7 +575,8 @@ export function SearchPage() {
         {k.length < 2 && (recent.length > 0
           ? <section className="card pad"><div className="rs-head"><b>Recent searches</b><button className="btn sm link" onClick={clearRecent}>Clear</button></div><div className="ev-chips">{recent.map((r) => <button key={r} className="chip" onClick={() => setQ(r)}>{r}</button>)}</div></section>
           : <p className="muted pad">Type at least 2 characters to search.</p>)}
-        {k.length >= 2 && <div className="chips">{[['all', 'All'], ['people', 'People'], ['posts', 'Posts'], ['groups', 'Groups'], ['pages', 'Pages'], ['events', 'Events']].map(([v, l]) => <button key={v} className={'chip' + (ft === v ? ' on' : '')} onClick={() => setFt(v)}>{l}</button>)}{(ft === 'posts' || ft === 'all') && <button className="chip" onClick={() => setPs(ps === 'top' ? 'new' : 'top')}>Posts: {ps === 'top' ? 'Best match' : 'Newest'}</button>}</div>}
+        {k.length >= 2 && <div className="chips">{[['all', 'All'], ['people', 'People'], ['posts', 'Posts'], ['groups', 'Groups'], ['pages', 'Pages'], ['events', 'Events'], ['features', 'Features']].map(([v, l]) => <button key={v} className={'chip' + (ft === v ? ' on' : '')} onClick={() => setFt(v)}>{l}</button>)}{(ft === 'posts' || ft === 'all') && <button className="chip" onClick={() => setPs(ps === 'top' ? 'new' : 'top')}>Posts: {ps === 'top' ? 'Best match' : 'Newest'}</button>}</div>}
+        {k.length >= 2 && (ft === 'all' || ft === 'features') && (() => { const fh = matchFeatures(available(user), k).slice(0, 4); const hh = matchHelp(k).slice(0, 2); return (fh.length || hh.length) ? <section className="card pad"><h4 className="hub-h">Features and help</h4>{fh.map((f) => <button key={f.id} className="set-row" onClick={() => go(f.to)}><span className="set-tx"><b>{f.name}</b><small>{f.about}</small></span></button>)}{hh.map((h) => <button key={h[0]} className="set-row" onClick={() => go(h[3])}><span className="set-tx"><b>{h[0][0].toUpperCase() + h[0].slice(1)}?</b><small>{h[2]}</small></span></button>)}</section> : null; })()}
         {busy && <p className="muted pad">Searching…</p>}
         {none && <Empty title="Nothing found" text={`No results for "${q}".`} />}
         {people.length > 0 && <section className="card pad"><b>People</b>{people.map((u) => <a key={u.id} className="person" href={'#/profile/' + u.id}><Avatar user={{ id: u.id, name: u.name, avatar: u.avatar_url }} size={44} /><div><b>{u.name}</b><small className="muted">@{u.username}</small></div></a>)}</section>}
