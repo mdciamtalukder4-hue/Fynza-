@@ -56,6 +56,7 @@ export function PrivacyCheckup() {
             : <button className="btn primary sm" disabled={busy === r.k} onClick={() => fix(r.k, r.run)}>{r.fixLabel}</button>}
         </section>
       ))}
+      <Simulator st={st} det={det} />
       {showMfa && (
         <section className="card pad pc-row">
           <span className={'pc-dot ' + (mfa ? 'ok' : 'warn')} aria-hidden="true">{mfa ? '✓' : mfa === null ? '…' : '!'}</span>
@@ -64,5 +65,30 @@ export function PrivacyCheckup() {
         </section>
       )}
     </div>
+  );
+}
+
+/** Read-only preview: what a stranger or a friend can do with your account, worked out from your current settings. */
+function Simulator({ st, det }) {
+  const [who, setWho] = useState('stranger');
+  const stranger = who === 'stranger';
+  const vis = (v) => (v === 'public' || v == null ? true : v === 'friends' ? !stranger : false);
+  const everyone = (v) => (v == null || v === 'everyone' ? true : !stranger);
+  const d = det || {};
+  const fv = d.field_vis || {};
+  const rows = [
+    ['See your posts', stranger ? (st.profilePublic === false ? 'Only a limited view (profile is locked)' : 'Posts you made public') : 'Public and friends-only posts'],
+    ['Open your About section', vis(d.details_visibility || 'public') ? 'Yes' : 'No'],
+    ['See your friends list', vis(d.friends_visibility || 'public') ? 'Yes' : 'No'],
+    ['See your birth year', vis(fv.birth_year || 'me') ? 'Yes' : 'No'],
+    ['Message you', everyone(st.whoCanMessage) ? 'Yes' : 'No'],
+    ['Send you a friend request', stranger ? (everyone(st.whoCanRequest) ? 'Yes' : 'No') : 'Already friends'],
+    ['Comment on your posts', everyone(st.whoCanComment) ? 'Yes' : 'No'],
+  ];
+  return (
+    <section className="card pad stack"><b>See your profile as someone else</b>
+      <div className="chips">{[['stranger', 'A stranger'], ['friend', 'A friend']].map(([k, l]) => <button key={k} className={'chip' + (who === k ? ' on' : '')} onClick={() => setWho(k)}>{l}</button>)}</div>
+      {rows.map(([a, b]) => <div key={a} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '4px 0' }}><span>{a}</span><b style={{ textAlign: 'right' }}>{b}</b></div>)}
+      <small className="muted">This is worked out from your current settings. Change them above or in Settings.</small></section>
   );
 }

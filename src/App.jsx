@@ -1,3 +1,4 @@
+import { Challenges } from './challenges.jsx';
 import { MediaLibrary } from './spaces.jsx';
 import { Work } from './work.jsx';
 import { useEffect, useRef, useState } from 'react';
@@ -110,6 +111,7 @@ export default function App() {
     case 'visitors': page = <Visitors />; break;
     case 'saved': page = <Saved />; break;
     case 'library': page = <MediaLibrary />; break;
+    case 'challenges': page = <Challenges />; break;
     case 'work': page = <Work id={arg} />; break;
     case 'admin': page = <Admin />; break;
     case 'market': page = <MarketGate />; break;

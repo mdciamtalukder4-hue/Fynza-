@@ -476,6 +476,7 @@ export function Composer({ onStory }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const h = (e) => {
+      if (typeof e.detail === 'string' && e.detail.startsWith('tag:')) { setOpen(true); setText((x) => x || e.detail.slice(4) + ' '); }
       if (e.detail === 'photo') imgRef.current && imgRef.current.click();
       if (e.detail === 'video') vidRef.current && vidRef.current.click();
       if (e.detail === 'poll' && user.cloud) { setOpen(true); setPoll((p0) => p0 || { opts: ['', ''], multi: false, days: 1 }); }

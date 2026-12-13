@@ -62,13 +62,15 @@ function Org({ id }) {
   const staff = STAFF.includes(my); const admin = my === 'owner' || my === 'admin';
   const school = org.kind === 'school';
   const nameOf = (uid) => (s.users[uid] || people[uid] || {}).name || 'Member';
-  const tabs = [['news', 'Announcements'], ['tasks', 'Tasks'], ...(school ? [['assign', 'Assignments']] : []), ['attend', school ? 'Attendance' : 'Attendance & leave'], ['notes', school ? 'Materials' : 'Notes'], ['people', 'People']];
+  const tabs = [['news', 'Announcements'], ['tasks', 'Tasks'], ...(school ? [['assign', 'Assignments'], ['quiz', 'Quizzes']] : [['proj', 'Projects']]), ['attend', school ? 'Attendance' : 'Attendance & leave'], ['notes', school ? 'Materials' : 'Notes'], ['people', 'People']];
   return (
     <div className="stack"><Head title={org.name} />
       <div className="circle-chips">{tabs.map(([k, l]) => <button key={k} className={'chip' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === 'news' && <News org={org} staff={staff} nameOf={nameOf} />}
       {tab === 'tasks' && <Tasks org={org} staff={staff} members={members} nameOf={nameOf} me={user.id} />}
       {tab === 'assign' && <Assignments org={org} staff={staff} nameOf={nameOf} />}
+      {tab === 'quiz' && <Quizzes org={org} staff={staff} nameOf={nameOf} />}
+      {tab === 'proj' && <Projects org={org} staff={staff} />}
       {tab === 'attend' && <Attendance org={org} staff={staff} members={members} nameOf={nameOf} me={user.id} />}
       {tab === 'notes' && <Notes org={org} staff={staff} />}
       {tab === 'people' && <People org={org} members={members} my={my} admin={admin} nameOf={nameOf} people={people} reload={load} me={user.id} school={school} />}
@@ -185,5 +187,55 @@ function People({ org, members, my, admin, nameOf, people, reload, me: meId, sch
         {admin && m.role !== 'owner' && m.user_id !== meId && (m.role !== 'admin' || my === 'owner') && <button className="btn ghost sm danger" onClick={() => remove(m.user_id, false)}>Remove</button>}</div>)}</section>
     {my === 'owner' && <button className="btn ghost danger" onClick={async () => { if (window.confirm('Delete this organization and everything in it? This cannot be undone.')) { try { await rpc('org_delete', { p_org: org.id }); window.location.hash = '#/work'; } catch (e) { toast(e.message); } } }}>Delete organization</button>}
     {edit && <Sheet title={nameOf(edit.user_id)} onClose={() => setEdit(null)}><select className="input" aria-label="Role" value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}>{roles.filter((r) => r !== 'admin' || my === 'owner').map((r) => <option key={r} value={r}>{r}</option>)}</select><input className="input" maxLength={60} placeholder={school ? 'Class / department' : 'Department'} value={edit.dept} onChange={(e) => setEdit({ ...edit, dept: e.target.value })} /><input className="input" maxLength={60} placeholder="Job title" value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /><button className="btn primary" onClick={save}>Save</button></Sheet>}
+  </>);
+}
+
+function Quizzes({ org, staff, nameOf }) {
+  const [l, setL] = useState(null); const [mk, setMk] = useState(null); const [take, setTake] = useState(null); const [res, setRes] = useState(null);
+  const load = useCallback(() => (staff ? rest('org_quizzes?select=id,title,questions&order=created_at.desc&org_id=eq.' + org.id) : rpc('org_quiz_list', { p_org: org.id })).then(setL).catch(() => setL([])), [org.id, staff]);
+  useEffect(() => { load(); }, [load]);
+  const blank = () => ({ q: '', options: ['', '', '', ''], answer: 0 });
+  const save = async () => {
+    const qs = mk.questions.filter((x) => x.q.trim() && x.options.filter((o) => o.trim()).length >= 2).map((x) => ({ q: x.q.trim(), options: x.options.map((o) => o.trim()).filter(Boolean), answer: Math.min(x.answer, x.options.filter((o) => o.trim()).length - 1) }));
+    if (!mk.title.trim() || !qs.length) { toast('Add a title and at least one question with two options.'); return; }
+    try { await rest('org_quizzes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { org_id: org.id, title: mk.title.trim(), questions: qs, created_by: getState().me } }); setMk(null); load(); } catch (e) { toast(e.message); }
+  };
+  const submit = async () => { try { const r = await rpc('submit_quiz', { p_quiz: take.q.id, p_answers: take.a.map((x) => (x == null ? null : x)) }); setRes(r); setTake(null); load(); } catch (e) { toast(e.message); } };
+  const seeResults = async (q) => { const r = await rest('org_quiz_results?select=user_id,score,total&quiz_id=eq.' + q.id).catch(() => []); setRes({ list: r, title: q.title }); };
+  return (<>
+    {staff && !mk && <button className="btn primary" onClick={() => setMk({ title: '', questions: [blank()] })}>+ New quiz</button>}
+    {mk && <section className="card pad stack"><input className="input" placeholder="Quiz title" value={mk.title} maxLength={120} onChange={(e) => setMk({ ...mk, title: e.target.value })} />
+      {mk.questions.map((x, i) => <div key={i} className="stack"><input className="input" placeholder={'Question ' + (i + 1)} value={x.q} onChange={(e) => { const qs = [...mk.questions]; qs[i] = { ...x, q: e.target.value }; setMk({ ...mk, questions: qs }); }} />
+        {x.options.map((o, j) => <label key={j} className="row gap"><input type="radio" name={'ans' + i} checked={x.answer === j} onChange={() => { const qs = [...mk.questions]; qs[i] = { ...x, answer: j }; setMk({ ...mk, questions: qs }); }} /><input className="input" placeholder={'Option ' + (j + 1) + (x.answer === j ? ' (correct)' : '')} value={o} onChange={(e) => { const qs = [...mk.questions]; const op = [...x.options]; op[j] = e.target.value; qs[i] = { ...x, options: op }; setMk({ ...mk, questions: qs }); }} /></label>)}</div>)}
+      <div className="row gap">{mk.questions.length < 30 && <button className="btn" onClick={() => setMk({ ...mk, questions: [...mk.questions, blank()] })}>+ Question</button>}<button className="btn primary" onClick={save}>Save quiz</button><button className="btn ghost" onClick={() => setMk(null)}>Cancel</button></div></section>}
+    {l && !l.length && !mk && <Empty title="No quizzes yet" text={staff ? 'Create a quiz. Scores are worked out automatically.' : 'Your teacher has not added a quiz yet.'} />}
+    {(l || []).map((q) => <section className="card pad" key={q.id}><b>{q.title}</b><small className="muted" style={{ display: 'block' }}>{(q.count ?? q.questions?.length)} questions{q.result ? ' · your score ' + q.result.score + '/' + q.result.total : ''}</small>
+      {!staff && !q.result && <button className="btn primary sm" onClick={() => setTake({ q, a: [] })}>Start quiz</button>}
+      {staff && <div className="row gap"><button className="btn sm" onClick={() => seeResults(q)}>Results</button><button className="btn ghost sm danger" onClick={async () => { if (confirm('Delete this quiz and its results?')) { await rest('org_quizzes?id=eq.' + q.id, { method: 'DELETE' }); load(); } }}>Delete</button></div>}</section>)}
+    {take && <Sheet title={take.q.title} onClose={() => setTake(null)}>
+      {take.q.questions.map((x, i) => <div key={i} className="stack"><b>{i + 1}. {x.q}</b>{x.options.map((o, j) => <label key={j} className="menu-item"><input type="radio" name={'q' + i} checked={take.a[i] === j} onChange={() => { const a = [...take.a]; a[i] = j; setTake({ ...take, a }); }} /> {o}</label>)}</div>)}
+      <button className="btn primary" onClick={submit}>Submit (you can take it once)</button></Sheet>}
+    {res && <Sheet title={res.list ? 'Results: ' + res.title : 'Your score'} onClose={() => setRes(null)}>
+      {res.list ? (res.list.length ? res.list.map((r) => <div key={r.user_id} className="person"><span>{nameOf(r.user_id)}</span><b>{r.score}/{r.total}</b></div>) : <p className="muted">Nobody has taken it yet.</p>) : <h2 style={{ textAlign: 'center' }}>{res.score} / {res.total}</h2>}</Sheet>}
+  </>);
+}
+
+function Projects({ org, staff }) {
+  const [l, load] = useList('org_projects?select=*&order=created_at.desc&org_id=eq.' + org.id);
+  const [ms, setMs] = useState({}); const [nm, setNm] = useState(''); const [open, setOpen] = useState(null); const [mt, setMt] = useState('');
+  const loadMs = useCallback(() => rest('org_milestones?select=*&order=created_at.asc&org_id=eq.' + org.id).then((r) => { const o = {}; r.forEach((m) => { (o[m.project_id] ||= []).push(m); }); setMs(o); }).catch(() => {}), [org.id]);
+  useEffect(() => { loadMs(); }, [loadMs]);
+  const add = async () => { if (!nm.trim()) return; try { await rest('org_projects', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { org_id: org.id, name: nm.trim(), created_by: getState().me } }); setNm(''); load(); } catch (e) { toast(e.message); } };
+  const addM = async (p) => { if (!mt.trim()) return; try { await rest('org_milestones', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { project_id: p.id, org_id: org.id, title: mt.trim() } }); setMt(''); loadMs(); } catch (e) { toast(e.message); } };
+  return (<>
+    {staff && <section className="card pad"><div className="row gap"><input className="input" placeholder="New project name" value={nm} maxLength={120} onChange={(e) => setNm(e.target.value)} /><button className="btn primary" onClick={add}>Add</button></div></section>}
+    {l && !l.length && <Empty title="No projects yet" text="Projects group milestones so everyone can see progress." />}
+    {(l || []).map((p) => { const m = ms[p.id] || []; const done = m.filter((x) => x.done).length; const pct = m.length ? Math.round((done / m.length) * 100) : 0; return (
+      <section className="card pad stack" key={p.id}><div className="row gap"><b className="grow" onClick={() => setOpen(open === p.id ? null : p.id)} style={{ cursor: 'pointer' }}>{p.name}</b><small className="muted">{p.status}</small></div>
+        <div className="poll-bar" aria-label={pct + '% done'}><i style={{ width: pct + '%' }} /></div><small className="muted">{done}/{m.length} milestones · {pct}%</small>
+        {open === p.id && <>{m.map((x) => <label key={x.id} className="row gap"><input type="checkbox" checked={x.done} disabled={!staff} onChange={async () => { await rest('org_milestones?id=eq.' + x.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { done: !x.done } }); loadMs(); }} /><span>{x.title}</span></label>)}
+          {staff && <div className="row gap"><input className="input" placeholder="New milestone" value={mt} onChange={(e) => setMt(e.target.value)} /><button className="btn" onClick={() => addM(p)}>Add</button></div>}
+          {staff && <div className="row gap"><select className="input sm" aria-label="Status" value={p.status} onChange={async (e) => { await rest('org_projects?id=eq.' + p.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { status: e.target.value } }); load(); }}><option value="active">Active</option><option value="paused">Paused</option><option value="done">Done</option></select><button className="btn ghost sm danger" onClick={async () => { if (confirm('Delete this project?')) { await rest('org_projects?id=eq.' + p.id, { method: 'DELETE' }); load(); loadMs(); } }}>Delete project</button></div>}</>}
+      </section>); })}
   </>);
 }

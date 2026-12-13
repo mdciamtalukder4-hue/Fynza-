@@ -341,6 +341,7 @@ export function MenuPage() {
     ['Saved', '#/saved', IoBookmark, '#4F46E5'],
     ['Media library', '#/library', IoImages, '#0EA5E9'],
     ['Workspace', '#/work', IoBriefcase, '#0F766E'],
+    ['Challenges', '#/challenges', IoSparkles, '#D97706'],
     ['Memories', '#/memories', IoTime, '#8B5CF6'],
     ['Events', '#/events', IoCalendar, '#F59E0B'],
     ['Close friends', '#/close-friends', IoPeople, '#16A34A'],
@@ -537,7 +538,7 @@ const writeRecent = (r) => { try { localStorage.setItem(RECENT_KEY, JSON.stringi
 export function SearchPage() {
   const s = useStore();
   const user = me(s);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(() => { try { const v = sessionStorage.getItem('fz_q') || ''; sessionStorage.removeItem('fz_q'); return v; } catch (e) { return ''; } });
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState(readRecent);
