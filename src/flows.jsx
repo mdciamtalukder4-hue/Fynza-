@@ -97,7 +97,7 @@ export function ProFlow() {
       <b>Communities</b>
       <a className="person" href="#/groups" style={{ color: 'inherit', textDecoration: 'none' }}><IoPeople size={26} /><div className="grow"><b>Your groups</b><p className="muted" style={{ margin: 0 }}>{myGroups ? 'You are in ' + myGroups + ' group' + (myGroups > 1 ? 's' : '') + '. Tap to manage.' : 'Join or create a group to build a community.'}</p></div></a>
       <b>Offers</b>
-      <div className="person" style={{ opacity: 0.55 }}><IoCash size={26} /><div className="grow"><b>Promotions or affiliate links</b><p className="muted" style={{ margin: 0 }}>Coming soon</p></div></div>
+      <div className="person" style={{ opacity: 0.55 }}><IoCash size={26} /><div className="grow"><b>Promotions or affiliate links</b><p className="muted" style={{ margin: 0 }}>Coming soon in future</p></div></div>
       <b>Hobbies and interests</b>
       <p className="muted" style={{ margin: 0 }}>Add them later: Profile → ⋯ → Edit details.</p>
     </>,
@@ -105,8 +105,8 @@ export function ProFlow() {
       <h2>Monetization tools</h2>
       <p className="muted">In pro mode your profile may be eligible to earn money on FYNZA.</p>
       <b>Not yet eligible</b>
-      <Feat icon={IoCash} t="Stars" d="Let your fans support you by sending Stars and gifts. Coming soon." />
-      <Feat icon={IoSchool} t="Subscriptions" d="Generate income monthly with exclusive content. Coming soon." />
+      <Feat icon={IoCash} t="Stars" d="Let your fans support you by sending Stars and gifts. Coming soon in future." />
+      <Feat icon={IoSchool} t="Subscriptions" d="Generate income monthly with exclusive content. Coming soon in future." />
       <small className="muted">Payments are not open on FYNZA yet. Professional accounts will get access first.</small>
     </>,
     <>

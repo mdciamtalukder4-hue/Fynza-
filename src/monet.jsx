@@ -314,7 +314,7 @@ function AdsInner() {
           <Stats id={c.id} />
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
             {(c.status === 'draft' || c.status === 'rejected') && <button className="btn ghost sm" onClick={() => act(() => cloud.submitCampaign(c.id), 'Sent for review.')}>Send for review</button>}
-            {c.status === 'approved' && <button className="btn ghost sm" disabled title="Available once payments are enabled">Launch — Coming Soon</button>}
+            {c.status === 'approved' && <button className="btn ghost sm" disabled title="Available once payments are enabled">Launch — Coming soon in future</button>}
             {(c.status === 'draft' || c.status === 'rejected') && <button className="btn ghost danger sm" onClick={() => act(() => cloud.deleteCampaign(c.id), 'Deleted.')}>Delete</button>}
           </div>
         </section>
@@ -358,7 +358,7 @@ function CreatorInner({ user }) {
         <p className="muted">Withdrawals are off right now. Once enabled, methods for your country will appear here.</p>
         <select className="input sel" value={country} onChange={(e) => setCountry(e.target.value)}><option value="">All countries</option>{COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}</select>
         <PayOptions country={country || null} direction="payout" />
-        <button className="btn ghost" disabled>Request withdrawal — Coming Soon</button>
+        <button className="btn ghost" disabled>Request withdrawal — Coming soon in future</button>
         {wd && wd.length > 0 && wd.map((w) => <div className="person" key={w.id}><b className="grow">{w.method_id}</b><span>{money(w.amount_minor, w.currency)}</span><small className="muted">{w.status}</small></div>)}
       </section>
       <section className="card pad"><b>Stars and Virtual Gifts</b>
@@ -418,12 +418,12 @@ export function ReportLayer() {
   );
 }
 
-// ---------- Money features: simple "Coming soon" (switched on in a future update) ----------
+// ---------- Money features: simple "Coming soon in future" (switched on in a future update) ----------
 function Soon({ title, icon: I, text }) {
   return (
     <div className="stack">
       <Head title={title} />
-      <section className="card pad soon"><span className="soon-ic"><I size={34} /></span><b>{title}</b><span className="soon-tag">Coming soon</span><p className="muted">{text}</p></section>
+      <section className="card pad soon"><span className="soon-ic"><I size={34} /></span><b>{title}</b><span className="soon-tag">Coming soon in future</span><p className="muted">{text}</p></section>
     </div>
   );
 }
@@ -435,7 +435,7 @@ export function MoneyHub() {
   return (
     <div className="stack">
       <Head title="Verified, Ads & Creators" />
-      {items.map(([h, t, I, soon]) => <a key={h} className="card pad person" href={h}><I size={24} /><b className="grow">{t}</b>{soon && <span className="soon-tag">Coming soon</span>}</a>)}
+      {items.map(([h, t, I, soon]) => <a key={h} className="card pad person" href={h}><I size={24} /><b className="grow">{t}</b>{soon && <span className="soon-tag">Coming soon in future</span>}</a>)}
     </div>
   );
 }

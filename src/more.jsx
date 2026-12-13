@@ -377,7 +377,7 @@ export function MenuPage() {
       <Sec k="set" title="Settings & privacy" icon={IoSettings}>
         <a href="#/settings"><span>Settings</span></a>
         <a href="#/security"><span>Password & security</span></a>
-        <a href="#/earn"><span>Orders and payments</span><small className="muted">Coming soon</small></a>
+        <a href="#/earn"><span>Orders and payments</span><small className="muted">Coming soon in future</small></a>
         <div style={{ padding: '0 16px', borderTop: '1px solid var(--line)' }}><Toggle on={!!st.darkMode} onChange={(v) => updateSettings({ darkMode: v })} label="Dark mode" /></div>
       </Sec>
       <Sec k="help" title="Help & support" icon={IoHelpCircle}>

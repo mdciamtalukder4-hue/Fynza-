@@ -37,7 +37,7 @@ export const FEATURES = [
   { id: 'library', name: 'Media library', cat: 'media', icon: IoImages, color: '#0EA5E9', to: '#/library', cloud: true, about: 'Your photos and videos in one place.' },
   { id: 'archive', name: 'Story archive', cat: 'media', icon: IoTime, color: '#F97316', to: '#/archive', cloud: true, about: 'Your old stories, kept privately.' },
   { id: 'activity', name: 'Activity log', cat: 'safe', icon: IoList, color: '#64748B', to: '#/activity', about: 'Everything you have done on FYNZA.' },
-  { id: 'market', name: 'Marketplace', cat: 'work', icon: IoStorefront, color: '#0891B2', to: '#/market', about: 'Buying and selling. Coming soon.' },
+  { id: 'market', name: 'Marketplace', cat: 'work', icon: IoStorefront, color: '#0891B2', to: '#/market', about: 'Buying and selling. Coming soon in future.' },
   { id: 'settings', name: 'Settings', cat: 'safe', icon: IoSettings, color: '#475569', to: '#/settings', about: 'Account, privacy, security, notifications and preferences.' },
   { id: 'privacycheck', name: 'Privacy Check', cat: 'safe', icon: IoShieldCheckmark, color: '#16A34A', to: '#/privacy-checkup', about: 'A guided review of who can see and contact you.' },
   { id: 'privacy', name: 'Privacy Center', cat: 'safe', icon: IoLockClosed, color: '#0A3DC4', to: '#/privacy', about: 'Your privacy controls and data in one place.' },

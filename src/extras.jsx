@@ -302,7 +302,7 @@ export function Studio() {
         </section>
         <section className="card pad"><div className="row" style={{ justifyContent: 'space-between' }}><b>Engagement</b><button className="link-btn" onClick={() => setTab('engagement')}>See all</button></div>{Engagement}</section>
         <section className="card pad"><div className="row" style={{ justifyContent: 'space-between' }}><b>Monetization</b><button className="link-btn" onClick={() => setTab('money')}>See all</button></div>
-          <div className="pd-tools"><div className="pd-tool off"><small className="muted">Content monetization</small><b>Coming soon</b></div><div className="pd-tool off"><small className="muted">Stars and subscriptions</small><b>Coming soon</b></div></div>
+          <div className="pd-tools"><div className="pd-tool off"><small className="muted">Content monetization</small><b>Coming soon in future</b></div><div className="pd-tool off"><small className="muted">Stars and subscriptions</small><b>Coming soon in future</b></div></div>
         </section>
         <section className="card pd-other"><b className="pad" style={{ display: 'block' }}>Other</b>
           <a href="#/events"><span>Tools: Events</span><IoChevronForward /></a>
@@ -344,7 +344,7 @@ export function Studio() {
       {tab === 'engagement' && <section className="card pad"><b>Recent comments</b>{Engagement}</section>}
       {tab === 'money' && (
         <section className="card pad"><b>Monetization tools</b><p className="muted">Not yet eligible. Payments are not open on FYNZA yet. When they open, professional accounts get access first.</p>
-          <div className="pd-tools"><div className="pd-tool off"><b>Stars</b><small className="muted">Coming soon</small></div><div className="pd-tool off"><b>Subscriptions</b><small className="muted">Coming soon</small></div><div className="pd-tool off"><b>Ads</b><small className="muted">Coming soon</small></div><div className="pd-tool off"><b>Content monetization</b><small className="muted">Coming soon</small></div></div>
+          <div className="pd-tools"><div className="pd-tool off"><b>Stars</b><small className="muted">Coming soon in future</small></div><div className="pd-tool off"><b>Subscriptions</b><small className="muted">Coming soon in future</small></div><div className="pd-tool off"><b>Ads</b><small className="muted">Coming soon in future</small></div><div className="pd-tool off"><b>Content monetization</b><small className="muted">Coming soon in future</small></div></div>
         </section>
       )}
     </div>
