@@ -35,6 +35,7 @@ export const FEATURES = [
   { id: 'collab', name: 'Creator collab', cat: 'media', icon: IoPeople, color: '#E8195A', to: '#/community/collab', cloud: true, about: 'Find people to create with. Contributors are listed with credit.' },
   { id: 'interests', name: 'Interest communities', cat: 'groups', icon: IoSearch, color: '#5B3FD0', to: '#/interests', cloud: true, about: 'Pick your interests and find public groups about them.' },
   { id: 'timeline', name: 'Memory timeline', cat: 'media', icon: IoTime, color: '#8B5CF6', to: '#/timeline', about: 'Your own posts, grouped by year and month.' },
+  { id: 'world', name: 'World Tour', cat: 'media', icon: IoRocket, color: '#0891B2', to: '#/world', about: 'Countries, cities, maps, weather, holidays, trip planner, budget and travel journal, with live sources.' },
   { id: 'rooms', name: 'Study rooms', cat: 'edu', icon: IoPeopleCircle, color: '#0B5BD3', to: '#/rooms', cloud: true, about: 'Study together: see who is focusing and chat in a room.' },
   { id: 'studytimer', name: 'Study timer', cat: 'edu', icon: IoTime, color: '#7C3AED', to: '#/study', about: 'Focus and break timer that tracks your study time on this phone.' },
   { id: 'school', name: 'School workspace', cat: 'edu', icon: IoBriefcase, color: '#0F766E', to: '#/work', cloud: true, about: 'Classes with announcements, assignments, quizzes, attendance and notes.' },
