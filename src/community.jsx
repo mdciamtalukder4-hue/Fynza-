@@ -10,6 +10,7 @@ const TABS = {
   help: { name: 'Help', title: 'Community Help Network', about: 'Ask a question or a favour. Anyone can answer. You pick the best answer and mark it solved. Good for public knowledge sharing too.', titlePh: 'Your question, for example: How do I start learning Python?', bodyPh: 'More detail (optional)', btn: 'Ask for help', empty: 'No questions yet. Be the first to ask.' },
   decision: { name: 'Decisions', title: 'Community Decisions', about: 'Put a choice to a vote. People vote once (they can change it until you close it). When you close it, the result and the person responsible are recorded.', titlePh: 'The decision, for example: Which day for our meetup?', bodyPh: 'Why this decision matters (optional)', btn: 'Start a vote', empty: 'No decisions yet.' },
   project: { name: 'Projects', title: 'Community Projects', about: 'Start a project and let others join. Members and the owner post progress updates. The owner marks it done.', titlePh: 'Project name, for example: Clean-up our park', bodyPh: 'What is the goal? What help do you need?', btn: 'Start a project', empty: 'No projects yet.' },
+  collab: { name: 'Collab', title: 'Creator Collaboration', about: 'Looking for someone to create with? Post what you want to make and what skills you need. Others join, and everyone posts their contributions. The owner is credited as the starter and every contributor is listed.', titlePh: 'Collab idea, for example: Short film about our city', bodyPh: 'Who do you need? (editor, singer, writer…) and how will credit be shared?', btn: 'Post collab', empty: 'No collabs yet.' },
   portfolio: { name: 'Portfolio', title: 'Digital Portfolio', about: 'Show your work. Add items with a link. Public items appear for everyone; private items only for you.', titlePh: 'Work title, for example: My first poster', bodyPh: 'Describe it (optional)', btn: 'Add to portfolio', empty: 'Nothing here yet.' },
 };
 const STATUS = { open: 'Open', solved: 'Solved', closed: 'Closed', passed: 'Decided', rejected: 'Rejected', done: 'Done' };
@@ -57,7 +58,7 @@ export function Community({ tab: tabArg }) {
       {err && <small className="muted pad">{err}</small>}
       {list === null ? <small className="muted pad">Loading…</small> : list.length === 0 ? <Empty title={T.empty} text="Tap + New to add one." /> : list.map((it) => (
         <button key={it.id} className="card pad set-row" onClick={() => go('#/community/' + it.id)} style={{ textAlign: 'left', width: '100%' }}>
-          <span className="set-tx"><b>{it.title}</b><small>{STATUS[it.status]} · {it.author_name || it.author_username} · {when(it.created_at)} · {tab === 'decision' ? 'Votes/entries' : tab === 'help' ? 'Answers' : tab === 'project' ? 'Activity' : 'Entries'}: {String(it.entries)}{it.visibility === 'private' ? ' · Private' : ''}</small></span><span className="hub-cat-go">›</span>
+          <span className="set-tx"><b>{it.title}</b><small>{STATUS[it.status]} · {it.author_name || it.author_username} · {when(it.created_at)} · {tab === 'decision' ? 'Votes/entries' : tab === 'help' ? 'Answers' : (tab === 'project' || tab === 'collab') ? 'Activity' : 'Entries'}: {String(it.entries)}{it.visibility === 'private' ? ' · Private' : ''}</small></span><span className="hub-cat-go">›</span>
         </button>))}
     </div>
   );
@@ -112,8 +113,8 @@ export function CommunityItem({ id }) {
         <small className="muted">Please do not trust health, legal or money answers from strangers as certain facts.</small>
       </section>}
 
-      {kind === 'project' && <section className="card pad stack"><h4 className="hub-h">Team ({Number(d.members)} joined)</h4>
-        {!mine && open && (d.joined ? <button className="btn ghost" disabled={busy} onClick={() => run(() => api.commLeave(id), 'You left')}>Leave project</button> : <button className="btn primary" disabled={busy} onClick={() => run(() => api.commAdd(id, 'join'), 'You joined')}>Join this project</button>)}
+      {(kind === 'project' || kind === 'collab') && <section className="card pad stack"><h4 className="hub-h">{kind === 'collab' ? 'Collaborators' : 'Team'} ({Number(d.members)} joined)</h4>
+        {!mine && open && (d.joined ? <button className="btn ghost" disabled={busy} onClick={() => run(() => api.commLeave(id), 'You left')}>Leave project</button> : <button className="btn primary" disabled={busy} onClick={() => run(() => api.commAdd(id, 'join'), 'You joined')}>Join</button>)}
         {members.length > 0 && <small className="muted">{members.map((m) => m.author_name || m.author_username).join(', ')}</small>}
         <h4 className="hub-h">Progress updates</h4>
         {updates.length === 0 && <small className="muted">No updates yet.</small>}
@@ -121,7 +122,7 @@ export function CommunityItem({ id }) {
         {open && (mine || d.joined) && <form className="stack" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.commAdd(id, 'update', text); setText(''); }, 'Update posted'); }}>
           <textarea className="input" rows={2} maxLength={2000} placeholder="Share progress with the team" value={text} onChange={(e) => setText(e.target.value)} aria-label="Progress update" />
           <button className="btn primary" disabled={busy || text.trim().length < 2}>Post update</button></form>}
-        {mine && open && <button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commSetStatus(id, 'done'), 'Marked done')}>Mark project done</button>}
+        {mine && open && <button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commSetStatus(id, 'done'), 'Marked done')}>Mark done</button>}
       </section>}
     </div>
   );
