@@ -5,6 +5,7 @@ import {
   IoEllipsisVertical, IoDocumentText, IoPlay, IoPause, IoMicOff, IoVideocamOff, IoNotifications, IoSearch, IoPeopleCircle, IoCheckmarkDone, IoCheckmark, IoFlag, IoBan, IoExit, IoPerson,
 } from 'react-icons/io5';
 import { askReport } from './monet.jsx';
+import { TranslateSheet } from './feed.jsx';
 import { setDisappear } from './cloud.js';
 import {
   useStore, me, uid, areFriends, mySettings, updateSettings, timeAgo, fullTime, isBlocked, blockUser, unblockUser, report, compressImage, sendMessage, sendRich, createGroupChat, reactToMessage, editMessageOnline,
@@ -170,6 +171,7 @@ export function Chat({ id }) {
   const [reply, setReply] = useState(null);
   const [edit, setEdit] = useState(null);
   const [act, setAct] = useState(null); // message in action sheet
+  const [trMsg, setTrMsg] = useState(null); // message being translated (the original is never changed)
   const [menu, setMenu] = useState(false);
   const [sq, setSq] = useState(null); // in-chat search text (null = closed)
   const [zoom, setZoom] = useState('');
@@ -340,11 +342,13 @@ export function Chat({ id }) {
           {s.chats.filter((c) => c.id !== id && c.members.includes(user.id)).slice(0, 30).map((c) => { const o = s.users[c.members.find((x) => x !== user.id)]; return <button key={c.id} className="menu-item" onClick={() => doFwd(c.id)}>{c.group ? c.title : o?.name || 'Chat'}</button>; })}
         </Sheet>
       )}
+      {trMsg && <TranslateSheet text={trMsg.text} onClose={() => setTrMsg(null)} />}
       {act && (
         <Sheet title="Message" onClose={() => setAct(null)}>
           {cloud && !act.deleted && <div className="react-pick">{REACTIONS.map((e) => <button key={e} className={act.rx?.[user.id] === e ? 'me' : ''} onClick={() => { reactToMessage(id, act.id, e); setAct(null); }}>{e}</button>)}</div>}
           {cloud && !act.deleted && ['text','image'].includes(act.kind || 'text') && <button className="menu-item" onClick={() => { setFwd(act); setAct(null); }}><IoArrowUndo style={{ transform: 'scaleX(-1)' }} /> Forward</button>}
           {cloud && !act.deleted && <button className="menu-item" onClick={() => { setReply(act); setAct(null); input.current?.focus(); }}><IoArrowUndo /> Reply</button>}
+          {act.text && !act.deleted && (act.kind || 'text') === 'text' && <button className="menu-item" onClick={() => { setTrMsg(act); setAct(null); }}><IoCreate /> Translate</button>}
           {act.text && !act.deleted && <button className="menu-item" onClick={() => copy(act)}><IoCopy /> Copy</button>}
           {cloud && act.from === user.id && !act.deleted && (act.kind || 'text') === 'text' && <button className="menu-item" onClick={() => { setEdit(act); setT(act.text); setReply(null); setAct(null); input.current?.focus(); }}><IoCreate /> Edit</button>}
           {cloud && act.from === user.id && !act.deleted && <button className="menu-item danger" onClick={() => { if (confirm('Delete this message for everyone?')) deleteMessageOnline(id, act.id); setAct(null); }}><IoTrash /> Delete for everyone</button>}

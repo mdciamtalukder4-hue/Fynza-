@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useStore, me } from './store.js';
 import { Empty, toast, go } from './ui.jsx';
 import * as api from './cloud.js';
-import { rest } from './supabase.js';
+import { rest, callFunction } from './supabase.js';
 
 const Head = ({ title }) => <div className="page-head"><button className="icon-btn" aria-label="Back" onClick={() => window.history.back()}>←</button><h1>{title}</h1><div /></div>;
 
@@ -11,6 +11,8 @@ const TABS = {
   decision: { name: 'Decisions', title: 'Community Decisions', about: 'Put a choice to a vote. People vote once (they can change it until you close it). When you close it, the result and the person responsible are recorded.', titlePh: 'The decision, for example: Which day for our meetup?', bodyPh: 'Why this decision matters (optional)', btn: 'Start a vote', empty: 'No decisions yet.' },
   project: { name: 'Projects', title: 'Community Projects', about: 'Start a project and let others join. Members and the owner post progress updates. The owner marks it done.', titlePh: 'Project name, for example: Clean-up our park', bodyPh: 'What is the goal? What help do you need?', btn: 'Start a project', empty: 'No projects yet.' },
   collab: { name: 'Collab', title: 'Creator Collaboration', about: 'Looking for someone to create with? Post what you want to make and what skills you need. Others join, and everyone posts their contributions. The owner is credited as the starter and every contributor is listed.', titlePh: 'Collab idea, for example: Short film about our city', bodyPh: 'Who do you need? (editor, singer, writer…) and how will credit be shared?', btn: 'Post collab', empty: 'No collabs yet.' },
+  debate: { name: 'Debate', title: 'Debate Arena', about: 'Pick a topic. People post arguments For or Against. Be respectful: argue about ideas, not people. Report abuse from the menu.', titlePh: 'A question to debate, for example: Should schools start later?', bodyPh: 'Background or rules for the debate (optional)', btn: 'Start a debate', empty: 'No debates yet.' },
+  skill: { name: 'Skills', title: 'Skill Exchange', about: 'Offer a skill you can teach, or ask for one you want to learn. People reply in the thread. Never share passwords or pay a stranger in advance.', titlePh: 'For example: I can teach Excel basics', bodyPh: 'Level, how you can help, when you are free', btn: 'Post to exchange', empty: 'Nothing posted yet.' },
   portfolio: { name: 'Portfolio', title: 'Digital Portfolio', about: 'Show your work. Add items with a link. Public items appear for everyone; private items only for you.', titlePh: 'Work title, for example: My first poster', bodyPh: 'Describe it (optional)', btn: 'Add to portfolio', empty: 'Nothing here yet.' },
 };
 const STATUS = { open: 'Open', solved: 'Solved', closed: 'Closed', passed: 'Decided', rejected: 'Rejected', done: 'Done' };
@@ -66,7 +68,7 @@ export function Community({ tab: tabArg }) {
 
 export function CommunityItem({ id }) {
   const s = useStore(); const user = me(s);
-  const [d, setD] = useState(null); const [err, setErr] = useState(''); const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [resp, setResp] = useState('');
+  const [summary, setSummary] = useState(''); const [d, setD] = useState(null); const [err, setErr] = useState(''); const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [resp, setResp] = useState('');
   const load = useCallback(() => api.commGet(id).then(setD).catch((e) => setErr(e.message || 'Not found')), [id]);
   useEffect(() => { if (user?.cloud) load(); }, [user?.cloud, load]);
   const run = async (fn, ok) => { if (busy) return; setBusy(true); try { await fn(); if (ok) toast(ok); await load(); } catch (x) { toast(x.message); } setBusy(false); };
@@ -81,14 +83,37 @@ export function CommunityItem({ id }) {
   const members = d.entries.filter((e) => e.kind === 'join');
   return (
     <div className="stack">
-      <Head title={TABS[kind].name} />
+      <Head title={TABS[kind]?.name || { gtask: 'Task', gnote: 'Shared note', gmeeting: 'Meeting' }[kind] || 'Item'} />
       <section className="card pad stack">
         <h3>{it.title}</h3>
         <small className="muted">{STATUS[it.status]} · by {it.author_name || it.author_username} · {when(it.created_at)}{it.visibility === 'private' ? ' · Private' : ''}</small>
         {it.body && <p style={{ whiteSpace: 'pre-wrap' }}>{it.body}</p>}
         {link && <a className="btn ghost sm" href={link} target="_blank" rel="noopener noreferrer nofollow">Open link ↗</a>}
-        {mine && <div className="row gap"><button className="btn ghost sm" disabled={busy} onClick={() => { if (window.confirm('Delete this for everyone?')) run(async () => { await api.commDelete(id); window.history.back(); }); }}>Delete</button></div>}
+        {(mine || it.staff) && <div className="row gap"><button className="btn ghost sm" disabled={busy} onClick={() => { if (window.confirm('Delete this for everyone?')) run(async () => { await api.commDelete(id); window.history.back(); }); }}>Delete</button></div>}
       </section>
+
+      {(kind === 'gtask' || kind === 'gnote' || kind === 'gmeeting') && <section className="card pad stack">
+        {kind === 'gtask' && <><div><b>Status:</b> {STATUS[it.status]}{it.responsible_name ? <> · <b>Responsible:</b> {it.responsible_name}</> : ' · No one responsible yet'}</div>
+          <input className="input" placeholder="Make someone responsible (their @username, must be in the group)" value={resp} onChange={(e) => setResp(e.target.value)} aria-label="Responsible username" />
+          <div className="row gap"><button className="btn ghost sm" disabled={busy || !resp.trim()} onClick={() => run(async () => { const u = resp.trim().replace(/^@/, '').toLowerCase(); const p = await rest('profiles?select=id&username=eq.' + encodeURIComponent(u)); if (!p?.[0]) throw new Error('No user @' + u); await api.commSetStatus(id, it.status, p[0].id); setResp(''); }, 'Assigned')}>Assign</button>
+            <button className="btn primary sm" disabled={busy} onClick={() => run(() => api.commSetStatus(id, open ? 'done' : 'open'), open ? 'Marked done' : 'Reopened')}>{open ? 'Mark done' : 'Reopen'}</button></div></>}
+        <h4 className="hub-h">{kind === 'gtask' ? 'Comments' : kind === 'gmeeting' ? 'Meeting notes & action items' : 'Edits and additions'}</h4>
+        {updates.length === 0 && <small className="muted">Nothing yet.</small>}
+        {updates.map((u) => <div key={u.id} className="card pad"><p style={{ whiteSpace: 'pre-wrap' }}>{u.body}</p><small className="muted">{u.author_name || u.author_username} · {when(u.created_at)}</small></div>)}
+        {(open || kind === 'gnote') && <form className="stack" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.commAdd(id, 'update', text); setText(''); }, 'Added'); }}>
+          <textarea className="input" rows={3} maxLength={2000} placeholder={kind === 'gmeeting' ? 'Add a note, decision or action item' : 'Write here'} value={text} onChange={(e) => setText(e.target.value)} aria-label="Add text" /><button className="btn primary" disabled={busy || text.trim().length < 2}>Add</button></form>}
+        {kind === 'gmeeting' && <><button className="btn ghost" disabled={busy || (!it.body && updates.length === 0)} onClick={() => run(async () => { const all = [it.title, it.body, ...updates.map((u) => u.body)].filter(Boolean).join('\n'); const r = await callFunction('ai-chat', { provider: 'gemini', mode: 'meeting', messages: [{ role: 'user', content: all.slice(0, 5500) }] }); setSummary(String(r.text || '')); })}>Summarise with AI</button>
+          {summary && <div className="card pad"><b>AI summary</b><p style={{ whiteSpace: 'pre-wrap' }}>{summary}</p><small className="muted">Made by AI from the notes above. Check it before you rely on it. It is not saved.</small></div>}
+          {open && mine && <button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commSetStatus(id, 'done'), 'Meeting closed')}>Close meeting</button>}</>}
+      </section>}
+
+      {kind === 'debate' && <section className="card pad stack"><h4 className="hub-h">Arguments ({answers.length})</h4>
+        <div className="row gap"><b className="grow">For: {answers.filter((a) => a.choice === 0).length}</b><b>Against: {answers.filter((a) => a.choice === 1).length}</b></div>
+        {answers.map((a) => <div key={a.id} className="card pad"><small><b>{a.choice === 0 ? '👍 For' : '👎 Against'}</b> · {a.author_name || a.author_username} · {when(a.created_at)}</small><p style={{ whiteSpace: 'pre-wrap' }}>{a.body}</p></div>)}
+        {open && <form className="stack" onSubmit={(e) => e.preventDefault()}><textarea className="input" rows={3} maxLength={2000} placeholder="Your argument. Give a reason." value={text} onChange={(e) => setText(e.target.value)} aria-label="Argument" />
+          <div className="row gap"><button type="button" className="btn primary grow" disabled={busy || text.trim().length < 2} onClick={() => run(async () => { await api.commAdd(id, 'answer', text, 0); setText(''); }, 'Posted')}>Post For</button><button type="button" className="btn ghost grow" disabled={busy || text.trim().length < 2} onClick={() => run(async () => { await api.commAdd(id, 'answer', text, 1); setText(''); }, 'Posted')}>Post Against</button></div></form>}
+        {mine && open && <button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commSetStatus(id, 'closed'), 'Debate closed')}>Close debate</button>}
+      </section>}
 
       {kind === 'decision' && <section className="card pad stack"><h4 className="hub-h">{open ? 'Vote' : 'Result'}</h4>
         {options.map((o, i) => { const n = Number(votes[i] || 0); const pct = total ? Math.round(n * 100 / total) : 0; return (
@@ -98,14 +123,14 @@ export function CommunityItem({ id }) {
           </button>); })}
         <small className="muted">{total} {total === 1 ? 'vote' : 'votes'}{open ? '. You can change your vote until it is closed.' : ''}</small>
         {!open && <p><b>Outcome:</b> {it.meta?.outcome || '—'}{it.meta?.tie ? ' (tie)' : ''}{it.responsible_name ? <><br /><b>Responsible:</b> {it.responsible_name}</> : null}</p>}
-        {mine && open && <div className="stack"><input className="input" placeholder="Who is responsible? (their @username, optional)" value={resp} onChange={(e) => setResp(e.target.value)} aria-label="Responsible username" />
+        {(mine || it.staff) && open && <div className="stack"><input className="input" placeholder="Who is responsible? (their @username, optional)" value={resp} onChange={(e) => setResp(e.target.value)} aria-label="Responsible username" />
           <button className="btn primary" disabled={busy || total === 0} onClick={() => run(async () => { let rid = null; const u = resp.trim().replace(/^@/, ''); if (u) { const p = await rest('profiles?select=id&username=eq.' + encodeURIComponent(u.toLowerCase())); if (!p?.[0]) throw new Error('No user @' + u); rid = p[0].id; } await api.commSetStatus(id, 'passed', rid); }, 'Decision recorded')}>Close vote and record result</button></div>}
       </section>}
 
-      {kind === 'help' && <section className="card pad stack"><h4 className="hub-h">Answers ({answers.length})</h4>
+      {(kind === 'help' || kind === 'skill') && <section className="card pad stack"><h4 className="hub-h">{kind === 'skill' ? 'Replies' : 'Answers'} ({answers.length})</h4>
         {answers.length === 0 && <small className="muted">No answers yet.</small>}
         {answers.map((a) => <div key={a.id} className="card pad"><p style={{ whiteSpace: 'pre-wrap' }}>{a.body}</p><small className="muted">{a.accepted ? '✓ Best answer · ' : ''}{a.author_name || a.author_username} · {when(a.created_at)}</small>
-          {mine && open && <div><button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commAccept(id, a.id), 'Marked solved')}>Accept this answer</button></div>}</div>)}
+          {mine && open && kind === 'help' && <div><button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commAccept(id, a.id), 'Marked solved')}>Accept this answer</button></div>}</div>)}
         {open && <form className="stack" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.commAdd(id, 'answer', text); setText(''); }, 'Answer posted'); }}>
           <textarea className="input" rows={3} maxLength={2000} placeholder="Write your answer" value={text} onChange={(e) => setText(e.target.value)} aria-label="Your answer" />
           <button className="btn primary" disabled={busy || text.trim().length < 2}>Post answer</button></form>}
@@ -124,6 +149,35 @@ export function CommunityItem({ id }) {
           <button className="btn primary" disabled={busy || text.trim().length < 2}>Post update</button></form>}
         {mine && open && <button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commSetStatus(id, 'done'), 'Marked done')}>Mark done</button>}
       </section>}
+    </div>
+  );
+}
+
+
+// ---------- Group workspace: tasks, decisions, shared notes, meetings (members only) ----------
+const WS = { gtask: ['Tasks', 'Task title', 'Details (optional)'], decision: ['Decisions', 'The decision to make', 'Why it matters (optional)'], gnote: ['Notes', 'Note title', 'Start writing'], gmeeting: ['Meetings', 'Meeting title and date', 'Agenda: what will you talk about?'] };
+export function GroupWorkspace({ groupId }) {
+  const [kind, setKind] = useState('gtask'); const [list, setList] = useState(null); const [err, setErr] = useState(''); const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(''); const [body, setBody] = useState(''); const [opts, setOpts] = useState(['', '']); const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { setList(null); setErr(''); api.commList(kind, 'all', null, groupId).then(setList).catch((e) => { setList([]); setErr(e.message || 'Could not load'); }); }, [kind, groupId]);
+  useEffect(() => { load(); }, [load]);
+  const create = async (e) => {
+    e.preventDefault(); if (busy) return; setBusy(true);
+    try { const id = await api.commCreate(kind, title, body, kind === 'decision' ? { options: opts.map((o) => o.trim()).filter(Boolean) } : {}, 'public', groupId); setTitle(''); setBody(''); setOpts(['', '']); setOpen(false); go('#/community/' + id); }
+    catch (x) { toast(x.message); }
+    setBusy(false);
+  };
+  return (
+    <div className="stack">
+      <p className="muted pad">A shared space for this group. Only group members can see or change anything here.</p>
+      <div className="circle-chips">{Object.keys(WS).map((k) => <button key={k} className={'chip' + (kind === k ? ' on' : '')} onClick={() => { setKind(k); setOpen(false); }}>{WS[k][0]}</button>)}</div>
+      <div className="row gap"><span className="grow" /><button className="btn primary sm" onClick={() => setOpen(!open)}>{open ? 'Cancel' : '+ New'}</button></div>
+      {open && <form className="card pad stack" onSubmit={create}><input className="input" placeholder={WS[kind][1]} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" /><textarea className="input" rows={3} maxLength={3000} placeholder={WS[kind][2]} value={body} onChange={(e) => setBody(e.target.value)} aria-label="Details" />
+        {kind === 'decision' && <>{opts.map((o, i) => <input key={i} className="input" placeholder={'Option ' + (i + 1)} maxLength={60} value={o} onChange={(e) => setOpts(opts.map((x, j) => j === i ? e.target.value : x))} aria-label={'Option ' + (i + 1)} />)}{opts.length < 6 && <button type="button" className="btn ghost sm" onClick={() => setOpts([...opts, ''])}>+ Add option</button>}</>}
+        <button className="btn primary" disabled={busy || title.trim().length < 2 || (kind === 'decision' && opts.filter((o) => o.trim()).length < 2)}>Create</button></form>}
+      {err && <small className="muted pad">{err}</small>}
+      {list === null ? <small className="muted pad">Loading…</small> : list.length === 0 ? <Empty title={'No ' + WS[kind][0].toLowerCase() + ' yet'} text="Tap + New to add one." /> : list.map((it) => (
+        <button key={it.id} className="card pad set-row" onClick={() => go('#/community/' + it.id)} style={{ textAlign: 'left', width: '100%' }}><span className="set-tx"><b>{it.title}</b><small>{STATUS[it.status]} · {it.author_name || it.author_username} · {when(it.created_at)} · {String(it.entries)} {kind === 'decision' ? 'responses' : 'entries'}</small></span><span className="hub-cat-go">›</span></button>))}
     </div>
   );
 }

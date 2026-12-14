@@ -178,7 +178,7 @@ export const clearNotifs = (meId) => rest('notifications?user_id=eq.' + meId, { 
 export const visit = (profileId) => rest('rpc/record_visit', { method: 'POST', body: { p_profile: profileId } });
 export const deleteVisit = (id) => rest('profile_visits?id=eq.' + id, { method: 'DELETE' });
 export const clearVisitsOnline = (meId) => rest('profile_visits?profile_id=eq.' + meId, { method: 'DELETE' });
-export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff', 'pinnedChats', 'circles', 'collections', 'drafts', 'textScale', 'reduceMotion', 'templates', 'aiMemory', 'aiMemoryOn','chatFolders','snoozed','quietHours','favFeatures','personalize','restricted','storyDefaultClose','lang','travel'];
+export const PREF_KEYS = ['mutedUsers', 'hiddenWords', 'feedMode', 'notInterested', 'darkMode', 'notifOff', 'pinnedChats', 'circles', 'collections', 'drafts', 'textScale', 'reduceMotion', 'templates', 'aiMemory', 'aiMemoryOn','chatFolders','snoozed','quietHours','favFeatures','personalize','restricted','storyDefaultClose','lang','travel','learning'];
 export async function saveSettings(meId, patch, allPrefs) {
   const row = {}; for (const [k, v] of Object.entries(patch)) if (settingsToRow[k]) row[settingsToRow[k]] = v;
   if (allPrefs && PREF_KEYS.some((k) => k in patch)) { const pr = {}; PREF_KEYS.forEach((k) => { if (allPrefs[k] !== undefined) pr[k] = allPrefs[k]; }); row.prefs = pr; }
@@ -449,8 +449,8 @@ export const studyRoomSay = (room, body) => rpcP('study_room_say', { p_room: roo
 export const studyRoomMsgs = (room) => rpcP('study_room_msgs_get', { p_room: room });
 
 // ---------- Community hub (help network, decisions, projects, portfolio) ----------
-export const commCreate = (kind, title, body, meta, visibility) => rpcP('comm_create', { p_kind: kind, p_title: title, p_body: body || '', p_meta: meta || {}, p_visibility: visibility || 'public' });
-export const commList = (kind, scope, user) => rpcP('comm_list', { p_kind: kind, p_scope: scope || 'all', p_user: user || null });
+export const commCreate = (kind, title, body, meta, visibility, group) => rpcP('comm_create', { p_kind: kind, p_title: title, p_body: body || '', p_meta: meta || {}, p_visibility: visibility || 'public', p_group: group || null });
+export const commList = (kind, scope, user, group) => rpcP('comm_list', { p_kind: kind, p_scope: scope || 'all', p_user: user || null, p_group: group || null });
 export const commGet = (id) => rpcP('comm_get', { p_id: id });
 export const commAdd = (id, kind, body, choice) => rpcP('comm_add', { p_id: id, p_kind: kind, p_body: body || '', p_choice: choice == null ? null : choice });
 export const commLeave = (id) => rpcP('comm_leave', { p_id: id });

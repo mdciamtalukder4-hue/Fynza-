@@ -58,7 +58,7 @@ async function translateText(text, lang) {
   if (!out || (j.responseStatus && Number(j.responseStatus) !== 200) || /MYMEMORY WARNING|INVALID|PLEASE SELECT/i.test(out)) throw new Error('api');
   trCache.set(key, out); return out;
 }
-function TranslateSheet({ text, onClose }) {
+export function TranslateSheet({ text, onClose }) {
   const [lang, setLang] = useState(getLang);
   const [res, setRes] = useState(null); // null = loading, '' = failed
   const [showOrig, setShowOrig] = useState(false);

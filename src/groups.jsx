@@ -1,3 +1,4 @@
+import { GroupWorkspace } from './community.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { IoAdd, IoPeopleCircle, IoFlag, IoImage, IoArrowBack } from 'react-icons/io5';
 import {
@@ -505,7 +506,7 @@ function OnlineGroupPage({ id }) {
   const doLeave = async () => { const r = await G.wrap(() => G.leave(id)); if (r.error) return toast(r.error); toast('You left the group.'); refreshGroups(); setLeaving(false); load(); };
   const friends = Object.values(s.users).filter((u) => u.cloud && u.id !== user.id && !members.some((m) => m.user_id === u.id) && areFriends(s, user.id, u.id));
   const nameOf = (uid) => (who[uid] || s.users[uid] || {}).name || 'User';
-  const tabs = [['posts', 'Posts'], ['members', 'Members'], ['events', 'Events'], ['qa', 'Q&A'], ['about', 'About']];
+  const tabs = [['posts', 'Posts'], ['members', 'Members'], ['events', 'Events'], ['qa', 'Q&A'], ['workspace', 'Workspace'], ['about', 'About']];
   if (staff) tabs.push(['requests', 'Requests' + (reqs.length ? ` (${reqs.length})` : '')]);
   if (admin) tabs.push(['manage', 'Manage']);
   return (
@@ -542,6 +543,7 @@ function OnlineGroupPage({ id }) {
               )) : <Empty title="No posts yet" />}
             </>
           )}
+          {tab === 'workspace' && <GroupWorkspace groupId={id} />}
           {tab === 'qa' && <GroupQA id={id} meId={user.id} staff={staff} />}
           {tab === 'events' && <GroupEvents id={id} meId={user.id} />}
           {tab === 'members' && (
