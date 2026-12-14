@@ -447,3 +447,13 @@ export const studySetStatus = (room, status, min) => rpcP('study_set_status', { 
 export const studyRoomPeople = (room) => rpcP('study_room_people', { p_room: room });
 export const studyRoomSay = (room, body) => rpcP('study_room_say', { p_room: room, p_body: body });
 export const studyRoomMsgs = (room) => rpcP('study_room_msgs_get', { p_room: room });
+
+// ---------- Community hub (help network, decisions, projects, portfolio) ----------
+export const commCreate = (kind, title, body, meta, visibility) => rpcP('comm_create', { p_kind: kind, p_title: title, p_body: body || '', p_meta: meta || {}, p_visibility: visibility || 'public' });
+export const commList = (kind, scope, user) => rpcP('comm_list', { p_kind: kind, p_scope: scope || 'all', p_user: user || null });
+export const commGet = (id) => rpcP('comm_get', { p_id: id });
+export const commAdd = (id, kind, body, choice) => rpcP('comm_add', { p_id: id, p_kind: kind, p_body: body || '', p_choice: choice == null ? null : choice });
+export const commLeave = (id) => rpcP('comm_leave', { p_id: id });
+export const commAccept = (id, entry) => rpcP('comm_accept', { p_id: id, p_entry: entry });
+export const commSetStatus = (id, status, responsible) => rpcP('comm_set_status', { p_id: id, p_status: status, p_responsible: responsible || null });
+export const commDelete = (id) => rpcP('comm_delete', { p_id: id });

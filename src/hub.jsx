@@ -2,7 +2,7 @@ import { t } from './i18n.js';
 import { useEffect, useMemo, useState } from 'react';
 import {
   IoHome, IoPeople, IoPlayCircle, IoChatbubbleOutline, IoSparkles, IoBookmark, IoImages, IoBriefcase, IoTime, IoCalendar, IoFlag, IoStatsChart,
-  IoShieldCheckmark, IoLockClosed, IoSettings, IoHelpCircle, IoEye, IoList, IoPeopleCircle, IoSearch, IoStar, IoStarOutline, IoCreate, IoNotifications, IoRocket, IoStorefront, IoAdd, IoSchool, IoHardwareChip, IoVideocam, IoSettingsSharp,
+  IoShieldCheckmark, IoLockClosed, IoSettings, IoHelpCircle, IoEye, IoList, IoPeopleCircle, IoSearch, IoStar, IoStarOutline, IoCreate, IoNotifications, IoRocket, IoStorefront, IoAdd, IoSchool, IoHardwareChip, IoVideocam, IoSettingsSharp, IoCheckmarkCircle,
 } from 'react-icons/io5';
 import { useStore, me, mySettings, updateSettings } from './store.js';
 import { Avatar, go, Empty, toast } from './ui.jsx';
@@ -28,6 +28,10 @@ export const FEATURES = [
   { id: 'messages', name: 'Messages', cat: 'social', icon: IoChatbubbleOutline, color: '#7C3AED', to: '#/messenger', about: 'Private chats and group chats with voice, photos, folders and disappearing messages.' },
   { id: 'closefriends', name: 'Close friends', cat: 'social', icon: IoPeople, color: '#16A34A', to: '#/close-friends', cloud: true, about: 'A smaller list for sharing stories privately.' },
   { id: 'assistant', name: 'AI Assistant', cat: 'ai', icon: IoSparkles, color: '#7C3AED', to: '#/assistant', cloud: true, about: 'Ask questions, get writing help, summaries, translations and study help.' },
+  { id: 'helpnet', name: 'Community help', cat: 'social', icon: IoHelpCircle, color: '#0891B2', to: '#/community/help', cloud: true, about: 'Ask the community for help and answer others. Mark the best answer as solved.' },
+  { id: 'decisions', name: 'Community decisions', cat: 'groups', icon: IoCheckmarkCircle, color: '#16A34A', to: '#/community/decision', cloud: true, about: 'Start a vote. The result and the person responsible are recorded.' },
+  { id: 'cprojects', name: 'Community projects', cat: 'groups', icon: IoBriefcase, color: '#EA7B1E', to: '#/community/project', cloud: true, about: 'Start a project, let others join and post progress updates.' },
+  { id: 'portfolio', name: 'Digital portfolio', cat: 'media', icon: IoImages, color: '#6D3AE0', to: '#/community/portfolio', cloud: true, about: 'Show your work with links. Choose public or private for each item.' },
   { id: 'rooms', name: 'Study rooms', cat: 'edu', icon: IoPeopleCircle, color: '#0B5BD3', to: '#/rooms', cloud: true, about: 'Study together: see who is focusing and chat in a room.' },
   { id: 'studytimer', name: 'Study timer', cat: 'edu', icon: IoTime, color: '#7C3AED', to: '#/study', about: 'Focus and break timer that tracks your study time on this phone.' },
   { id: 'school', name: 'School workspace', cat: 'edu', icon: IoBriefcase, color: '#0F766E', to: '#/work', cloud: true, about: 'Classes with announcements, assignments, quizzes, attendance and notes.' },
