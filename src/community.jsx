@@ -13,6 +13,7 @@ const TABS = {
   collab: { name: 'Collab', title: 'Creator Collaboration', about: 'Looking for someone to create with? Post what you want to make and what skills you need. Others join, and everyone posts their contributions. The owner is credited as the starter and every contributor is listed.', titlePh: 'Collab idea, for example: Short film about our city', bodyPh: 'Who do you need? (editor, singer, writer…) and how will credit be shared?', btn: 'Post collab', empty: 'No collabs yet.' },
   debate: { name: 'Debate', title: 'Debate Arena', about: 'Pick a topic. People post arguments For or Against. Be respectful: argue about ideas, not people. Report abuse from the menu.', titlePh: 'A question to debate, for example: Should schools start later?', bodyPh: 'Background or rules for the debate (optional)', btn: 'Start a debate', empty: 'No debates yet.' },
   skill: { name: 'Skills', title: 'Skill Exchange', about: 'Offer a skill you can teach, or ask for one you want to learn. People reply in the thread. Never share passwords or pay a stranger in advance.', titlePh: 'For example: I can teach Excel basics', bodyPh: 'Level, how you can help, when you are free', btn: 'Post to exchange', empty: 'Nothing posted yet.' },
+  request: { name: 'Requests', title: 'Feature Requests', about: 'Suggest something FYNZA should get. Others tap “I want this too” so the most wanted ideas are easy to see. Requests are ideas, not promises.', titlePh: 'For example: Dark mode schedule', bodyPh: 'What problem would it solve?', btn: 'Send request', empty: 'No requests yet.' },
   portfolio: { name: 'Portfolio', title: 'Digital Portfolio', about: 'Show your work. Add items with a link. Public items appear for everyone; private items only for you.', titlePh: 'Work title, for example: My first poster', bodyPh: 'Describe it (optional)', btn: 'Add to portfolio', empty: 'Nothing here yet.' },
 };
 const STATUS = { open: 'Open', solved: 'Solved', closed: 'Closed', passed: 'Decided', rejected: 'Rejected', done: 'Done' };
@@ -114,6 +115,10 @@ export function CommunityItem({ id }) {
           <div className="row gap"><button type="button" className="btn primary grow" disabled={busy || text.trim().length < 2} onClick={() => run(async () => { await api.commAdd(id, 'answer', text, 0); setText(''); }, 'Posted')}>Post For</button><button type="button" className="btn ghost grow" disabled={busy || text.trim().length < 2} onClick={() => run(async () => { await api.commAdd(id, 'answer', text, 1); setText(''); }, 'Posted')}>Post Against</button></div></form>}
         {mine && open && <button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commSetStatus(id, 'closed'), 'Debate closed')}>Close debate</button>}
       </section>}
+
+      {kind === 'request' && <section className="card pad stack"><h4 className="hub-h">{Number(d.members)} {Number(d.members) === 1 ? 'person wants' : 'people want'} this</h4>
+        {d.joined ? <button className="btn ghost" disabled={busy} onClick={() => run(() => api.commLeave(id), 'Removed')}>✓ I want this too (tap to undo)</button> : <button className="btn primary" disabled={busy} onClick={() => run(() => api.commAdd(id, 'join'), 'Thanks')}>I want this too</button>}
+        <small className="muted">Status: {STATUS[it.status]}. The FYNZA team reads requests but cannot promise a date.</small></section>}
 
       {kind === 'decision' && <section className="card pad stack"><h4 className="hub-h">{open ? 'Vote' : 'Result'}</h4>
         {options.map((o, i) => { const n = Number(votes[i] || 0); const pct = total ? Math.round(n * 100 / total) : 0; return (
