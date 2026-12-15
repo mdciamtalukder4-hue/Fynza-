@@ -1,0 +1,3607 @@
+[
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "ad_accounts"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "ad_campaigns"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "ad_campaigns"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "ad_events"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "admin_actions"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "admin_actions"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "admin_actions"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "admin_actions"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "ai_usage"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "ai_usage"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "ai_usage"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "ai_usage"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "ai_usage"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "ai_usage"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "ai_usage"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "ai_usage"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "ai_usage"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "ai_usage"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "ai_usage"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "ai_usage"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "ai_usage"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "ai_usage"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "app_settings"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "badge_grants"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "blocks"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "blocks"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "blocks"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "blocks"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "call_signals"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "call_signals"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "calls"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "challenge_joins"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "challenge_joins"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "challenge_joins"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "challenge_joins"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "challenge_joins"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "challenge_joins"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "challenge_joins"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "challenge_joins"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "challenge_joins"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "challenge_joins"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "challenge_joins"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "challenge_joins"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "challenge_joins"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "challenge_joins"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "challenges"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "challenges"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "challenges"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "challenges"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "challenges"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "challenges"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "challenges"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "challenges"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "challenges"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "challenges"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "challenges"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "challenges"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "challenges"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "challenges"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "close_friends"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "close_friends"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "close_friends"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "close_friends"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "close_friends"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "close_friends"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "close_friends"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "close_friends"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "close_friends"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "close_friends"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "close_friends"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "close_friends"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "close_friends"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "close_friends"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "comment_likes"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "comment_likes"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "comment_likes"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "comment_likes"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "comment_likes"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "comment_likes"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "comment_likes"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "comments"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "comments"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "comments"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "comments"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "conversation_members"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "conversation_members"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "conversation_members"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "conversation_members"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "conversations"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "conversations"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "conversations"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "conversations"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "creator_applications"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "earnings_ledger"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "event_rsvps"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "event_rsvps"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "event_rsvps"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "event_rsvps"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "event_rsvps"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "event_rsvps"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "event_rsvps"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "event_rsvps"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "event_rsvps"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "event_rsvps"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "event_rsvps"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "event_rsvps"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "event_rsvps"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "event_rsvps"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "events"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "events"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "events"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "events"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "events"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "events"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "events"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "events"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "events"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "events"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "events"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "events"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "events"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "events"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "follows"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "follows"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "follows"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "follows"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "friendships"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "friendships"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "friendships"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "friendships"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "gift_catalog"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "group_answers"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "group_answers"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "group_answers"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "group_answers"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "group_answers"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "group_answers"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "group_answers"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "group_answers"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "group_answers"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "group_answers"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "group_answers"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "group_answers"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "group_answers"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "group_answers"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "group_bans"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "group_bans"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "group_bans"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "group_bans"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "group_bans"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "group_bans"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "group_bans"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "group_join_requests"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "group_join_requests"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "group_join_requests"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "group_join_requests"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "group_join_requests"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "group_join_requests"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "group_join_requests"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "group_members"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "group_members"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "group_members"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "group_members"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "group_questions"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "group_questions"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "group_questions"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "group_questions"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "group_questions"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "group_questions"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "group_questions"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "group_questions"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "group_questions"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "group_questions"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "group_questions"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "group_questions"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "group_questions"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "group_questions"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "groups"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "groups"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "groups"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "groups"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "highlight_items"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "highlight_items"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "highlight_items"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "highlight_items"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "highlight_items"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "highlight_items"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "highlight_items"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "listing_saves"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "listing_saves"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "listing_saves"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "listing_saves"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "listing_saves"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "listing_saves"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "listing_saves"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "listings"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "listings"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "listings"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "listings"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "listings"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "listings"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "listings"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "login_requests"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "login_requests"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "login_requests"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "login_requests"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "login_requests"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "login_requests"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "login_requests"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "login_requests"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "login_requests"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "login_requests"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "login_requests"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "login_requests"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "login_requests"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "login_requests"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "message_reactions"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "message_reactions"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "message_reactions"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "message_reactions"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "messages"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "messages"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "messages"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "messages"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "moderation_cases"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "notifications"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "notifications"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "notifications"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "notifications"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_assignments"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_assignments"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_assignments"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_assignments"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_assignments"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_assignments"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_assignments"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_assignments"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_assignments"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_assignments"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_assignments"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_assignments"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_assignments"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_assignments"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_attendance"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_attendance"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_attendance"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_attendance"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_attendance"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_attendance"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_attendance"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_attendance"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_attendance"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_attendance"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_attendance"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_attendance"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_attendance"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_attendance"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_docs"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_docs"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_docs"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_docs"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_docs"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_docs"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_docs"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_docs"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_docs"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_docs"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_docs"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_docs"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_docs"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_docs"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_leaves"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_leaves"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_leaves"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_leaves"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_leaves"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_leaves"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_leaves"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_leaves"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_leaves"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_leaves"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_leaves"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_leaves"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_leaves"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_leaves"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_meeting_actions"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_meeting_actions"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_meeting_actions"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_meeting_actions"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_meeting_actions"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_meeting_actions"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_meeting_actions"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_meeting_actions"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_meeting_actions"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_meeting_actions"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_meeting_actions"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_meeting_actions"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_meeting_actions"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_meeting_actions"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_meetings"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_meetings"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_meetings"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_meetings"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_meetings"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_meetings"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_meetings"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_meetings"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_meetings"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_meetings"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_meetings"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_meetings"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_meetings"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_meetings"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_members"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_members"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_members"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_members"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_members"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_members"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_members"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_members"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_members"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_members"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_members"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_members"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_members"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_members"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_milestones"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_milestones"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_milestones"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_milestones"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_milestones"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_milestones"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_milestones"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_milestones"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_milestones"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_milestones"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_milestones"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_milestones"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_milestones"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_milestones"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_posts"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_posts"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_posts"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_posts"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_posts"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_posts"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_posts"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_posts"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_posts"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_posts"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_posts"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_posts"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_posts"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_posts"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_projects"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_projects"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_projects"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_projects"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_projects"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_projects"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_projects"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_projects"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_projects"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_projects"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_projects"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_projects"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_projects"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_projects"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_quiz_results"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_quiz_results"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_quiz_results"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_quiz_results"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_quiz_results"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_quiz_results"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_quiz_results"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_quiz_results"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_quiz_results"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_quiz_results"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_quiz_results"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_quiz_results"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_quiz_results"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_quiz_results"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_quizzes"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_quizzes"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_quizzes"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_quizzes"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_quizzes"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_quizzes"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_quizzes"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_quizzes"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_quizzes"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_quizzes"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_quizzes"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_quizzes"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_quizzes"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_quizzes"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_submissions"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_submissions"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_submissions"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_submissions"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_submissions"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_submissions"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_submissions"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_submissions"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_submissions"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_submissions"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_submissions"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_submissions"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_submissions"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_submissions"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "org_tasks"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "org_tasks"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "org_tasks"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "org_tasks"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "org_tasks"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "org_tasks"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "org_tasks"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "org_tasks"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "org_tasks"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "org_tasks"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "org_tasks"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "org_tasks"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "org_tasks"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "org_tasks"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "organizations"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "organizations"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "organizations"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "organizations"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "organizations"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "organizations"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "organizations"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "organizations"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "organizations"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "organizations"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "organizations"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "organizations"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "organizations"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "organizations"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "page_followers"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "page_followers"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "page_followers"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "page_followers"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "pages"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "pages"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "pages"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "pages"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "payment_methods"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "payments"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "poll_votes"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "poll_votes"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "poll_votes"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "poll_votes"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "poll_votes"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "poll_votes"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "poll_votes"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "poll_votes"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "poll_votes"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "poll_votes"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "poll_votes"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "poll_votes"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "poll_votes"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "poll_votes"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "post_polls"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "post_polls"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "post_polls"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "post_polls"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "post_polls"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "post_polls"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "post_polls"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "post_polls"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "post_polls"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "post_polls"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "post_polls"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "post_polls"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "post_polls"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "post_polls"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "post_reactions"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "post_reactions"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "post_reactions"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "post_reactions"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "post_views"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "post_views"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "post_views"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "post_views"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "post_views"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "post_views"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "post_views"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "post_views"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "post_views"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "post_views"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "post_views"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "post_views"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "post_views"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "post_views"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "posts"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "posts"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "posts"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "posts"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "profile_details"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "profile_details"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "profile_details"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "profile_details"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "profile_details"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "profile_details"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "profile_details"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "profile_private"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "profile_private"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "profile_private"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "profile_private"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "profile_private"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "profile_private"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "profile_private"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "profile_visits"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "profile_visits"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "profile_visits"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "profile_visits"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "profiles"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "profiles"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "profiles"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "profiles"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "reel_comments"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "reel_comments"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "reel_comments"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "reel_comments"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "reel_comments"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "reel_comments"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "reel_comments"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "reel_likes"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "reel_likes"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "reel_likes"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "reel_likes"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "reel_reactions"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "reel_reactions"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "reel_reactions"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "reel_reactions"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "reel_reactions"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "reel_reactions"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "reel_reactions"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "reel_shares"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "reel_shares"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "reel_shares"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "reel_shares"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "reel_shares"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "reel_shares"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "reel_shares"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "reel_views"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "reel_views"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "reel_views"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "reel_views"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "reel_views"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "reel_views"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "reel_views"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "reel_views"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "reel_views"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "reel_views"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "reel_views"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "reel_views"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "reel_views"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "reel_views"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "reels"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "reels"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "reels"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "reels"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "reports"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "reports"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "reports"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "reports"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "saved_posts"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "saved_posts"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "saved_posts"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "saved_posts"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "security_events"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "sms_gateway_keys"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "sms_gateway_keys"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "sms_gateway_keys"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "sms_gateway_keys"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "sms_gateway_keys"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "sms_gateway_keys"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "sms_gateway_keys"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "sms_gateway_keys"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "sms_gateway_keys"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "sms_gateway_keys"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "sms_gateway_keys"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "sms_gateway_keys"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "sms_gateway_keys"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "sms_gateway_keys"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "sms_outbox"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "sms_outbox"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "sms_outbox"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "sms_outbox"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "sms_outbox"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "sms_outbox"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "sms_outbox"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "sms_outbox"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "sms_outbox"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "sms_outbox"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "sms_outbox"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "sms_outbox"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "sms_outbox"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "sms_outbox"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "star_balances"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "stories"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "stories"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "stories"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "stories"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "story_answers"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "story_answers"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "story_answers"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "story_answers"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "story_answers"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "story_answers"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "story_answers"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "story_answers"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "story_answers"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "story_answers"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "story_answers"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "story_answers"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "story_answers"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "story_answers"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "story_highlights"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "story_highlights"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "story_highlights"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "story_highlights"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "story_highlights"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "story_highlights"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "story_highlights"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "story_poll_votes"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "story_poll_votes"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "story_poll_votes"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "story_poll_votes"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "story_poll_votes"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "story_poll_votes"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "story_poll_votes"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "story_poll_votes"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "story_poll_votes"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "story_poll_votes"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "story_poll_votes"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "story_poll_votes"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "story_poll_votes"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "story_poll_votes"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "story_reactions"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "story_reactions"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "story_reactions"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "story_reactions"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "story_reactions"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "story_reactions"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "story_reactions"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "story_reactions"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "story_reactions"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "story_reactions"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "story_reactions"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "story_reactions"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "story_reactions"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "story_reactions"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "story_views"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "story_views"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "story_views"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "story_views"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "story_views"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "story_views"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "story_views"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "story_views"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "story_views"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "story_views"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "story_views"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "story_views"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "story_views"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "story_views"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "study_room_members"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "study_room_members"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "study_room_members"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "study_room_members"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "study_room_members"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "study_room_members"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "study_room_members"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "study_room_members"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "study_room_members"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "study_room_members"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "study_room_members"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "study_room_members"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "study_room_members"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "study_room_members"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "study_room_msgs"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "study_room_msgs"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "study_room_msgs"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "study_room_msgs"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "study_room_msgs"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "study_room_msgs"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "study_room_msgs"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "study_room_msgs"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "study_room_msgs"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "study_room_msgs"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "study_room_msgs"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "study_room_msgs"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "study_room_msgs"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "study_room_msgs"
+},
+{
+"g": "anon",
+"p": "DELETE",
+"t": "study_rooms"
+},
+{
+"g": "anon",
+"p": "INSERT",
+"t": "study_rooms"
+},
+{
+"g": "anon",
+"p": "REFERENCES",
+"t": "study_rooms"
+},
+{
+"g": "anon",
+"p": "SELECT",
+"t": "study_rooms"
+},
+{
+"g": "anon",
+"p": "TRIGGER",
+"t": "study_rooms"
+},
+{
+"g": "anon",
+"p": "TRUNCATE",
+"t": "study_rooms"
+},
+{
+"g": "anon",
+"p": "UPDATE",
+"t": "study_rooms"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "study_rooms"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "study_rooms"
+},
+{
+"g": "authenticated",
+"p": "REFERENCES",
+"t": "study_rooms"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "study_rooms"
+},
+{
+"g": "authenticated",
+"p": "TRIGGER",
+"t": "study_rooms"
+},
+{
+"g": "authenticated",
+"p": "TRUNCATE",
+"t": "study_rooms"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "study_rooms"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "typing"
+},
+{
+"g": "authenticated",
+"p": "DELETE",
+"t": "user_settings"
+},
+{
+"g": "authenticated",
+"p": "INSERT",
+"t": "user_settings"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "user_settings"
+},
+{
+"g": "authenticated",
+"p": "UPDATE",
+"t": "user_settings"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "verification_applications"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "verified_plans"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "verified_subscriptions"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "warnings"
+},
+{
+"g": "authenticated",
+"p": "SELECT",
+"t": "withdrawals"
+}
+]

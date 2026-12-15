@@ -1,0 +1,1982 @@
+[
+{
+"n": "adacc_select",
+"q": "(user_id = auth.uid())",
+"t": "ad_accounts",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "adc_delete",
+"q": "((owner_id = auth.uid()) AND (status = ANY (ARRAY['draft'::text, 'rejected'::text])))",
+"t": "ad_campaigns",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "adc_select",
+"q": "((owner_id = auth.uid()) OR is_admin_session())",
+"t": "ad_campaigns",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "adc_update",
+"q": "((owner_id = auth.uid()) AND (status = ANY (ARRAY['draft'::text, 'rejected'::text])))",
+"t": "ad_campaigns",
+"wc": "((owner_id = auth.uid()) AND (status = ANY (ARRAY['draft'::text, 'rejected'::text])))",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ade_select",
+"q": "(EXISTS ( SELECT 1\n   FROM ad_campaigns c\n  WHERE ((c.id = ad_events.campaign_id) AND ((c.owner_id = auth.uid()) OR is_admin_session()))))",
+"t": "ad_events",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "admin_actions_select",
+"q": "is_admin_session()",
+"t": "admin_actions",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "app_settings_select",
+"q": "true",
+"t": "app_settings",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "badge_grants_select",
+"q": "(is_admin_session() OR (user_id = auth.uid()))",
+"t": "badge_grants",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "blocks_delete",
+"q": "(blocker_id = auth.uid())",
+"t": "blocks",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "blocks_insert",
+"q": null,
+"t": "blocks",
+"wc": "(blocker_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "blocks_select",
+"q": "(blocker_id = auth.uid())",
+"t": "blocks",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "signals_insert",
+"q": null,
+"t": "call_signals",
+"wc": "((from_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM calls c\n  WHERE ((c.id = call_signals.call_id) AND (c.status = ANY (ARRAY['ringing'::text, 'accepted'::text])) AND (((c.caller_id = auth.uid()) AND (c.callee_id = call_signals.to_id)) OR ((c.callee_id = auth.uid()) AND (c.caller_id = call_signals.to_id)))))))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "signals_select",
+"q": "(to_id = auth.uid())",
+"t": "call_signals",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "calls_select",
+"q": "((caller_id = auth.uid()) OR (callee_id = auth.uid()))",
+"t": "calls",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "cj_del",
+"q": "(user_id = auth.uid())",
+"t": "challenge_joins",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "cj_ins",
+"q": null,
+"t": "challenge_joins",
+"wc": "(user_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "cj_sel",
+"q": "true",
+"t": "challenge_joins",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ch_del",
+"q": "(created_by = auth.uid())",
+"t": "challenges",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ch_ins",
+"q": null,
+"t": "challenges",
+"wc": "((created_by = auth.uid()) AND (ends_at > now()) AND (ends_at < (now() + '90 days'::interval)) AND (( SELECT count(*) AS count\n   FROM challenges c\n  WHERE ((c.created_by = auth.uid()) AND (c.ends_at > now()))) < 3))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ch_sel",
+"q": "true",
+"t": "challenges",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "cf_delete",
+"q": "(owner_id = auth.uid())",
+"t": "close_friends",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "cf_insert",
+"q": null,
+"t": "close_friends",
+"wc": "((owner_id = auth.uid()) AND is_friend(auth.uid(), friend_id))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "cf_select",
+"q": "(owner_id = auth.uid())",
+"t": "close_friends",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "cl_delete",
+"q": "(user_id = auth.uid())",
+"t": "comment_likes",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "cl_insert",
+"q": null,
+"t": "comment_likes",
+"wc": "((user_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM comments c\n  WHERE (c.id = comment_likes.comment_id))))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "cl_select",
+"q": "(EXISTS ( SELECT 1\n   FROM comments c\n  WHERE (c.id = comment_likes.comment_id)))",
+"t": "comment_likes",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "comments_delete",
+"q": "((author_id = auth.uid()) OR (EXISTS ( SELECT 1\n   FROM posts p\n  WHERE ((p.id = comments.post_id) AND (p.author_id = auth.uid())))))",
+"t": "comments",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "comments_insert",
+"q": null,
+"t": "comments",
+"wc": "((author_id = auth.uid()) AND can_view_post(post_id, auth.uid()))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "comments_select",
+"q": "can_view_post(post_id, auth.uid())",
+"t": "comments",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "cm_select",
+"q": "is_conv_member(conversation_id, auth.uid())",
+"t": "conversation_members",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "conv_select",
+"q": "is_conv_member(id, auth.uid())",
+"t": "conversations",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "capp_select",
+"q": "((user_id = auth.uid()) OR is_admin_session())",
+"t": "creator_applications",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "earn_select",
+"q": "(user_id = auth.uid())",
+"t": "earnings_ledger",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rs_select",
+"q": "((user_id = auth.uid()) OR can_view_event(event_id, auth.uid()))",
+"t": "event_rsvps",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ev_delete",
+"q": "(host_id = auth.uid())",
+"t": "events",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ev_insert",
+"q": null,
+"t": "events",
+"wc": "(host_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ev_select",
+"q": "can_view_event(id, auth.uid())",
+"t": "events",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ev_update",
+"q": "(host_id = auth.uid())",
+"t": "events",
+"wc": "(host_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "follows_delete",
+"q": "(follower_id = auth.uid())",
+"t": "follows",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "follows_insert",
+"q": null,
+"t": "follows",
+"wc": "((follower_id = auth.uid()) AND (NOT is_blocked(follower_id, following_id)))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "follows_select",
+"q": "true",
+"t": "follows",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "friends_delete",
+"q": "((requester_id = auth.uid()) OR (addressee_id = auth.uid()))",
+"t": "friendships",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "friends_insert",
+"q": null,
+"t": "friendships",
+"wc": "((requester_id = auth.uid()) AND (status = 'pending'::text) AND (NOT is_blocked(requester_id, addressee_id)))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "friends_select",
+"q": "((requester_id = auth.uid()) OR (addressee_id = auth.uid()))",
+"t": "friendships",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "friends_update",
+"q": "((addressee_id = auth.uid()) AND (status = 'pending'::text))",
+"t": "friendships",
+"wc": "((addressee_id = auth.uid()) AND (status = 'accepted'::text))",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "gifts_select",
+"q": "active",
+"t": "gift_catalog",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ga_del",
+"q": "((author_id = auth.uid()) OR is_group_staff(group_id, auth.uid()))",
+"t": "group_answers",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ga_ins",
+"q": null,
+"t": "group_answers",
+"wc": "((author_id = auth.uid()) AND is_group_member(group_id, auth.uid()) AND (EXISTS ( SELECT 1\n   FROM group_questions q\n  WHERE ((q.id = group_answers.question_id) AND (q.group_id = group_answers.group_id)))))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ga_sel",
+"q": "is_group_member(group_id, auth.uid())",
+"t": "group_answers",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "gb_select",
+"q": "is_group_admin(group_id, auth.uid())",
+"t": "group_bans",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "gjr_select",
+"q": "((user_id = auth.uid()) OR is_group_mod(group_id, auth.uid()))",
+"t": "group_join_requests",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "gm_delete",
+"q": "((user_id = auth.uid()) AND (role <> 'owner'::text))",
+"t": "group_members",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "gm_insert",
+"q": null,
+"t": "group_members",
+"wc": "((user_id = auth.uid()) AND (role = 'member'::text) AND group_open_join(group_id) AND (NOT is_group_banned(group_id, auth.uid())))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "gm_select",
+"q": "(group_is_public(group_id) OR is_group_member(group_id, auth.uid()))",
+"t": "group_members",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "gq_del",
+"q": "((author_id = auth.uid()) OR is_group_staff(group_id, auth.uid()))",
+"t": "group_questions",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "gq_ins",
+"q": null,
+"t": "group_questions",
+"wc": "((author_id = auth.uid()) AND is_group_member(group_id, auth.uid()))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "gq_sel",
+"q": "is_group_member(group_id, auth.uid())",
+"t": "group_questions",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "groups_delete",
+"q": "(owner_id = auth.uid())",
+"t": "groups",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "groups_insert",
+"q": null,
+"t": "groups",
+"wc": "(owner_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "groups_select",
+"q": "((privacy = 'public'::text) OR (owner_id = auth.uid()) OR is_group_member(id, auth.uid()))",
+"t": "groups",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "hli_delete",
+"q": "(EXISTS ( SELECT 1\n   FROM story_highlights h\n  WHERE ((h.id = highlight_items.highlight_id) AND (h.user_id = auth.uid()))))",
+"t": "highlight_items",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "hli_select",
+"q": "(EXISTS ( SELECT 1\n   FROM story_highlights h\n  WHERE ((h.id = highlight_items.highlight_id) AND can_see_level(h.user_id, 'public'::text))))",
+"t": "highlight_items",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ls_delete",
+"q": "(user_id = auth.uid())",
+"t": "listing_saves",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ls_insert",
+"q": null,
+"t": "listing_saves",
+"wc": "((user_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM listings l\n  WHERE (l.id = listing_saves.listing_id))))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "ls_select",
+"q": "(user_id = auth.uid())",
+"t": "listing_saves",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "li_delete",
+"q": "(seller_id = auth.uid())",
+"t": "listings",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "li_insert",
+"q": null,
+"t": "listings",
+"wc": "(seller_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "li_select",
+"q": "((seller_id = auth.uid()) OR ((status = ANY (ARRAY['active'::text, 'sold'::text])) AND (NOT is_blocked(auth.uid(), seller_id))))",
+"t": "listings",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "li_update",
+"q": "(seller_id = auth.uid())",
+"t": "listings",
+"wc": "(seller_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "lr_delete",
+"q": "(user_id = auth.uid())",
+"t": "login_requests",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "lr_insert",
+"q": null,
+"t": "login_requests",
+"wc": "((user_id = auth.uid()) AND (status = 'pending'::text) AND (code IS NULL))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "lr_select",
+"q": "(user_id = auth.uid())",
+"t": "login_requests",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "lr_update",
+"q": "(user_id = auth.uid())",
+"t": "login_requests",
+"wc": "(user_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "mr_delete",
+"q": "(user_id = auth.uid())",
+"t": "message_reactions",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "mr_insert",
+"q": null,
+"t": "message_reactions",
+"wc": "((user_id = auth.uid()) AND is_conv_member(msg_conv(message_id), auth.uid()) AND (NOT conv_blocked(msg_conv(message_id), auth.uid())))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "mr_select",
+"q": "is_conv_member(msg_conv(message_id), auth.uid())",
+"t": "message_reactions",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "mr_update",
+"q": "(user_id = auth.uid())",
+"t": "message_reactions",
+"wc": "(user_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "msg_insert",
+"q": null,
+"t": "messages",
+"wc": "((sender_id = auth.uid()) AND is_conv_member(conversation_id, auth.uid()) AND (NOT conv_blocked(conversation_id, auth.uid())) AND ((reply_to IS NULL) OR (msg_conv(reply_to) = conversation_id)))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "msg_select",
+"q": "(is_conv_member(conversation_id, auth.uid()) AND ((expires_at IS NULL) OR (expires_at > now())))",
+"t": "messages",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "mcases_select",
+"q": "is_admin_session()",
+"t": "moderation_cases",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "notif_delete",
+"q": "(user_id = auth.uid())",
+"t": "notifications",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "notif_select",
+"q": "(user_id = auth.uid())",
+"t": "notifications",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "notif_update",
+"q": "(user_id = auth.uid())",
+"t": "notifications",
+"wc": "(user_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "oa_del",
+"q": "is_org_staff(org_id)",
+"t": "org_assignments",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"public"
+]
+},
+{
+"n": "oa_ins",
+"q": null,
+"t": "org_assignments",
+"wc": "(is_org_staff(org_id) AND (created_by = auth.uid()))",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "oa_sel",
+"q": "is_org_member(org_id)",
+"t": "org_assignments",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "oat_sel",
+"q": "((user_id = auth.uid()) OR is_org_staff(org_id))",
+"t": "org_attendance",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "od_del",
+"q": "is_org_staff(org_id)",
+"t": "org_docs",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"public"
+]
+},
+{
+"n": "od_ins",
+"q": null,
+"t": "org_docs",
+"wc": "(is_org_staff(org_id) AND (created_by = auth.uid()))",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "od_sel",
+"q": "is_org_member(org_id)",
+"t": "org_docs",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "od_upd",
+"q": "is_org_staff(org_id)",
+"t": "org_docs",
+"wc": "is_org_staff(org_id)",
+"cmd": "UPDATE",
+"roles": [
+"public"
+]
+},
+{
+"n": "ol_ins",
+"q": null,
+"t": "org_leaves",
+"wc": "((user_id = auth.uid()) AND is_org_member(org_id) AND (status = 'pending'::text))",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "ol_sel",
+"q": "((user_id = auth.uid()) OR is_org_staff(org_id))",
+"t": "org_leaves",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "ma_del",
+"q": "(is_org_staff(org_id) OR (created_by = auth.uid()))",
+"t": "org_meeting_actions",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"public"
+]
+},
+{
+"n": "ma_ins",
+"q": null,
+"t": "org_meeting_actions",
+"wc": "(is_org_member(org_id) AND (created_by = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM org_meetings m\n  WHERE ((m.id = org_meeting_actions.meeting_id) AND (m.org_id = org_meeting_actions.org_id)))))",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "ma_sel",
+"q": "is_org_member(org_id)",
+"t": "org_meeting_actions",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "ma_upd",
+"q": "(is_org_staff(org_id) OR (assignee = auth.uid()) OR (created_by = auth.uid()))",
+"t": "org_meeting_actions",
+"wc": "(is_org_staff(org_id) OR (assignee = auth.uid()) OR (created_by = auth.uid()))",
+"cmd": "UPDATE",
+"roles": [
+"public"
+]
+},
+{
+"n": "mt_del",
+"q": "is_org_staff(org_id)",
+"t": "org_meetings",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"public"
+]
+},
+{
+"n": "mt_ins",
+"q": null,
+"t": "org_meetings",
+"wc": "(is_org_staff(org_id) AND (created_by = auth.uid()))",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "mt_sel",
+"q": "is_org_member(org_id)",
+"t": "org_meetings",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "mt_upd",
+"q": "is_org_staff(org_id)",
+"t": "org_meetings",
+"wc": "is_org_staff(org_id)",
+"cmd": "UPDATE",
+"roles": [
+"public"
+]
+},
+{
+"n": "om_sel",
+"q": "is_org_member(org_id)",
+"t": "org_members",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "om_del",
+"q": "is_org_staff(org_id)",
+"t": "org_milestones",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"public"
+]
+},
+{
+"n": "om_ins",
+"q": null,
+"t": "org_milestones",
+"wc": "(is_org_staff(org_id) AND (EXISTS ( SELECT 1\n   FROM org_projects p\n  WHERE ((p.id = org_milestones.project_id) AND (p.org_id = org_milestones.org_id)))))",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "om_sel",
+"q": "is_org_member(org_id)",
+"t": "org_milestones",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "om_upd",
+"q": "is_org_staff(org_id)",
+"t": "org_milestones",
+"wc": "is_org_staff(org_id)",
+"cmd": "UPDATE",
+"roles": [
+"public"
+]
+},
+{
+"n": "op_del",
+"q": "is_org_staff(org_id)",
+"t": "org_posts",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"public"
+]
+},
+{
+"n": "op_ins",
+"q": null,
+"t": "org_posts",
+"wc": "(is_org_staff(org_id) AND (author_id = auth.uid()))",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "op_sel",
+"q": "is_org_member(org_id)",
+"t": "org_posts",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "op_del",
+"q": "is_org_staff(org_id)",
+"t": "org_projects",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"public"
+]
+},
+{
+"n": "op_ins",
+"q": null,
+"t": "org_projects",
+"wc": "(is_org_staff(org_id) AND (created_by = auth.uid()))",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "op_sel",
+"q": "is_org_member(org_id)",
+"t": "org_projects",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "op_upd",
+"q": "is_org_staff(org_id)",
+"t": "org_projects",
+"wc": "is_org_staff(org_id)",
+"cmd": "UPDATE",
+"roles": [
+"public"
+]
+},
+{
+"n": "oqr_sel",
+"q": "((user_id = auth.uid()) OR is_org_staff(org_id))",
+"t": "org_quiz_results",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "oq_del",
+"q": "is_org_staff(org_id)",
+"t": "org_quizzes",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"public"
+]
+},
+{
+"n": "oq_ins",
+"q": null,
+"t": "org_quizzes",
+"wc": "(is_org_staff(org_id) AND (created_by = auth.uid()))",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "oq_sel",
+"q": "is_org_staff(org_id)",
+"t": "org_quizzes",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "os_sel",
+"q": "((student_id = auth.uid()) OR (EXISTS ( SELECT 1\n   FROM org_assignments a\n  WHERE ((a.id = org_submissions.assignment_id) AND is_org_staff(a.org_id)))))",
+"t": "org_submissions",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "ot_del",
+"q": "is_org_staff(org_id)",
+"t": "org_tasks",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"public"
+]
+},
+{
+"n": "ot_ins",
+"q": null,
+"t": "org_tasks",
+"wc": "(is_org_staff(org_id) AND (created_by = auth.uid()) AND ((assignee IS NULL) OR (EXISTS ( SELECT 1\n   FROM org_members m\n  WHERE ((m.org_id = org_tasks.org_id) AND (m.user_id = org_tasks.assignee))))))",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "ot_sel",
+"q": "is_org_member(org_id)",
+"t": "org_tasks",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "ot_upd",
+"q": "(is_org_staff(org_id) OR (assignee = auth.uid()))",
+"t": "org_tasks",
+"wc": "(is_org_staff(org_id) OR (assignee = auth.uid()))",
+"cmd": "UPDATE",
+"roles": [
+"public"
+]
+},
+{
+"n": "org_sel",
+"q": "is_org_member(id)",
+"t": "organizations",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "pf_delete",
+"q": "(user_id = auth.uid())",
+"t": "page_followers",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pf_insert",
+"q": null,
+"t": "page_followers",
+"wc": "(user_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pf_select",
+"q": "true",
+"t": "page_followers",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pages_delete",
+"q": "(owner_id = auth.uid())",
+"t": "pages",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pages_insert",
+"q": null,
+"t": "pages",
+"wc": "(owner_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pages_select",
+"q": "true",
+"t": "pages",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pages_update",
+"q": "(owner_id = auth.uid())",
+"t": "pages",
+"wc": "(owner_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pm_select",
+"q": "true",
+"t": "payment_methods",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "payments_select",
+"q": "((user_id = auth.uid()) OR is_admin_session())",
+"t": "payments",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pv_own_select",
+"q": "(user_id = auth.uid())",
+"t": "poll_votes",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "pp_insert",
+"q": null,
+"t": "post_polls",
+"wc": "(EXISTS ( SELECT 1\n   FROM posts p\n  WHERE ((p.id = post_polls.post_id) AND (p.author_id = auth.uid()))))",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "pp_select",
+"q": "(EXISTS ( SELECT 1\n   FROM posts p\n  WHERE (p.id = post_polls.post_id)))",
+"t": "post_polls",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "react_delete",
+"q": "(user_id = auth.uid())",
+"t": "post_reactions",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "react_insert",
+"q": null,
+"t": "post_reactions",
+"wc": "((user_id = auth.uid()) AND can_view_post(post_id, auth.uid()))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "react_select",
+"q": "can_view_post(post_id, auth.uid())",
+"t": "post_reactions",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "react_update",
+"q": "(user_id = auth.uid())",
+"t": "post_reactions",
+"wc": "(user_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pv_insert",
+"q": null,
+"t": "post_views",
+"wc": "((viewer_id = auth.uid()) AND (author_id <> auth.uid()) AND (EXISTS ( SELECT 1\n   FROM posts p\n  WHERE ((p.id = post_views.post_id) AND (p.author_id = post_views.author_id)))))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pv_select",
+"q": "(author_id = auth.uid())",
+"t": "post_views",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "posts_delete",
+"q": "(author_id = auth.uid())",
+"t": "posts",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "posts_insert",
+"q": null,
+"t": "posts",
+"wc": "((author_id = auth.uid()) AND ((group_id IS NULL) OR (is_group_member(group_id, auth.uid()) AND (NOT group_is_muted(group_id, auth.uid())))) AND ((page_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM pages pg\n  WHERE ((pg.id = posts.page_id) AND (pg.owner_id = auth.uid()))))) AND ((shared_post_id IS NULL) OR can_view_post(shared_post_id, auth.uid())))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "posts_select",
+"q": "can_view_post(id, auth.uid())",
+"t": "posts",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "posts_update",
+"q": "(author_id = auth.uid())",
+"t": "posts",
+"wc": "(author_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pd_insert",
+"q": null,
+"t": "profile_details",
+"wc": "(user_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pd_select",
+"q": "(user_id = auth.uid())",
+"t": "profile_details",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "pd_update",
+"q": "(user_id = auth.uid())",
+"t": "profile_details",
+"wc": "(user_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "pp_insert",
+"q": null,
+"t": "profile_private",
+"wc": "(user_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"public"
+]
+},
+{
+"n": "pp_select",
+"q": "(user_id = auth.uid())",
+"t": "profile_private",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "pp_update",
+"q": "(user_id = auth.uid())",
+"t": "profile_private",
+"wc": "(user_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"public"
+]
+},
+{
+"n": "visits_delete",
+"q": "(profile_id = auth.uid())",
+"t": "profile_visits",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "visits_select",
+"q": "(profile_id = auth.uid())",
+"t": "profile_visits",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "profiles_select",
+"q": "((NOT is_blocked(auth.uid(), id)) AND ((deactivated_at IS NULL) OR (id = auth.uid())))",
+"t": "profiles",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"public"
+]
+},
+{
+"n": "profiles_update",
+"q": "(id = auth.uid())",
+"t": "profiles",
+"wc": "(id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rc_delete",
+"q": "((author_id = auth.uid()) OR (EXISTS ( SELECT 1\n   FROM reels r\n  WHERE ((r.id = reel_comments.reel_id) AND (r.author_id = auth.uid())))))",
+"t": "reel_comments",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rc_insert",
+"q": null,
+"t": "reel_comments",
+"wc": "((author_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM reels r\n  WHERE (r.id = reel_comments.reel_id))) AND ((parent_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM reel_comments p\n  WHERE ((p.id = p.parent_id) AND (p.reel_id = reel_comments.reel_id))))))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rc_select",
+"q": "((EXISTS ( SELECT 1\n   FROM reels r\n  WHERE (r.id = reel_comments.reel_id))) AND (NOT is_blocked(auth.uid(), author_id)))",
+"t": "reel_comments",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rl_delete",
+"q": "(user_id = auth.uid())",
+"t": "reel_likes",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rl_insert",
+"q": null,
+"t": "reel_likes",
+"wc": "(user_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rl_select",
+"q": "true",
+"t": "reel_likes",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rr_delete",
+"q": "(user_id = auth.uid())",
+"t": "reel_reactions",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rr_insert",
+"q": null,
+"t": "reel_reactions",
+"wc": "((user_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM reels r\n  WHERE (r.id = reel_reactions.reel_id))))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rr_select",
+"q": "(EXISTS ( SELECT 1\n   FROM reels r\n  WHERE (r.id = reel_reactions.reel_id)))",
+"t": "reel_reactions",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rr_update",
+"q": "(user_id = auth.uid())",
+"t": "reel_reactions",
+"wc": "(user_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rs_insert",
+"q": null,
+"t": "reel_shares",
+"wc": "((user_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM reels r\n  WHERE (r.id = reel_shares.reel_id))))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rs_select",
+"q": "(EXISTS ( SELECT 1\n   FROM reels r\n  WHERE (r.id = reel_shares.reel_id)))",
+"t": "reel_shares",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rv_insert",
+"q": null,
+"t": "reel_views",
+"wc": "((viewer_id = auth.uid()) AND (author_id <> auth.uid()) AND (EXISTS ( SELECT 1\n   FROM reels r\n  WHERE ((r.id = reel_views.reel_id) AND (r.author_id = reel_views.author_id)))))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "rv_select",
+"q": "(author_id = auth.uid())",
+"t": "reel_views",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "reels_delete",
+"q": "(author_id = auth.uid())",
+"t": "reels",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "reels_insert",
+"q": null,
+"t": "reels",
+"wc": "(author_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "reels_select",
+"q": "(NOT is_blocked(auth.uid(), author_id))",
+"t": "reels",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "reports_admin_select",
+"q": "is_admin_session()",
+"t": "reports",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "reports_insert",
+"q": null,
+"t": "reports",
+"wc": "(reporter_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "saved_delete",
+"q": "(user_id = auth.uid())",
+"t": "saved_posts",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "saved_insert",
+"q": null,
+"t": "saved_posts",
+"wc": "((user_id = auth.uid()) AND can_view_post(post_id, auth.uid()))",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "saved_select",
+"q": "(user_id = auth.uid())",
+"t": "saved_posts",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "sec_events_select",
+"q": "(user_id = auth.uid())",
+"t": "security_events",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "stars_select",
+"q": "(user_id = auth.uid())",
+"t": "star_balances",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "stories_delete",
+"q": "(author_id = auth.uid())",
+"t": "stories",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "stories_insert",
+"q": null,
+"t": "stories",
+"wc": "(author_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "stories_select",
+"q": "((author_id = auth.uid()) OR ((created_at > (now() - '24:00:00'::interval)) AND (NOT is_blocked(auth.uid(), author_id)) AND ((audience = 'all'::text) OR is_close_friend(author_id, auth.uid()))))",
+"t": "stories",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "sa_read",
+"q": "((user_id = auth.uid()) OR (EXISTS ( SELECT 1\n   FROM stories s\n  WHERE ((s.id = story_answers.story_id) AND (s.author_id = auth.uid())))))",
+"t": "story_answers",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "hl_delete",
+"q": "(user_id = auth.uid())",
+"t": "story_highlights",
+"wc": null,
+"cmd": "DELETE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "hl_insert",
+"q": null,
+"t": "story_highlights",
+"wc": "(user_id = auth.uid())",
+"cmd": "INSERT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "hl_select",
+"q": "can_see_level(user_id, 'public'::text)",
+"t": "story_highlights",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "hl_update",
+"q": "(user_id = auth.uid())",
+"t": "story_highlights",
+"wc": "(user_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "spv_own",
+"q": "(user_id = auth.uid())",
+"t": "story_poll_votes",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "sr_select",
+"q": "((user_id = auth.uid()) OR (EXISTS ( SELECT 1\n   FROM stories s\n  WHERE ((s.id = story_reactions.story_id) AND (s.author_id = auth.uid())))))",
+"t": "story_reactions",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "story_views_owner_read",
+"q": "((EXISTS ( SELECT 1\n   FROM stories s\n  WHERE ((s.id = story_views.story_id) AND (s.author_id = auth.uid())))) OR (viewer_id = auth.uid()))",
+"t": "story_views",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "typing_select",
+"q": "((user_id <> auth.uid()) AND (at > (now() - '00:00:06'::interval)) AND is_conv_member(conversation_id, auth.uid()))",
+"t": "typing",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "settings_select",
+"q": "(user_id = auth.uid())",
+"t": "user_settings",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "settings_update",
+"q": "(user_id = auth.uid())",
+"t": "user_settings",
+"wc": "(user_id = auth.uid())",
+"cmd": "UPDATE",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "verif_select",
+"q": "((user_id = auth.uid()) OR is_admin_session())",
+"t": "verification_applications",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "vplans_select",
+"q": "(active OR is_admin_session())",
+"t": "verified_plans",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "vsubs_select",
+"q": "((user_id = auth.uid()) OR is_admin_session())",
+"t": "verified_subscriptions",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "warnings_select",
+"q": "((user_id = auth.uid()) OR is_admin_session())",
+"t": "warnings",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+},
+{
+"n": "wd_select",
+"q": "(user_id = auth.uid())",
+"t": "withdrawals",
+"wc": null,
+"cmd": "SELECT",
+"roles": [
+"authenticated"
+]
+}
+]

@@ -1,0 +1,1423 @@
+[
+{
+"f": "_admin_check",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "_admin_log",
+"anon": false,
+"args": "p_action text, p_target text, p_note text",
+"auth": false,
+"definer": true
+},
+{
+"f": "_gname",
+"anon": false,
+"args": "g uuid",
+"auth": false,
+"definer": true
+},
+{
+"f": "_guardian_case",
+"anon": false,
+"args": "p_source text, p_kind text, p_target text, p_user uuid, p_text text, p_report uuid, p_reason text, p_bonus integer, p_bonus_rule text",
+"auth": false,
+"definer": true
+},
+{
+"f": "_gw_ok",
+"anon": false,
+"args": "p_key text",
+"auth": false,
+"definer": true
+},
+{
+"f": "_staff_check",
+"anon": false,
+"args": "p_roles text[]",
+"auth": true,
+"definer": true
+},
+{
+"f": "activate_campaign",
+"anon": false,
+"args": "p_id uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "activity_log",
+"anon": false,
+"args": "p_limit integer, p_before timestamp with time zone",
+"auth": true,
+"definer": false
+},
+{
+"f": "add_group_member",
+"anon": false,
+"args": "p_group uuid, p_user uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "add_group_owner",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "add_story_to_highlight",
+"anon": false,
+"args": "p_story uuid, p_highlight uuid, p_title text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_ad_campaigns",
+"anon": false,
+"args": "p_status text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_badge_history",
+"anon": false,
+"args": "p_limit integer",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_cases",
+"anon": false,
+"args": "p_status text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_creator_applications",
+"anon": false,
+"args": "p_status text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_decide_case",
+"anon": false,
+"args": "p_id uuid, p_decision text, p_message text, p_note text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_grant_badge",
+"anon": false,
+"args": "p_user uuid, p_page uuid, p_reason text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_health",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_post_as_official",
+"anon": false,
+"args": "p_body text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_remove_content",
+"anon": false,
+"args": "p_kind text, p_target text, p_note text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_reports",
+"anon": false,
+"args": "p_status text, p_limit integer",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_resolve_report",
+"anon": false,
+"args": "p_id uuid, p_status text, p_note text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_review_campaign",
+"anon": false,
+"args": "p_id uuid, p_approve boolean, p_reason text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_review_creator",
+"anon": false,
+"args": "p_user uuid, p_approve boolean, p_note text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_review_verification",
+"anon": false,
+"args": "p_id uuid, p_approve boolean, p_note text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_revoke_badge",
+"anon": false,
+"args": "p_user uuid, p_page uuid, p_reason text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_security_summary",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_set_ban",
+"anon": false,
+"args": "p_user uuid, p_banned boolean, p_note text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_set_payment_method",
+"anon": false,
+"args": "p_id text, p_enabled boolean",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_set_role",
+"anon": false,
+"args": "p_user uuid, p_role text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_set_setting",
+"anon": false,
+"args": "p_key text, p_value text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_stats",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_suspicious_accounts",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_upsert_plan",
+"anon": false,
+"args": "p_currency text, p_amount_minor integer, p_active boolean",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_users",
+"anon": false,
+"args": "p_q text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_verifications",
+"anon": false,
+"args": "p_status text",
+"auth": true,
+"definer": true
+},
+{
+"f": "admin_warnings",
+"anon": false,
+"args": "p_user uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "ai_take_quota",
+"anon": false,
+"args": "p_user uuid, p_limit integer",
+"auth": false,
+"definer": true
+},
+{
+"f": "answer_story_question",
+"anon": false,
+"args": "p_story uuid, p_answer text",
+"auth": true,
+"definer": true
+},
+{
+"f": "apply_creator",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "ban_guard",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "buy_stars",
+"anon": false,
+"args": "p_method text, p_stars integer",
+"auth": true,
+"definer": true
+},
+{
+"f": "campaign_stats",
+"anon": false,
+"args": "p_id uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "can_see_level",
+"anon": false,
+"args": "owner uuid, lvl text",
+"auth": true,
+"definer": true
+},
+{
+"f": "can_view_event",
+"anon": false,
+"args": "e uuid, v uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "can_view_post",
+"anon": false,
+"args": "pid uuid, viewer uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "cancel_join_request",
+"anon": false,
+"args": "p_group uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "check_friend_request",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "comm_accept",
+"anon": false,
+"args": "p_id uuid, p_entry uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "comm_add",
+"anon": false,
+"args": "p_id uuid, p_kind text, p_body text, p_choice integer",
+"auth": true,
+"definer": true
+},
+{
+"f": "comm_can_see",
+"anon": false,
+"args": "it community_items",
+"auth": true,
+"definer": true
+},
+{
+"f": "comm_create",
+"anon": false,
+"args": "p_kind text, p_title text, p_body text, p_meta jsonb, p_visibility text, p_group uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "comm_delete",
+"anon": false,
+"args": "p_id uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "comm_get",
+"anon": false,
+"args": "p_id uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "comm_leave",
+"anon": false,
+"args": "p_id uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "comm_list",
+"anon": false,
+"args": "p_kind text, p_scope text, p_user uuid, p_group uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "comm_set_status",
+"anon": false,
+"args": "p_id uuid, p_status text, p_responsible uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "comments_check_audience",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "conv_blocked",
+"anon": false,
+"args": "c uuid, u uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "create_campaign",
+"anon": false,
+"args": "p_name text, p_objective text, p_headline text, p_body text, p_link text, p_currency text, p_budget_minor bigint, p_daily_minor bigint, p_start date, p_end date, p_targeting jsonb, p_page uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "create_group_chat",
+"anon": false,
+"args": "p_title text, p_members uuid[]",
+"auth": true,
+"definer": true
+},
+{
+"f": "create_org",
+"anon": false,
+"args": "p_name text, p_kind text, p_desc text",
+"auth": true,
+"definer": true
+},
+{
+"f": "create_study_room",
+"anon": false,
+"args": "p_name text, p_topic text, p_public boolean",
+"auth": true,
+"definer": true
+},
+{
+"f": "creator_eligibility",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "creator_summary",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "deactivate_my_account",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "decide_join_request",
+"anon": false,
+"args": "p_request uuid, p_approve boolean",
+"auth": true,
+"definer": true
+},
+{
+"f": "decide_leave",
+"anon": false,
+"args": "p_leave uuid, p_status text",
+"auth": true,
+"definer": true
+},
+{
+"f": "delete_group_post",
+"anon": false,
+"args": "p_post uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "delete_message",
+"anon": false,
+"args": "p_id uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "delete_my_account",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "delete_study_room",
+"anon": false,
+"args": "p_room uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "edit_message",
+"anon": false,
+"args": "p_id uuid, p_body text",
+"auth": true,
+"definer": true
+},
+{
+"f": "events_group_check",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "expire_verified",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "export_my_data",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "feed_ads",
+"anon": false,
+"args": "p_country text",
+"auth": true,
+"definer": true
+},
+{
+"f": "gateway_claim",
+"anon": false,
+"args": "p_key text",
+"auth": false,
+"definer": true
+},
+{
+"f": "gateway_report",
+"anon": false,
+"args": "p_key text, p_id uuid, p_ok boolean, p_err text",
+"auth": false,
+"definer": true
+},
+{
+"f": "gateway_stats",
+"anon": false,
+"args": "p_key text",
+"auth": false,
+"definer": true
+},
+{
+"f": "get_presence",
+"anon": false,
+"args": "p_ids uuid[]",
+"auth": true,
+"definer": true
+},
+{
+"f": "get_profile_details",
+"anon": true,
+"args": "p_id uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "grade_submission",
+"anon": false,
+"args": "p_sub uuid, p_grade numeric, p_feedback text",
+"auth": true,
+"definer": true
+},
+{
+"f": "grant_paid_verification",
+"anon": false,
+"args": "p_sub uuid",
+"auth": false,
+"definer": true
+},
+{
+"f": "group_detail",
+"anon": false,
+"args": "p_group uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "group_is_muted",
+"anon": false,
+"args": "g uuid, u uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "group_is_public",
+"anon": false,
+"args": "g uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "group_open_join",
+"anon": false,
+"args": "g uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "group_rank",
+"anon": false,
+"args": "r text",
+"auth": true,
+"definer": false
+},
+{
+"f": "group_role",
+"anon": false,
+"args": "g uuid, u uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "groups_force_approval",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": false
+},
+{
+"f": "guardian_eval",
+"anon": false,
+"args": "p text",
+"auth": true,
+"definer": false
+},
+{
+"f": "guardian_on_comment",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "guardian_on_post",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "guardian_on_reel_comment",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "guardian_on_report",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "handle_new_user",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "hook_send_sms",
+"anon": false,
+"args": "event jsonb",
+"auth": false,
+"definer": true
+},
+{
+"f": "is_admin",
+"anon": false,
+"args": "u uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_admin_session",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_banned",
+"anon": false,
+"args": "u uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_blocked",
+"anon": false,
+"args": "a uuid, b uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_close_friend",
+"anon": false,
+"args": "owner uuid, viewer uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_conv_member",
+"anon": false,
+"args": "c uuid, u uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_friend",
+"anon": false,
+"args": "a uuid, b uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_group_admin",
+"anon": false,
+"args": "g uuid, u uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_group_banned",
+"anon": false,
+"args": "g uuid, u uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_group_member",
+"anon": false,
+"args": "g uuid, u uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_group_mod",
+"anon": false,
+"args": "g uuid, u uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_group_staff",
+"anon": false,
+"args": "g uuid, u uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_org_admin",
+"anon": false,
+"args": "p_org uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_org_member",
+"anon": false,
+"args": "p_org uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_org_staff",
+"anon": false,
+"args": "p_org uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "is_room_member",
+"anon": false,
+"args": "p_room uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "join_org",
+"anon": false,
+"args": "p_code text",
+"auth": true,
+"definer": true
+},
+{
+"f": "join_study_room",
+"anon": false,
+"args": "p_code text, p_room uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "leave_chat",
+"anon": false,
+"args": "p_conv uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "leave_group",
+"anon": false,
+"args": "p_group uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "leave_study_room",
+"anon": false,
+"args": "p_room uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "list_events",
+"anon": false,
+"args": "p_scope text",
+"auth": true,
+"definer": false
+},
+{
+"f": "list_groups",
+"anon": false,
+"args": "p_scope text",
+"auth": true,
+"definer": true
+},
+{
+"f": "listing_photo_check",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": false
+},
+{
+"f": "log_security_event",
+"anon": false,
+"args": "p_kind text, p_device text, p_device_id text",
+"auth": true,
+"definer": true
+},
+{
+"f": "login_failed",
+"anon": true,
+"args": "p_email text",
+"auth": true,
+"definer": true
+},
+{
+"f": "login_requests_cleanup",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "login_reset",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "login_status",
+"anon": true,
+"args": "p_email text",
+"auth": true,
+"definer": true
+},
+{
+"f": "mark_attendance",
+"anon": false,
+"args": "p_org uuid, p_user uuid, p_day date, p_status text",
+"auth": true,
+"definer": true
+},
+{
+"f": "mark_chat_read",
+"anon": false,
+"args": "p_conv uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "mark_delivered",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "mark_story_seen",
+"anon": false,
+"args": "p_story uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "meeting_set_notes",
+"anon": false,
+"args": "p_meeting uuid, p_notes text",
+"auth": true,
+"definer": true
+},
+{
+"f": "msg_conv",
+"anon": false,
+"args": "mid uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "msg_set_expiry",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "mute_group_member",
+"anon": false,
+"args": "p_group uuid, p_user uuid, p_hours integer",
+"auth": true,
+"definer": true
+},
+{
+"f": "my_memories",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": false
+},
+{
+"f": "my_sessions",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "my_study_rooms",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "my_visitors",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "notify_comment",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "notify_friendship",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "notify_reaction",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "notify_reel_comment",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "notify_reel_reaction",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "org_check_in",
+"anon": false,
+"args": "p_org uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "org_delete",
+"anon": false,
+"args": "p_org uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "org_quiz_list",
+"anon": false,
+"args": "p_org uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "org_remove_member",
+"anon": false,
+"args": "p_org uuid, p_user uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "org_role",
+"anon": false,
+"args": "p_org uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "org_rotate_code",
+"anon": false,
+"args": "p_org uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "org_set_member",
+"anon": false,
+"args": "p_org uuid, p_user uuid, p_role text, p_dept text, p_title text",
+"auth": true,
+"definer": true
+},
+{
+"f": "page_analytics",
+"anon": false,
+"args": "p_page uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "payment_options",
+"anon": false,
+"args": "p_country text, p_direction text",
+"auth": true,
+"definer": true
+},
+{
+"f": "payments_live",
+"anon": false,
+"args": "p_method text",
+"auth": true,
+"definer": true
+},
+{
+"f": "pin_group_post",
+"anon": false,
+"args": "p_post uuid, p_pinned boolean",
+"auth": true,
+"definer": true
+},
+{
+"f": "poll_counts",
+"anon": false,
+"args": "p_post uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "posts_group_guard",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "posts_schedule_guard",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": false
+},
+{
+"f": "profile_friends",
+"anon": false,
+"args": "p_user uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "protect_page_verified",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": false
+},
+{
+"f": "protect_profile_role",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": false
+},
+{
+"f": "public_study_rooms",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "purge_expired_messages",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "rate_guard",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": true
+},
+{
+"f": "react_story",
+"anon": false,
+"args": "p_story uuid, p_emoji text",
+"auth": true,
+"definer": true
+},
+{
+"f": "reactivate_my_account",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "record_visit",
+"anon": false,
+"args": "p_profile uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "remove_group_member",
+"anon": false,
+"args": "p_group uuid, p_user uuid, p_ban boolean",
+"auth": true,
+"definer": true
+},
+{
+"f": "request_join_group",
+"anon": false,
+"args": "p_group uuid, p_message text",
+"auth": true,
+"definer": true
+},
+{
+"f": "request_withdrawal",
+"anon": false,
+"args": "p_method text, p_amount_minor bigint, p_currency text",
+"auth": true,
+"definer": true
+},
+{
+"f": "revoke_session",
+"anon": false,
+"args": "p_id uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "rsvp_event",
+"anon": false,
+"args": "p_event uuid, p_status text",
+"auth": true,
+"definer": true
+},
+{
+"f": "send_gift",
+"anon": false,
+"args": "p_to uuid, p_gift text",
+"auth": true,
+"definer": true
+},
+{
+"f": "send_welcome",
+"anon": false,
+"args": "p_user uuid",
+"auth": false,
+"definer": true
+},
+{
+"f": "set_call_status",
+"anon": false,
+"args": "p_id uuid, p_status text",
+"auth": true,
+"definer": true
+},
+{
+"f": "set_disappear",
+"anon": false,
+"args": "p_conv uuid, p_secs integer",
+"auth": true,
+"definer": true
+},
+{
+"f": "set_member_role",
+"anon": false,
+"args": "p_group uuid, p_user uuid, p_role text",
+"auth": true,
+"definer": true
+},
+{
+"f": "set_profile_lock",
+"anon": false,
+"args": "p_lock boolean",
+"auth": true,
+"definer": true
+},
+{
+"f": "set_typing",
+"anon": false,
+"args": "p_conv uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "smart_search",
+"anon": false,
+"args": "p_q text",
+"auth": true,
+"definer": false
+},
+{
+"f": "start_call",
+"anon": false,
+"args": "p_conv uuid, p_kind text",
+"auth": true,
+"definer": true
+},
+{
+"f": "start_chat",
+"anon": false,
+"args": "p_other uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "start_verified_subscription",
+"anon": false,
+"args": "p_app uuid, p_method text, p_currency text",
+"auth": true,
+"definer": true
+},
+{
+"f": "story_answers_list",
+"anon": false,
+"args": "p_story uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "story_mention_notify",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "story_poll_counts",
+"anon": false,
+"args": "p_story uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "story_set_replies",
+"anon": false,
+"args": "p_story uuid, p_off boolean",
+"auth": true,
+"definer": true
+},
+{
+"f": "story_viewers",
+"anon": false,
+"args": "p_story uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "study_room_msgs_get",
+"anon": false,
+"args": "p_room uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "study_room_people",
+"anon": false,
+"args": "p_room uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "study_room_say",
+"anon": false,
+"args": "p_room uuid, p_body text",
+"auth": true,
+"definer": true
+},
+{
+"f": "study_set_status",
+"anon": false,
+"args": "p_room uuid, p_status text, p_min integer",
+"auth": true,
+"definer": true
+},
+{
+"f": "submit_assignment",
+"anon": false,
+"args": "p_assignment uuid, p_body text",
+"auth": true,
+"definer": true
+},
+{
+"f": "submit_campaign_for_review",
+"anon": false,
+"args": "p_id uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "submit_quiz",
+"anon": false,
+"args": "p_quiz uuid, p_answers integer[]",
+"auth": true,
+"definer": true
+},
+{
+"f": "submit_verification",
+"anon": false,
+"args": "p_page uuid, p_full_name text, p_doc_type text, p_doc_path text, p_selfie_path text, p_country text",
+"auth": true,
+"definer": true
+},
+{
+"f": "touch_listing",
+"anon": false,
+"args": "",
+"auth": false,
+"definer": false
+},
+{
+"f": "touch_presence",
+"anon": false,
+"args": "",
+"auth": true,
+"definer": true
+},
+{
+"f": "unban_group_member",
+"anon": false,
+"args": "p_group uuid, p_user uuid",
+"auth": true,
+"definer": true
+},
+{
+"f": "update_group",
+"anon": false,
+"args": "p_group uuid, p_name text, p_description text, p_rules text, p_privacy text, p_cover text, p_avatar text, p_approval boolean",
+"auth": true,
+"definer": true
+},
+{
+"f": "username_available",
+"anon": true,
+"args": "u text",
+"auth": true,
+"definer": true
+},
+{
+"f": "vote_poll",
+"anon": false,
+"args": "p_post uuid, p_opts integer[]",
+"auth": true,
+"definer": true
+},
+{
+"f": "vote_story_poll",
+"anon": false,
+"args": "p_story uuid, p_option integer",
+"auth": true,
+"definer": true
+}
+]
