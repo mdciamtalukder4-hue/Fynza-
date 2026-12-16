@@ -1,5 +1,5 @@
 // Online data layer (Phase 4): talks to Supabase through supabase.js and returns data shaped like the local store.
-import { rest, uploadFile, removeFiles, signUrls, publicUrl } from './supabase.js';
+import { rest, uploadFile, removeFiles, signUrls, publicUrl, isVideoPath } from './supabase.js';
 
 const T = (s) => Date.parse(s) || Date.now();
 const inList = (ids) => 'in.(' + ids.join(',') + ')';
@@ -211,15 +211,18 @@ export async function loadMedia() {
   const shn = {}; rsh.forEach((x) => { shn[x.reel_id] = (shn[x.reel_id] || 0) + 1; });
   return {
     profiles,
-    stories: stories.map((x) => ({ repliesOff: !!x.replies_off, id: x.id, author: x.author_id, text: x.body, img: x.media_url ? sUrls[x.media_url] || '' : '', bg: x.bg, time: T(x.created_at), cloud: true, mediaPath: x.media_url, audioUrl: x.audio_url ? sUrls[x.audio_url] || '' : (/^https:\/\//.test(x.music_url || '') ? x.music_url : ''), audioPath: x.audio_url || '', music: x.music_title || '', musicCredit: x.music_credit || '', musicArt: /^https:\/\//.test(x.music_art || '') ? x.music_art : '', poll: x.poll && Array.isArray(x.poll.options) ? x.poll : null, question: x.question || '', audience: x.audience || 'all' })),
+    stories: stories.map((x) => ({ repliesOff: !!x.replies_off, id: x.id, author: x.author_id, text: x.body, img: x.media_url && !isVideoPath(x.media_url) ? sUrls[x.media_url] || '' : '', video: x.media_url && isVideoPath(x.media_url) ? sUrls[x.media_url] || '' : '', bg: x.bg, time: T(x.created_at), cloud: true, mediaPath: x.media_url, audioUrl: x.audio_url ? sUrls[x.audio_url] || '' : (/^https:\/\//.test(x.music_url || '') ? x.music_url : ''), audioPath: x.audio_url || '', music: x.music_title || '', musicCredit: x.music_credit || '', musicArt: /^https:\/\//.test(x.music_art || '') ? x.music_art : '', poll: x.poll && Array.isArray(x.poll.options) ? x.poll : null, question: x.question || '', audience: x.audience || 'all' })),
     reels: reels.map((x) => ({ id: x.id, author: x.author_id, videoUrl: rUrls[x.video_url] || '', videoPath: x.video_url, caption: x.caption, time: T(x.created_at), reactions: rxm[x.id] || {}, likes: Object.keys(rxm[x.id] || {}), comments: cm[x.id] || [], shares: shn[x.id] || 0, cloud: true })),
   };
 }
-export async function createStory(meId, { text, imgDataUrl, bg, poll, question, audience, audioFile, musicTitle, musicExt }) {
+export async function createStory(meId, { text, imgDataUrl, videoFile, bg, poll, question, audience, audioFile, musicTitle, musicExt }) {
   let media_url = ''; let audio_url = '';
+  if (videoFile && !/^video\/(mp4|webm|quicktime)$/.test(videoFile.type)) throw new Error('Only MP4, WebM or MOV videos can be used in a story.');
+  if (videoFile && videoFile.size > 50 * 1024 * 1024) throw new Error('This video is too large. The limit is 50 MB.');
   if (audioFile) { audio_url = `${meId}/${rid()}.${audioFile.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'mp3'}`; await uploadFile('stories', audio_url, audioFile); }
-  if (imgDataUrl) { const b = await dataUrlToBlob(imgDataUrl); media_url = `${meId}/${rid()}.${ext(b.type)}`; await uploadFile('stories', media_url, b); }
-  try { await rest('stories', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { author_id: meId, body: text || '', media_url, bg: imgDataUrl ? '' : bg || '', ...(poll ? { poll } : {}), ...(question ? { question } : {}), ...(audience === 'close' ? { audience: 'close' } : {}), ...(audio_url ? { audio_url, music_title: (musicTitle || '').slice(0, 80) } : {}), ...(musicExt && !audio_url ? { music_url: musicExt.url, music_title: musicExt.title.slice(0, 80), music_credit: musicExt.credit, ...(musicExt.art ? { music_art: musicExt.art } : {}) } : {}) } }); }
+  if (videoFile) { media_url = `${meId}/${rid()}.${ext(videoFile.type)}`; await uploadFile('stories', media_url, videoFile); }
+  else if (imgDataUrl) { const b = await dataUrlToBlob(imgDataUrl); media_url = `${meId}/${rid()}.${ext(b.type)}`; await uploadFile('stories', media_url, b); }
+  try { await rest('stories', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { author_id: meId, body: text || '', media_url, bg: (imgDataUrl || videoFile) ? '' : bg || '', ...(poll ? { poll } : {}), ...(question ? { question } : {}), ...(audience === 'close' ? { audience: 'close' } : {}), ...(audio_url ? { audio_url, music_title: (musicTitle || '').slice(0, 80) } : {}), ...(musicExt && !audio_url ? { music_url: musicExt.url, music_title: musicExt.title.slice(0, 80), music_credit: musicExt.credit, ...(musicExt.art ? { music_art: musicExt.art } : {}) } : {}) } }); }
   catch (e) { removeFiles('stories', [media_url, audio_url].filter(Boolean)); throw e; }
 }
 export const deleteStoryOnline = async (st) => { await rest('stories?id=eq.' + st.id, { method: 'DELETE' }); const fs = [st.mediaPath, st.audioPath].filter(Boolean); if (fs.length) removeFiles('stories', fs); };

@@ -1,5 +1,5 @@
 // Profile v2 online data layer: details, friends list, highlights, professional mode, lock.
-import { rest, signUrls } from './supabase.js';
+import { rest, signUrls, isVideoPath } from './supabase.js';
 
 const inList = (ids) => 'in.(' + ids.join(',') + ')';
 const rpc = (name, body = {}) => rest('rpc/' + name, { method: 'POST', body });
@@ -44,8 +44,8 @@ export async function loadHighlights(id) {
   const paths = [...hs.map((h) => h.cover_url), ...items.map((i) => i.media_url)].filter(Boolean);
   const urls = paths.length ? await signUrls('stories', paths).catch(() => ({})) : {};
   return hs.map((h) => {
-    const its = items.filter((i) => i.highlight_id === h.id).map((i) => ({ id: i.id, img: i.media_url ? urls[i.media_url] || '' : '', text: i.body || '', bg: i.bg || '' }));
-    return { id: h.id, title: h.title, cover: h.cover_url ? urls[h.cover_url] || '' : '', items: its };
+    const its = items.filter((i) => i.highlight_id === h.id).map((i) => ({ id: i.id, img: i.media_url && !isVideoPath(i.media_url) ? urls[i.media_url] || '' : '', video: i.media_url && isVideoPath(i.media_url) ? urls[i.media_url] || '' : '', text: i.body || '', bg: i.bg || '' }));
+    return { id: h.id, title: h.title, cover: h.cover_url && !isVideoPath(h.cover_url) ? urls[h.cover_url] || '' : '', items: its };
   });
 }
 export const addToHighlight = (storyId, highlightId, title) => rpc('add_story_to_highlight', { p_story: storyId, p_highlight: highlightId || null, p_title: title || '' });

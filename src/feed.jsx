@@ -183,6 +183,8 @@ function StoryCreate({ onClose }) {
   const [bg, setBg] = useState(BGS[0]);
   const [img0, setImg] = useState('');
   const file = useRef();
+  const vfile = useRef();
+  const [vid, setVid] = useState(null); // { file, url } video story (online account only)
   const [busy, setBusy] = useState(false);
   const [stk, setStk] = useState(null); // null | 'poll' | 'question'
   const [flt, setFlt] = useState('');
@@ -195,7 +197,7 @@ function StoryCreate({ onClose }) {
   const cloudMe = () => me(s0).cloud;
   const post = async () => {
     let img = img0;
-    if (!text.trim() && !img && !stk) return toast('Add some text or a photo.');
+    if (!text.trim() && !img && !vid && !stk) return toast('Add some text, a photo or a video.');
     let poll = null; let question = '';
     if (stk === 'poll') {
       const o = opts.map((x) => x.trim()).filter(Boolean);
@@ -207,7 +209,7 @@ function StoryCreate({ onClose }) {
     }
     setBusy(true);
     if (img && flt) img = await bakeFilter(img, flt);
-    const err = cloudMe() ? await addStoryOnline({ text: text.trim(), img, bg, poll, question, audience: close ? 'close' : 'all', audioFile: mus?.file, musicTitle: mus?.title, musicExt: mus?.ext }) : (addStory({ text: text.trim(), img, bg }), null);
+    const err = cloudMe() ? await addStoryOnline({ text: text.trim(), img, bg, poll, question, audience: close ? 'close' : 'all', videoFile: vid?.file, audioFile: vid ? undefined : mus?.file, musicTitle: vid ? undefined : mus?.title, musicExt: vid ? undefined : mus?.ext }) : (addStory({ text: text.trim(), img, bg }), null);
     setBusy(false);
     if (err) return toast('Story failed: ' + err);
     toast('Story posted — it will stay for 24 hours.'); onClose();
@@ -216,22 +218,31 @@ function StoryCreate({ onClose }) {
   const friendsL = Object.values(s0.users).filter((u) => u.id !== s0.me && areFriends(s0, s0.me, u.id) && !!u.cloud === !!cloudMe());
   const tools = [
     ['Stickers', '☺', 'stickers'], ['Text', 'Aa', 'text'],
-    ...(cloudMe() ? [['Music', '♪', 'music']] : []),
+    ...(cloudMe() && !vid ? [['Music', '♪', 'music']] : []),
     ['Mention', '@', 'mention'], ['Photo', '🖼', 'photo'],
+    ...(cloudMe() ? [['Video', '🎬', 'video']] : []),
     ...(img0 ? [['Filters', '◐', 'filters']] : []),
     ...(cloudMe() ? [['Close friends', '★', 'close']] : []),
   ];
-  const tap = (k) => { if (k === 'photo') return file.current.click(); if (k === 'close') { setClose(!close); return toast(close ? 'Story is for everyone.' : 'Close friends only.'); } setTray(tray === k ? '' : k); };
+  const tap = (k) => { if (k === 'photo') return file.current.click(); if (k === 'video') return vfile.current.click(); if (k === 'close') { setClose(!close); return toast(close ? 'Story is for everyone.' : 'Close friends only.'); } setTray(tray === k ? '' : k); };
   return (
     <div className="sc-full" role="dialog" aria-label="Create story">
-      <div className="sc-stage" style={{ background: img0 ? `#000 center/cover url(${img0})` : bg }}>
+      <div className="sc-stage" style={{ background: img0 ? `#000 center/cover url(${img0})` : vid ? '#000' : bg }}>
+        {vid && <video className="sc-vid" src={vid.url} muted loop autoPlay playsInline />}
         {img0 && flt && <span className="flt-prev" style={{ backgroundImage: `url(${img0})`, filter: flt }} />}
         {text && <p className="sc-text">{text}</p>}
-        {!text && !img0 && <p className="sc-hint">Tap Text to write, or Photo to add a picture</p>}
+        {!text && !img0 && !vid && <p className="sc-hint">Tap Text to write, or Photo / Video to add media</p>}
       </div>
       <button className="sc-x" aria-label="Close" onClick={onClose}>✕</button>
       <div className="sc-rail">{tools.map(([l, g, k]) => <button key={k} className={tray === k || (k === 'close' && close) ? 'on' : ''} onClick={() => tap(k)}><span>{l}</span><i>{g}</i></button>)}</div>
-      <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) setImg(await compressImage(f, 800)); }} />
+      <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files[0]; if (f) { setImg(await compressImage(f, 800)); if (vid) { URL.revokeObjectURL(vid.url); setVid(null); } } e.target.value = ''; }} />
+      <input ref={vfile} type="file" accept="video/mp4,video/webm,video/quicktime,video/*" hidden onChange={(e) => {
+        const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+        if (!/^video\/(mp4|webm|quicktime)$/.test(f.type)) return toast('Please choose an MP4, WebM or MOV video.');
+        if (f.size > 50 * 1024 * 1024) return toast('This video is too large (' + (f.size / 1048576).toFixed(1) + ' MB). The limit is 50 MB.');
+        if (vid) URL.revokeObjectURL(vid.url);
+        setImg(''); setFlt(''); setMus(null); setVid({ file: f, url: URL.createObjectURL(f) }); toast('Video added. Tap Share now to post.');
+      }} />
       {tray && (
         <div className="sc-tray">
           <div className="sc-tray-h"><b>{{ stickers: 'Add a sticker', text: 'Text', music: 'Music', mention: 'Mention a friend', filters: 'Filters' }[tray]}</b><button onClick={() => setTray('')}>Close</button></div>
@@ -311,9 +322,13 @@ export function StoryView({ list, start, onClose }) {
   const [hl, setHl] = useState(null);
   const [dots, setDots] = useState(false);
   const st = list[i];
+  const sidRef = useRef(); sidRef.current = st?.id;
   const online = !!me(s)?.cloud;
   const [muted, setMuted] = useState(false);
   const aud = useRef();
+  const vref = useRef(); // video story element
+  const [vmuted, setVmuted] = useState(false);
+  useEffect(() => { if (vref.current) vref.current.muted = vmuted; }, [vmuted, i]);
   useEffect(() => { const a = aud.current; if (a && st?.audioUrl) { a.currentTime = 0; a.play().catch(() => {}); } }, [st?.id]); // eslint-disable-line
   useEffect(() => { if (st) markSeenLocal(st.id); if (online && st && st.author !== s.me) markStorySeen(st.id).catch(() => {}); }, [st?.id]); // eslint-disable-line
   const showViewers = async () => { paused.current = true; try { const [v, rx] = await Promise.all([storyViewers(st.id), storyReactions(st.id).catch(() => [])]); const m = {}; (rx || []).forEach((r) => { m[r.user_id] = r.emoji; }); setVw((v || []).map((x) => ({ ...x, emoji: m[x.id] }))); } catch (e) { toast('Could not load viewers.'); paused.current = false; } };
@@ -322,7 +337,14 @@ export function StoryView({ list, start, onClose }) {
   const prev = () => (i > 0 && list[i - 1].author === st.author ? (setI(i - 1), setPct(0)) : setPct(0));
   useEffect(() => {
     let raf; let last = performance.now();
-    const tick = (t) => { if (!paused.current) setPct((p) => p + ((t - last) / STORY_MS) * 100); last = t; raf = requestAnimationFrame(tick); };
+    const tick = (t) => {
+      const v = vref.current;
+      if (v && v.dataset.sid === String(sidRef.current)) { // video story: progress follows the video; holding pauses it
+        if (paused.current) { if (!v.paused) v.pause(); } else if (v.paused && !v.ended) v.play().catch(() => {});
+        if (Number.isFinite(v.duration) && v.duration > 0) setPct((v.currentTime / v.duration) * 100);
+      } else if (!v && !paused.current) setPct((p) => p + ((t - last) / STORY_MS) * 100);
+      last = t; raf = requestAnimationFrame(tick);
+    };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [i]);
@@ -336,7 +358,11 @@ export function StoryView({ list, start, onClose }) {
     if (Date.now() - down.current < 250) { const r = e.currentTarget.getBoundingClientRect(); (e.clientX - r.left < r.width * 0.35 ? prev : next)(); }
   };
   return (
-    <div className="story-view" style={{ background: st.img ? `#000 center/contain no-repeat url(${st.img})` : st.bg }}>
+    <div className="story-view" style={{ background: st.img ? `#000 center/contain no-repeat url(${st.img})` : st.video ? '#000' : st.bg }}>
+      {st.video && <video ref={vref} key={st.id} data-sid={st.id} className="story-vid" src={st.video} playsInline autoPlay preload="auto"
+        onLoadedData={(e) => { const v = e.currentTarget; v.muted = vmuted; v.play().catch(() => { v.muted = true; setVmuted(true); v.play().catch(() => {}); }); }}
+        onEnded={() => setPct(100)} onError={() => { toast('This video could not be played.'); next(); }} />}
+      {st.video && <button className="icon-btn story-vmute" aria-label={vmuted ? 'Unmute video' : 'Mute video'} onClick={() => setVmuted(!vmuted)}>{vmuted ? '🔇' : '🔊'}</button>}
       <div className="story-tap" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { paused.current = false; }} onContextMenu={(e) => e.preventDefault()} aria-label="Story: tap right for next, left for previous, hold to pause" />
       <div className="story-bars">{group.map((k, n) => <div key={k} className="story-bar2"><i style={{ width: (n < pos ? 100 : n === pos ? Math.min(100, pct) : 0) + '%' }} /></div>)}</div>
       <div className="story-who"><Avatar user={a} size={36} /><b>{a?.name}</b><small>{timeAgo(st.time)}</small>{st.audience === 'close' && <span className="cf-badge">★ Close friends</span>}</div>
@@ -358,6 +384,7 @@ export function StoryView({ list, start, onClose }) {
           <button className="menu-item danger" onClick={() => { deleteStory(st.id); setDots(false); onClose(); toast('Story deleted.'); }}>Delete</button>
           <button className="menu-item" onClick={() => { setDots(false); onClose(); go('#/archive'); }}>Story archive (stories are kept here after 24 hours)</button>
           {st.img && <a className="menu-item" href={st.img} download={'fynza-story-' + st.id + '.jpg'} onClick={() => setDots(false)}>Save photo</a>}
+          {st.video && <a className="menu-item" href={st.video} download={'fynza-story-' + st.id + '.mp4'} onClick={() => setDots(false)}>Save video</a>}
           {st.cloud && <button className="menu-item" onClick={() => { setDots(false); paused.current = true; setHl(st); }}>Add to highlight</button>}
           {online && <button className="menu-item" onClick={() => { setDots(false); showViewers(); }}>Viewers and reactions</button>}
           {st.cloud && <button className="menu-item" onClick={async () => { setDots(false); const off = !(roff[st.id] ?? st.repliesOff); try { await setStoryReplies(st.id, off); setRoff({ ...roff, [st.id]: off }); toast(off ? 'Replies and reactions turned off.' : 'Replies and reactions turned on.'); } catch (e) { toast('Could not change: ' + e.message); } }}>{(roff[st.id] ?? st.repliesOff) ? 'Turn on replies and reactions' : 'Turn off replies and reactions'}</button>}

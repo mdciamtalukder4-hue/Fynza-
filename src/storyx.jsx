@@ -56,7 +56,8 @@ export function StoryArchive() {
       <p className="muted">Stories disappear for others after 24 hours. Your old stories stay here, visible only to you.</p>
       {old.length === 0 ? <Empty title="Nothing archived yet" text="Stories you post will appear here after 24 hours." /> : (
         <div className="arch-grid">{old.map((st) => (
-          <div key={st.id} className="arch-item" style={{ background: st.img ? `#000 center/cover url(${st.img})` : st.bg }}>
+          <div key={st.id} className="arch-item" style={{ background: st.img ? `#000 center/cover url(${st.img})` : st.video ? '#000' : st.bg }}>
+            {st.video && <video className="arch-vid" src={st.video} muted playsInline preload="metadata" controls />}
             {st.text && <p>{st.text}</p>}
             <small>{timeAgo(st.time)}{st.audience === 'close' ? ' · ★' : ''}</small>
             <button className="btn ghost sm" onClick={() => del(st)}>Delete</button>

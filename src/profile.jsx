@@ -181,7 +181,7 @@ function HighlightCreate({ onClose }) {
   return (
     <Sheet title="New highlight" onClose={onClose}>
       {mine.length ? <><p className="muted">Pick one of your active stories (last 24 hours) to save.</p>
-        <div className="pv2-pick">{mine.map((x) => <button key={x.id} aria-label="Select story" className="pv2-tile" style={x.img ? { backgroundImage: `url(${x.img})` } : { background: x.bg || '#1F4FE0' }} onClick={() => setPick(x)}>{!x.img && <span>{x.text}</span>}</button>)}</div></>
+        <div className="pv2-pick">{mine.map((x) => <button key={x.id} aria-label="Select story" className="pv2-tile" style={x.img ? { backgroundImage: `url(${x.img})` } : { background: x.bg || '#1F4FE0' }} onClick={() => setPick(x)}>{x.video ? <span>▶ Video</span> : !x.img && <span>{x.text}</span>}</button>)}</div></>
         : <><b>No active stories</b><p className="muted">Post a story first, then come back to save it as a highlight. You can also use "Save to highlight" while viewing your story.</p></>}
     </Sheet>
   );
@@ -210,9 +210,9 @@ function HighlightViewer({ h, own, onClose, onChanged }) {
       <div className="hl-top"><b>{h.title}</b><span className="grow" />
         {own && <><button className="hl-btn" onClick={() => setRen(true)}>Rename</button><button className="hl-btn" onClick={delItem}>Remove story</button><button className="hl-btn" onClick={del}>Delete</button></>}
         <button className="hl-btn" aria-label="Close" onClick={onClose}>✕</button></div>
-      {it && <div key={it.id} className="hl-body" onClick={tap} style={it.img ? undefined : { background: it.bg || 'linear-gradient(135deg,#1F4FE0,#0B1F6B)' }}>
-        {it.img ? <img src={it.img} alt="" /> : <p className="story-text">{it.text}</p>}
-        {it.img && it.text && <p className="hl-cap">{it.text}</p>}
+      {it && <div key={it.id} className="hl-body" onClick={tap} style={it.img || it.video ? undefined : { background: it.bg || 'linear-gradient(135deg,#1F4FE0,#0B1F6B)' }}>
+        {it.video ? <video src={it.video} className="hl-vid" playsInline autoPlay controls /> : it.img ? <img src={it.img} alt="" /> : <p className="story-text">{it.text}</p>}
+        {(it.img || it.video) && it.text && <p className="hl-cap">{it.text}</p>}
       </div>}
       {ren && <Sheet title="Rename highlight" onClose={() => setRen(false)}><input className="input" aria-label="Title" maxLength={30} value={title} onChange={(e) => setTitle(e.target.value)} /><button className="btn primary big" onClick={rename}>Save</button></Sheet>}
     </div>

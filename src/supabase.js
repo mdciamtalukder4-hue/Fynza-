@@ -241,6 +241,7 @@ export async function rest(path, opts = {}) {
   if (!s) throw new Error('Not logged in. Please log in again.');
   return call('/rest/v1/' + path, { ...opts, token: s.access_token });
 }
+export const isVideoPath = (p) => /\.(mp4|webm|mov|m4v)$/i.test(String(p || ''));
 export const publicUrl = (bucket, path) => `${getConfig().url}/storage/v1/object/public/${bucket}/${path}`;
 
 async function sniff(blob) {
