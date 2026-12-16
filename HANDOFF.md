@@ -17,11 +17,13 @@ Never put secrets (API keys, passwords) in chat or in the repo. Never claim a fe
 - Birthday + gender at signup are stored privately in `profile_private` (owner-only RLS). About details use `get_profile_details(uuid)` RPC with per-field visibility (`profile_details.field_vis`, birth year default "me"); direct table select is owner-only.
 - Official account `fynza` (id 00000000-0000-4000-8000-00000000f1a0) now has a real login (owner has the temporary password; they must change it).
 
-## Open items (updated 2026-12-13; full list in FYNZA-Full-Audit-BN.md)
-1. Owner actions: re-enable 2FA on admin `fynza`; enable Supabase "Leaked password protection"; Firebase google-services.json (push); Gmail App Password as Supabase secret (SMTP); website real contact info; Google Play account; video service for live meetings; test everything on a real phone and send exact errors.
-2. App version is computed in CI as 1.<number of published releases + 1> (not the build number). Release tag stays `apk-<run number>` and is used by the in-app update banner.
-3. i18n: `src/i18n.js` translates only navigation/menus/settings titles (12 languages, machine-made). Extend by wrapping more strings with `t()`.
-4. Not built: E2E encryption, live video meetings, push, passkeys, trusted devices, email notifications, courses, live co-editing, natural-language AI search. Legacy tables `sms_outbox`, `sms_gateway_keys` are unused (drop after owner OK).
+## Open items (updated 2026-12-16; full lists: BAKI-KAJ-MASTER-LIST-BN.md and security/REMEDIATION-REPORT-BN.md)
+1. Security remediation round (2026-12-15) was done on the LIVE database only (migrations v54-v58, rollbacks in `security/backup-2026-12-15/`, applied text in `security/applied-2026-12-15/`). No app-code change, no new APK needed. Nothing was tested on a real phone: ask the owner to open every screen and send exact errors ("permission denied" = revoked grant, roll back with `rollback_grants_exact.sql`).
+2. Proposed but NOT applied (needs owner OK + phone test): `security/proposed/storage_posts_select_PROPOSED.sql` (friends-only post files are readable by any logged-in user), ai-chat hardening (CORS, `detail`, fewer Gemini retries), SMS legacy cleanup (report in the remediation report, section 7; delete nothing without approval), password minimum 8.
+3. Owner actions: enable Supabase "Leaked password protection"; keep the recovery key of admin `siam` (DB on 2026-12-15: admin = `siam` with verified TOTP; `fynza` is role user); Firebase google-services.json (push); Gmail App Password as Supabase secret (email); website real contact info; Google Play account; video service for live meetings; test everything on a real phone.
+4. App version is computed in CI as 1.<number of published releases + 1> (not the build number). Release tag stays `apk-<run number>` and is used by the in-app update banner. Latest APK: v1.98 (apk-102). Do NOT merge/push to `main` (it builds an APK) unless the owner asks for an update.
+5. i18n: `src/i18n.js` translates only navigation/menus/settings titles (12 languages, machine-made).
+6. Not built: E2E encryption, live video meetings, push, passkeys, trusted devices, email notifications, courses, live co-editing, natural-language AI search. Legacy `sms_outbox`, `sms_gateway_keys`, `hook_send_sms`, `gateway_*` are unused (drop only after owner OK).
 
 ## Build / test quickly
 `cd <repo> && npm i && node build.mjs` then serve `dist/` with any static server. Playwright is used for screenshots.

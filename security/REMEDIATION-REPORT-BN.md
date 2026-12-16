@@ -1,0 +1,217 @@
+# FYNZA — Security & Functional Remediation Report (বাংলা)
+
+কাজের তারিখ: ২০২৬-১২-১৫ · রিপোর্ট: ২০২৬-১২-১৬
+এই রিপোর্টে অ্যাপকে "সম্পূর্ণ নিরাপদ" বলা হয়নি। যা আমি নিজে চালিয়ে দেখেছি শুধু সেটাই **Verified**। আমার কাজের জায়গা (sandbox) থেকে Supabase-এর লাইভ অ্যাপ/ফোন/ইন্টারনেট API চালানো যায় না, তাই লাইভ ফোন-টেস্ট **একটাও হয়নি**।
+
+Status শব্দ: **Verified Fixed** (ঠিক করে নিজে টেস্ট করেছি) · **Fixed but Not Tested** · **Not Fixed** · **Not Verified** · **Requires Owner Action**
+
+---
+
+## ০. এক নজরে (সারাংশ)
+
+| # | বিষয় | Status |
+|---|---|---|
+| 1 | anon grants + RLS | **Verified Fixed** (grants); RLS প্রতিটি policy লাইন ধরে পড়া: Not Verified |
+| 2 | SECURITY DEFINER অডিট | ১টি **গুরুতর ত্রুটি পেয়েছি ও Verified Fixed** (`org_delete`); বাকিগুলো নিচের তিন তালিকায় |
+| 3 | Password নিরাপত্তা | **Not Fixed / Requires Owner Action** (আপনার আগের সিদ্ধান্ত: ন্যূনতম ৫ অক্ষর) |
+| 4 | Login-lock পুনর্নকশা | **Fixed but Not Tested** (DB-তে simulated header দিয়ে Verified; লাইভ অ্যাপে নয়) |
+| 5 | 2FA | **Not Verified** (আসল লগইনে কখনো পরীক্ষা হয়নি); admin 2FA-র অবস্থা আগের তথ্যের চেয়ে ভিন্ন, নিচে |
+| 6 | Session management | Code-review Safe; **Not Verified** (দুই ডিভাইসে পরীক্ষা নেই) |
+| 7 | SMS legacy রিপোর্ট | রিপোর্ট দেওয়া হয়েছে; **কিছুই মোছা হয়নি** — আপনার অনুমতি লাগবে |
+| 8 | Guardian মডারেশন | ১টি false-positive **Verified Fixed**; আরও দুর্বলতা **Not Fixed** (তালিকা নিচে) |
+| 9 | Gemini `ai-chat` | Auth/secret/quota Safe by code review; CORS ইত্যাদি **Not Fixed**; আসল উত্তর/গতি **Not Verified** |
+| 10 | Storage buckets | ১টি **সত্যিকারের গোপনীয়তা-ফাঁক প্রমাণিত (friends-only পোস্টের ফাইল)**; সমাধান তৈরি ও টেস্ট করা, **প্রয়োগ করা হয়নি** (আপনার অনুমতি ও ফোন-টেস্ট দরকার) |
+
+লাইভ ডাটাবেসে যা বদলেছি (সবগুলোর rollback ফাইল আছে, ইউজারের কোনো ডেটা মোছা হয়নি):
+`v54` org_delete ফিক্স · `v55` anon/excess grants প্রত্যাহার · `v56` + `v57` login-lock · `v58` guardian শব্দ-সীমা।
+ফাইলগুলো: `security/backup-2026-12-15/` (rollback) ও `security/applied-2026-12-15/` (যা প্রয়োগ হয়েছে)।
+**ব্যাকআপের সীমা:** শুধু metadata ব্যাকআপ (grants, policies, ফাংশন)। সারির (row) ডেটার ব্যাকআপ নেই — কারণ কোনো ডেটা বদলানো/মোছা হয়নি।
+
+---
+
+## ১. anon grants + RLS
+
+- **মূল সমস্যা:** ৩৭টি table-এ `anon` (লগইন ছাড়া) role-এর পূর্ণ অধিকার ছিল, TRUNCATE সহ। `authenticated`-এর ৪৯টি table-এ TRUNCATE/REFERENCES/TRIGGER অধিকার ছিল।
+- **কারণ:** Supabase নতুন table-এ ডিফল্টভাবে anon/authenticated-কে সব অধিকার দেয়; আমাদের একমাত্র দেয়াল ছিল RLS।
+- **প্রমাণ:** `security/backup-2026-12-15/grants.json`। RLS সব public table-এ চালু ছিল (আগেও যাচাই)। public role-এ প্রযোজ্য ২৮টি write policy-র প্রায় সবগুলোতে `auth.uid()`/`is_…()` শর্ত আছে — একমাত্র ব্যতিক্রম SELECT policy `pp_select` (post_polls)।
+- **সমাধান:** v55 — anon থেকে সব table/sequence অধিকার প্রত্যাহার; anon-এর ফাংশন execute প্রত্যাহার, শুধু ৪টি রাখা (`get_profile_details`, `login_failed`, `login_status`, `username_available` — লগইনের আগে লাগে); authenticated থেকে TRUNCATE/REFERENCES/TRIGGER প্রত্যাহার; নতুন table-এর default অধিকারও কমানো (role `postgres`-এর জন্য)।
+- **DB পরিবর্তন:** শুধু GRANT/REVOKE (কাঠামো বা ডেটা বদলায়নি)। Rollback: `rollback_grants_exact.sql` (৪০৬ লাইন)।
+- **টেস্ট:** rolled-back SQL টেস্ট — anon দিয়ে ৮টি গুরুত্বপূর্ণ table-এ SELECT/INSERT/DELETE/TRUNCATE সবই বন্ধ; লগইনের আগের ৩টি RPC anon দিয়ে চলে; authenticated দিয়ে SELECT ও `comm_list` চলে; authenticated TRUNCATE বন্ধ। Supabase Advisor আজ: anon-executable SECURITY DEFINER = ঠিক ৪টি (ইচ্ছাকৃত)।
+- **ফলাফল:** **Verified Fixed** (grants)।
+- **বাকি ঝুঁকি:** (ক) আসল অ্যাপের প্রতিটি স্ক্রিন নতুন grants-এ ফোনে চালিয়ে দেখা হয়নি — কোথাও "permission denied" এলে `rollback_grants_exact.sql` আছে, আমাকে হুবহু এরর পাঠান। (খ) `pp_select` (post_polls) policy-তে ব্যবহারকারী-শর্ত নেই — poll কার কাছে দৃশ্যমান তা **Not Verified**। (গ) role `supabase_admin`-এর default অধিকার বদলাইনি; ড্যাশবোর্ড থেকে নতুন table বানালে আবার anon grant আসতে পারে — বানানোর পর আমাকে বলুন।
+- **আপনার করণীয়:** নেই (শুধু ফোনে সব স্ক্রিন খুলে এরর পেলে পাঠানো)।
+
+## ২. SECURITY DEFINER ফাংশন অডিট (প্রতিটি আলাদা করে)
+
+মোট ২০৩টি public ফাংশন: ১৯১টি SECURITY DEFINER (সবগুলোতে `SET search_path` আছে), ২০টি trigger ফাংশন, ১২টি সাধারণ helper।
+
+**ক) Vulnerable — পাওয়া গেছে ও ঠিক করা হয়েছে (Verified Fixed)**
+- `org_delete`: **যেকোনো লগইন-করা ব্যবহারকারী অন্য যে কারও Organization মুছে ফেলতে পারত।** কারণ: সদস্য না হলে `org_role()` = NULL, আর `NULL <> 'owner'` কখনো error তোলে না। প্রমাণ: fuzz টেস্টে ধরা পড়ে, আলাদা করে পুনরায় ঘটিয়ে নিশ্চিত। ফিক্স v54। টেস্ট (rolled-back): বাইরের লোক আটকায় ("only the owner can delete"), Organization থেকে যায়, মালিক এখনো মুছতে পারে।
+
+**খ) Safe by code review — নিজে পুরো কোড পড়েছি**
+admin-এর ২৯টি ফাংশন (`_admin_check()` = admin + 2FA-সেশন (aal2) লাগে; `_staff_check`), group সদস্য যোগ/সরানো/mute/role/unban ফাংশন, `mark_attendance`, `org_remove_member`, `org_set_member`, `org_rotate_code`, `meeting_set_notes`, `profile_friends`, `record_visit`, `start_chat`, `send_gift` (বন্ধ), `login_reset` (শুধু নিজের), `study_room_*`, `set_typing`, `mark_chat_read`, `mark_delivered` (সব `auth.uid()`-এ সীমিত)।
+service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take_quota`, `grant_paid_verification` ইত্যাদি): authenticated/anon কেউ চালাতে পারে না (Verified)।
+
+**গ) Not yet verified — লাইন ধরে পড়া হয়নি, শুধু শ্রেণিবিন্যাস + fuzz**
+- uid-scoped ~৬৫টি, org-gated ১৮টি, group-gated ২৫টি: কোডের ধরন (heuristic) দেখে নিরাপদ মনে হয়, তবে প্রতিটি লাইন পড়িনি।
+- Fuzz টেস্ট ১ (সাধারণ ইউজার, এলোমেলো আর্গুমেন্ট, ১৩১ ফাংশন): ৬৮ চলেছে, ৬৩ error দিয়েছে। Fuzz টেস্ট ২ (বহিরাগত ইউজার, অন্যের আসল id সহ, write ধরা হয়েছে): ২৭৪টি সফল কল, ৪৫টিতে write হয়েছে — সবগুলো কেবল ইউজারের নিজের সারি (`create_study_room, deactivate_my_account, mark_chat_read, mark_delivered, record_visit, request_join_group, set_profile_lock, set_typing, touch_presence`)। **সীমা:** যেগুলো ভুয়া আর্গুমেন্টে error দিয়েছে সেগুলো আসলে পরীক্ষিত হয়নি।
+- **দুর্বল ধরন (ঝুঁকিপূর্ণ প্যাটার্ন):** group ফাংশনগুলোতে `mr not in (...)` ধরন, role NULL হলে। এখন `group_rank(NULL)=0` থাকায় দ্বিতীয় শর্তে আটকায় (ঘটনাক্রমে নিরাপদ), কিন্তু ভঙ্গুর — `coalesce` দিয়ে লিখে নেওয়া উচিত (প্রস্তাব, বদলাইনি)।
+- **Low/Medium তথ্য-ফাঁস (Not Fixed):** predicate helper (`is_admin(u)`, `is_banned`, `is_friend`, `is_blocked`, `is_close_friend`, `group_role`, `can_view_post(pid, viewer)`, `msg_conv`) যেকোনো লগইন-করা ইউজার যেকোনো আর্গুমেন্টে চালাতে পারে — অন্যের admin/বন্ধুত্ব/ব্লক জানা যায়। এগুলো RLS policy-তে ব্যবহৃত, তাই সরাসরি revoke করলে অ্যাপ ভাঙবে। প্রস্তাব: নিচু-স্তরের internal ফাংশন আলাদা করে সর্বজনীনগুলোকে `auth.uid()`-এ বেঁধে ফেলা (আলাদা কাজ)।
+- `purge_expired_messages()` যে কেউ চালাতে পারে — ক্ষতিহীন (শুধু মেয়াদোত্তীর্ণ বার্তা মোছে)।
+- Advisor: authenticated-এর ১৬৩টি SECURITY DEFINER executable — এটাই আমাদের RPC API, নকশাগত; উপরের পদ্ধতিতেই যাচাই।
+
+## ৩. Password নিরাপত্তা
+
+- **অবস্থা:** ক্লায়েন্টে `MIN_PW = 5` (`src/supabase.js`)। Supabase ন্যূনতম ৬ চায়, তাই ৫ অক্ষরের পাসওয়ার্ডের সাথে একটা স্থির প্রত্যয় (`authPw`) জুড়ে পাঠানো হয়। কিছু সাধারণ পাসওয়ার্ড ক্লায়েন্টে আটকানো হয়। **সার্ভার-সাইড পলিসি Not Verified** (আমার টুল Auth সেটিং পড়তে পারে না)। **Leaked-password protection বন্ধ** (Advisor আজও WARN দেখাচ্ছে)।
+- **মূল সমস্যা:** ৫ অক্ষর খুবই দুর্বল; আর ক্লায়েন্ট-সাইড নিয়ম যে কেউ সরাসরি API ডেকে এড়াতে পারে (যদিও সার্ভার ≥৬ চায়)।
+- **কেন বদলাইনি:** ন্যূনতম ৫ অক্ষর আপনার নিজের সিদ্ধান্ত ছিল। আপনার সম্মতি ছাড়া বদলালে বিদ্যমান ব্যবহারকারীর লগইন ভাঙতে পারে।
+- **প্রস্তাব:** নতুন পাসওয়ার্ডে ন্যূনতম ৮ (পুরনো ৫-অক্ষরের পাসওয়ার্ডে লগইন চালু থাকবে, পরিবর্তনের সময় ৮ লাগবে); Supabase → Authentication → Providers/Policies-এ ন্যূনতম দৈর্ঘ্য ৮ ও "Leaked password protection" চালু।
+- **Status:** **Not Fixed — Requires Owner Action** (সিদ্ধান্ত + Supabase সেটিং)।
+- **আপনার করণীয়:** (১) Supabase → Authentication → Attack Protection/Password-এ Leaked password protection চালু করুন (আমি করতে পারি না; Pro plan লাগতে পারে — এটা Not Verified)। (২) বলুন ন্যূনতম ৮ করব কি না।
+
+## ৪. Login-lock পুনর্নকশা
+
+- **মূল সমস্যা:** আগে লকের চাবি ছিল শুধু email-এর hash। তাই যেকোনো অচেনা লোক `login_failed` বারবার ডেকে **আপনার email লক করে দিতে পারত** (griefing)।
+- **কারণ:** `login_failed`/`login_status` anon-এ চালানো যায় এবং caller-এর ঠিকানা (IP) ধরা হতো না।
+- **সমাধান (v56, v57):** চাবি = sha256(email + কলকারীর ঠিকানা)। আক্রমণকারী শুধু **নিজের ঠিকানা**কে লক করে, আসল মালিক অন্য ঠিকানা থেকে লগইন করতে পারেন। একই ফাংশনের নাম/রিটার্ন টাইপ, তাই অ্যাপ বদলাতে হয়নি। এক ঠিকানা ঘণ্টায় ১০০টির বেশি বানানো email দিয়ে table ভরাতে পারে না। email আছে কি না জানা যায় না (কোডে `auth.users` দেখা হয় না — আসল ও ভুয়া email একই আচরণ)। সফল লগইনের পর `login_reset` শুধু ওই ঠিকানার গণনা মুছে (অন্যের গণনা নয়)। ৫ বার ভুলে ১৫ মিনিট, ১০ বারে ৬০ মিনিট — আগের মতোই। পাসওয়ার্ড-রিসেট ইমেইল লকে আটকায় না (লক শুধু লগইনে দেখা হয়) — তাই উদ্ধার-পথ খোলা।
+- **DB পরিবর্তন:** `login_attempts`-এ দুটি nullable কলাম (`email_key`, `ip_key`) + দুটি ইনডেক্স; তিনটি ফাংশন বদল; দুটি অভ্যন্তরীণ helper (anon/authenticated চালাতে পারে না)। পুরনো সারি অক্ষত (নতুন চাবির সাথে মেলে না, ২৪ ঘণ্টায় মুছে যায়)। Rollback: `rollback_login_lock.sql`।
+- **টেস্ট (rolled-back, simulated header):** ঠিকানা A ৪ বার ভুল → লক ০; ৫ বারে ৯০০ সেকেন্ড; **আসল মালিক ঠিকানা B-তে লক ০ (আটকায়নি)**; ভুয়া email ৫ বারে ঠিক আসল email-এর মতোই ৯০০ সেকেন্ড; `x-forwarded-for` fallback কাজ করেছে; ১০ বারে ৩৬০০ সেকেন্ড; ১৫০টি বানানো email থেকে মাত্র ১০০ সারি; header না থাকলে ক্র্যাশ করেনি; helper ফাংশন anon-এর কাছে বন্ধ।
+- **ফলাফল:** **Fixed but Not Tested** — DB-তে ঠিক, কিন্তু আসল অ্যাপ → Supabase ট্র্যাফিকে ঠিকানা-header আসলে পৌঁছায় কি না **Not Verified** (না এলে `noip` ধরে আগের মতো আচরণ হবে, অর্থাৎ ক্ষতি আগের চেয়ে বাড়বে না)।
+- **সৎ সীমা:** (১) এই লক **ক্লায়েন্ট-চালিত ও পরামর্শমূলক** — কেউ অ্যাপ বাদ দিয়ে সরাসরি Supabase Auth ডাকলে লক এড়ায়। আসল brute-force প্রতিরোধ Supabase Auth-এর নিজস্ব rate limit (সেটিং আমি দেখতে পারি না — Not Verified); চাইলে CAPTCHA চালু করা যায় (আপনার করণীয়)। (২) একই ওয়াইফাই/মোবাইল-ক্যারিয়ার ঠিকানার একাধিক মানুষ একই গণনা ভাগ করবে। (৩) বহু ঠিকানা থেকে বিতরিত আক্রমণ এই লক থামাবে না — ইচ্ছাকৃত, নইলে আবার griefing ফিরে আসত।
+
+## ৫. 2FA
+
+- **কোডে যা আছে:** Supabase TOTP; অ্যাপের ভেতরেই কোড তৈরি (`src/totp.js`, বাইরের authenticator অ্যাপ লাগে না); চালু করার সময় recovery key একবার দেখানো হয় (আসলে TOTP secret); "অন্য ফোনে Approve" পথ (`login_requests`)। লগইনে TOTP বা recovery key দিলে এই ফোন নিজে কোড বানায়।
+- **DB-তে আজকের অবস্থা (Verified, query করে):** ৩ জন ইউজার, ৩টি verified TOTP factor, **০টি phone factor**, ০ জনের ফোন নম্বর। admin role আছে `siam`-এর (verified TOTP আছে, ২০২৬-১২-০৯)। `fynza` অ্যাকাউন্ট **admin নয়** (role = user) এবং তারও verified TOTP আছে (২০২৬-১২-১৩)। `require_admin_mfa = true` — admin ফাংশনে 2FA-সেশন (aal2) বাধ্যতামূলক।
+- **তাই আগের তথ্য হালনাগাদ:** পুরনো তালিকায় "fynza admin-এ 2FA বন্ধ" লেখা ছিল। আজকের DB বলছে admin হলো `siam`, তার 2FA আছে। আপনি যদি `fynza`-কেই admin ভাবেন, তাহলে বলুন, role বদলের সিদ্ধান্ত আপনার।
+- **ভাঙা SMS পথ:** সাইন-আপে "ফোন নম্বর" অপশন, ফোনে লগইন, ফোনে পাসওয়ার্ড-রিসেট এবং ফোন-2FA চ্যালেঞ্জ — UI-তে পৌঁছানো যায়, কিন্তু SMS gateway নেই, তাই কোড আসবে না (SMS provider কনফিগ আমি দেখতে পারি না — Not Verified)। 2FA চালু করার UI শুধু TOTP দেয় (কোড দেখে নিশ্চিত)।
+- **ঝুঁকি/দুর্বলতা:** (১) TOTP secret ফোনের localStorage-এ সাধারণ লেখায় থাকে — একই ফোন দখল হলে সেশন + secret দুটোই যায়; debug APK-তে WebView debugging চালু থাকায় ঝুঁকি বাড়ে। (২) অ্যাপ ডেটা মুছলে/ফোন হারালে একমাত্র উপায় recovery key; সার্ভারে ব্যাকআপ কোড নেই। (৩) আসল ফোনে 2FA-লগইন, aal2 টোকেন, admin ফাংশন — কিছুই কখনো আসল সেশনে পরীক্ষা হয়নি।
+- **ফলাফল:** **Not Verified**। "2FA কাজ করে" দাবি করছি না।
+- **আপনার করণীয়:** `siam` অ্যাকাউন্টের recovery key নিরাপদ জায়গায় সেভ আছে কি না নিশ্চিত করুন (হারালে admin আটকে যাবে)।
+
+## ৬. Session management
+
+- `my_sessions` শুধু নিজের `auth.uid()`-এর সেশন দেখায়; `revoke_session` শুধু নিজের সেশন সরাতে পারে, বর্তমান সেশন নয়; ঘটনা লগ হয় (সব Code-review Verified)।
+- সেশনের মেয়াদ, refresh-token ঘূর্ণন, JWT মেয়াদ: Supabase Auth সেটিং — **Not Verified**। দুই ডিভাইসে remote sign-out ফোনে পরীক্ষা হয়নি।
+- **Status:** পরিবর্তন করিনি; Code-review Safe, **Not Verified**।
+
+## ৭. SMS legacy নির্ভরতা রিপোর্ট (কিছুই মোছা হয়নি)
+
+| জিনিস | অবস্থা |
+|---|---|
+| Table `sms_outbox` | ০ সারি, কোনো foreign key নেই, কোনো trigger নেই |
+| Table `sms_gateway_keys` | ১ সারি (revoked নয় — অর্থাৎ একটি সক্রিয় gateway key-hash আছে) |
+| ফাংশন `hook_send_sms`, `_gw_ok`, `gateway_claim`, `gateway_report`, `gateway_stats` | এগুলো ছাড়া অন্য কোনো ফাংশন এই table/ফাংশন ব্যবহার করে না; authenticated/anon চালাতে পারে না |
+| ব্যবহারকারী | ফোন নম্বরওয়ালা ইউজার ০, phone factor ০ |
+| ক্লায়েন্ট কোড | `src/auth.jsx` (ফোন সাইন-আপ/রিসেট/OTP), `src/supabase.js` (`verifyPhoneOtp`, `requestPhoneReset`, ফোন-2FA শাখা), `src/store.js`, `src/admin.jsx` (ফোন কোড চ্যালেঞ্জ) |
+| Auth "Send SMS hook"/Phone provider | সেটিং আমি দেখতে পারি না — **Not Verified** |
+
+**প্রস্তাবিত পরিষ্কার-করা (আপনার অনুমতির পর, ধাপে ধাপে):** ধাপ ১ — UI থেকে ফোন অপশন সরানো (কম ঝুঁকি, নতুন APK লাগবে)। ধাপ ২ — `sms_gateway_keys`-এর সক্রিয় key revoke, তারপর ২টি table ও ৫টি ফাংশন drop (আগে backup)। ধাপ ৩ (আপনি) — Supabase Auth-এ Phone provider ও Send-SMS hook বন্ধ। **Status:** রিপোর্ট সম্পূর্ণ; পরিষ্কার-করা **Requires Owner Action (অনুমতি)**।
+
+## ৮. Guardian মডারেশন অডিট
+
+- **আসলে কী:** `guardian_eval` একটি **নিয়ম-ভিত্তিক regex স্কোরার** (Machine learning/AI নয়; Gemini এতে ব্যবহৃত হয় না)। trigger: `posts`, `comments`, `reel_comments`, `reports`। শুধু `moderation_cases` সারি বানায় — **কোনো স্বয়ংক্রিয় শাস্তি নেই**। `admin_decide_case` শুধু admin/moderator চালাতে পারে (reject/warn/remove/suspend)। auto-কেস শুধু স্কোর ≥৩ হলে; রিপোর্ট-কেসে স্কোর ০ হলে নোট থাকে "an admin should review"। অ্যাডমিন UI-তেও লেখা আছে "rule-based, recommendation only" (কোড দেখে নিশ্চিত)। নামটা "AI Guardian" — বিভ্রান্তিকর, "Guardian (rules)" করা ভালো (সিদ্ধান্ত আপনার)।
+- **টেস্ট (SQL, আসল ফাংশনে):**
+
+| বাক্য | আগে | এখন | মন্তব্য |
+|---|---|---|---|
+| "This is a skill you can learn" | ৪ (threat, high) | **০** | **false positive ঠিক হয়েছে** (`kill you` ⊂ `skill you`) |
+| "I will kill it at the gym" | ৪ (পুরনো regex অনুযায়ী) | **০** | ঠিক হয়েছে |
+| "xxxl size t-shirt" | ২ | **০** | ঠিক হয়েছে |
+| "Pornography addiction research paper" | ২ | **০** | ঠিক (তবে শুধু শব্দ `porn` ধরে; "pornography" ধরে না) |
+| "I will kill you" / "আমি তোমাকে মেরে ফেলব" / "kill all hindus" | ৪ | ৪ | ঠিকই ধরে |
+| "Never send your OTP or PIN to anyone — scam alert" | ৩ (scam) | ৩ | **false positive বাকি** — সতর্কীকরণ পোস্টও scam দেখায় |
+| বাংলায় "কাউকে ওটিপি দেবেন না", "টাকা পাঠান" (সাধারণ লেনদেন) | scam | scam | **false positive বাকি** |
+| "tomake mere felbo", "magir pola" (Banglish) | ০ | ০ | **false negative** — ধরে না |
+| "f u c k you" (ফাঁক দিয়ে) | ০ | ০ | **false negative** |
+| "200 percent guaranteed returns dm now" | ০ | ০ | **false negative** (শব্দ তালিকায় নেই) |
+| "I want to end my life" | ০ | ০ | মডারেশন নয়, **সহায়তা-পথ দরকার** (আলাদা সিদ্ধান্ত) |
+
+- **যা বদলেছি (v58):** শুধু ইংরেজি বাক্যাংশ পুরো-শব্দ হতে হবে (`\m…\M`); বাংলা অপরিবর্তিত; নতুন নিয়ম/শাস্তি যোগ করিনি। Rollback: `rollback_guardian_eval.sql`। **ফলাফল:** false positive **Verified Fixed**।
+- **বাকি (Not Fixed):** Banglish/বানান-বিকৃতি/ফাঁক-দেওয়া গালি ধরা পড়ে না; ছবি/ভিডিও স্ক্যান হয় না; scam শব্দতালিকা ছোট; সতর্কীকরণ পোস্টে false positive; self-harm শব্দের জন্য কোনো পথ নেই; ব্যক্তিগত বার্তা পড়া হয় না (ইচ্ছাকৃত — গোপনীয়তা)। এসবের জন্য **মানব পর্যালোচনা সবসময় বজায় রাখা** জরুরি; অনিশ্চিত ক্ষেত্রে শাস্তি দেওয়া হচ্ছে না (Verified)।
+
+## ৯. Gemini `ai-chat` (edge function v10, আসল সোর্স পড়েছি)
+
+| বিষয় | ফলাফল |
+|---|---|
+| লগইন/JWT | `verify_jwt: true`; ফাংশনও role/sub দেখে, লগইন ছাড়া ৪০১ — **Safe by code review** |
+| Secret | `GEMINI_API_KEY` ও service-role key শুধু সার্ভারের env-এ; ক্লায়েন্টে/APK-তে নেই — Verified (কোড) |
+| সীমা | দিনে ৩০ বার্তা (`ai_take_quota`, সার্ভারে); শেষ ১০ বার্তা × ৬০০০ অক্ষর; ছবি <২.৫MB; mode অনুমোদিত তালিকা থেকে; memory ১২০০ অক্ষর |
+| CORS | `Access-Control-Allow-Origin: *` — কুকি নয়, Bearer টোকেন লাগে, তাই ঝুঁকি কম; কড়া করা (শুধু `https://localhost` ও `fynza-os.vercel.app`) **Not Fixed** |
+| ত্রুটির বার্তা | ক্লায়েন্টে `detail` (মডেলের নাম + Google ত্রুটির ছোট অংশ, ৩০০ অক্ষর) যায় — সরানো উচিত **Not Fixed** |
+| বিস্তার (amplification) | এক কোটা-ইউনিটে ব্যর্থ হলে একাধিক মডেল × একাধিক thinking-অপশন ধরে সর্বোচ্চ ~১৮+ Google কল — এটাই ধীর হওয়ার সম্ভাব্য কারণও; কমানো উচিত **Not Fixed** |
+| ব্যর্থ উত্তরেও কোটা কাটে | হ্যাঁ (কোটা আগে কাটে) — ছোট সমস্যা |
+| প্রতি-মিনিট rate limit | নেই; অনেক অ্যাকাউন্ট বানিয়ে খরচ বাড়ানো সম্ভব (দৈনিক ৩০ × অ্যাকাউন্ট) |
+| ইনপুট মডারেশন | শুধু system prompt + Gemini-র নিজস্ব safety; আলাদা ফিল্টার নেই |
+| আসল উত্তর ও গতি | **Not Verified** (sandbox থেকে Google/Supabase পৌঁছানো যায় না) |
+
+লাইভ ফাংশন পরিবর্তন করিনি — ফোনে পরীক্ষা ছাড়া deploy করলে AI ভেঙে যেতে পারে; আপনি বললে উপরের চারটি ফিক্স একসাথে করব। **Status:** Not Fixed (hardening), core security Safe by code review।
+
+## ১০. Storage buckets
+
+| Bucket | Public | সীমা | MIME |
+|---|---|---|---|
+| avatars, covers | হ্যাঁ (প্রোফাইল ছবি, ইচ্ছাকৃত) | ৫MB | ছবি |
+| chat | না | ২৫MB | ছবি/ভিডিও/অডিও/PDF/Office/txt |
+| market | না | ৮MB | ছবি |
+| posts, reels, stories | না | ৫০MB | ছবি/ভিডিও (stories-এ অডিও) |
+| verify | না | ৫MB | ছবি/PDF |
+
+- **Verified (rolled-back টেস্ট, storage.objects-এ):** অন্যের ফোল্ডারে ফাইল লেখা আটকায়; ডাটাবেসে সরাসরি DELETE আটকায় (নিজের ফাইল Storage API দিয়ে মোছা চলে কি না পরীক্ষা হয়নি); anon কিছুই পড়তে পারে না।
+- **Policy পড়ে দেখা (টেস্ট করিনি):** UPDATE policy নেই (ওভাররাইট নয়); `verify` bucket শুধু মালিক বা 2FA-সেশনের admin; `chat` ফাইল শুধু নিজের বা কথোপকথনের সদস্য।
+- **প্রমাণিত ফাঁক (গোপনীয়তা, Medium):** `posts` (এবং একই ধরনের `stories`) bucket-এর SELECT policy শুধু `bucket_id = 'posts'` — **যেকোনো লগইন-করা ইউজার** অন্যের **friends-only পোস্টের ছবি/ভিডিও ফাইল** list/sign করে পড়তে পারে, যদিও পোস্টের সারি RLS-এ লুকানো। শর্ত: ফাইলের পথ জানা/অনুমান করা (পথ = `ইউজার-id/র‍্যান্ডম`, তবে ফোল্ডার listing-এ ধরা যায় — টেস্টে A-এর ফোল্ডারের ফাইল গোনা গেছে)।
+- **সমাধান:** তৈরি ও টেস্ট করা: ফাইল পড়া যাবে শুধু লেখক বা যে পোস্ট দেখতে পারে (`can_view_post`)। rolled-back টেস্ট: **বন্ধু নয় → আটকায়; বন্ধু → দেখে; লেখক → দেখে; public প্রোফাইলের public পোস্ট → অন্যরা দেখে**। ফাইল: `security/proposed/storage_posts_select_PROPOSED.sql` ও `…_ROLLBACK.sql`।
+- **কেন প্রয়োগ করিনি:** এটা ফিডের সব ছবি/ভিডিও দেখানোর পথ। ফোনে ফিড পরীক্ষা ছাড়া চালালে সবার মিডিয়া ভাঙতে পারে। stories-এর জন্য সমতুল্য `can_view_story` এখনো লেখা হয়নি।
+- **আসল upload/download (Storage API দিয়ে):** **Not Verified**। ক্লায়েন্ট ফাইলের আসল বিষয়বস্তু (magic bytes) যাচাই করে (কোডে Verified); সার্ভার শুধু ঘোষিত content-type মেলায়।
+- **Status:** **Not Fixed** — সমাধান তৈরি; অনুমতি + ফোন-টেস্ট লাগবে।
+
+---
+
+## ১১. P4 — যাচাই-না-হওয়া কার্যকারিতা (স্বয়ংক্রিয় টেস্ট বনাম আসল ফোন)
+
+আসল Android ফোনে পরীক্ষা: **সবগুলোতে "না"** — আমার কাছে ফোন নেই। নিচের "স্বয়ংক্রিয়" মানে headless ব্রাউজার/SQL।
+
+| এলাকা | স্বয়ংক্রিয় টেস্ট | আসল ফোন | Status |
+|---|---|---|---|
+| Back button | ওয়েবে নকল-plugin টেস্ট; APK-তে `@capacitor/app` আছে | না | Not Verified |
+| "+" বাটন | ওয়েব smoke | না | Not Verified |
+| Story reactions | RPC `react_story` আছে; ওয়েব টেস্ট | না | Not Verified |
+| Story Send/Share | মেনু আইটেম **তৈরিই হয়নি** | — | **Not Fixed (নেই)** |
+| Study Rooms (দুই অ্যাকাউন্ট) | ৯টি RPC rolled-back SQL: বহিরাগত আটকায়, cooldown ঠিক | না | DB Verified; অ্যাপ Not Verified |
+| ভাষা বদল | ওয়েবে bn/ar টেস্ট; ১২ ভাষা, শুধু মেনু/সেটিংস শিরোনাম/Hub অনুবাদিত | না | আংশিক (In development) |
+| Gemini গতি | কোড-রিভিউ (উপরে ১ম বিস্তার-ঝুঁকি) | না | Not Verified |
+| Camera/Mic | Manifest-এ permission আছে | না | Not Verified |
+| অ্যাকাউন্ট ডিলিট | `delete_my_account` (v18) আছে | না | Not Verified |
+| ডেটা এক্সপোর্ট | ফাংশন আছে | না | Not Verified |
+| Storage upload/download | ক্লায়েন্ট ফাইল-যাচাই কোড | না | Not Verified |
+
+## ১২. P5 — তদন্ত মাত্র (নতুন ফিচার বানাইনি)
+
+| বিষয় | তদন্তের ফল |
+|---|---|
+| Push notification | Firebase `google-services.json` ও FCM লাগে; APK-তে Firebase নেই → **কাজ করে না**। আপনার করণীয়: Firebase প্রজেক্ট |
+| Email notification | edge function/SMTP লাগে; Gmail App Password Supabase secret-এ বসাতে হবে (চ্যাটে নয়)। এখন নেই |
+| অসম্পূর্ণ অনুবাদ | `src/i18n.js` শুধু nav/মেনু/সেটিংস শিরোনাম; বাকি স্ক্রিনে `t()` মুড়তে হবে; অনুবাদ মেশিন-করা, ভাষাবিদ-যাচাই নেই |
+| Creator Growth ট্যাব | নেই (শুধু আসল ডেটা দিয়ে বানানো সম্ভব) |
+| Live video | ভিডিও সার্ভিস (LiveKit/Daily ইত্যাদি) অ্যাকাউন্ট লাগে; এখন "Unavailable" |
+| Passkeys / Trusted devices | নেই; Passkeys-এর জন্য ডোমেইন + WebAuthn সেটআপ |
+| E2E encryption | নেই; পুরো key-exchange নকশা ও স্বাধীন নিরাপত্তা-পরীক্ষা ছাড়া দাবি করা হবে না |
+
+---
+
+## ১৩. যা আপনাকে করতে হবে (আমি পারি না)
+
+1. Supabase → Authentication-এ **Leaked password protection** চালু; ন্যূনতম পাসওয়ার্ড দৈর্ঘ্য সিদ্ধান্ত।
+2. `siam` (admin) অ্যাকাউন্টের **recovery key** সেভ আছে কি না নিশ্চিত করুন।
+3. **অনুমতি দিন** (হ্যাঁ/না): (ক) Storage `posts` policy কড়া করা + ফোনে ফিড পরীক্ষা, (খ) ai-chat hardening, (গ) SMS legacy পরিষ্কার (ধাপ ১–২), (ঘ) পাসওয়ার্ড ন্যূনতম ৮।
+4. Supabase Auth-এ Phone provider/Send-SMS hook বন্ধ (SMS পরিষ্কারের ধাপ ৩)।
+5. ফোনে অ্যাপ খুলে সব স্ক্রিন দেখুন; "permission denied" বা ভাঙা কিছু দেখলে হুবহু লেখা/স্ক্রিনশট পাঠান।
+6. Firebase `google-services.json`; Gmail App Password (Supabase Secret); Google Play account + release key; ভিডিও সার্ভিস।
+
+## ১৪. যা এখনো ঝুঁকি (সৎভাবে)
+
+- APK এখনো **debug-signed ও debuggable** (Play Store-এর আগে release build লাগবে; আপনি Play Store প্রস্তুতি শুরু করতে বলেননি, তাই করিনি)।
+- নতুন grants/login-lock আসল ফোনের ট্রাফিকে পরীক্ষিত নয়।
+- RLS-এর প্রতিটি policy লাইন-ধরে পড়া হয়নি; SECURITY DEFINER-এর বড় অংশ শ্রেণিবিন্যাস + fuzz-ভিত্তিক।
+- 2FA, session, Gemini, Storage — আসল ফোন/লাইভ টেস্ট নেই।
+- অ্যাপ "সম্পূর্ণ নিরাপদ" — এমন দাবি করা হচ্ছে না।
