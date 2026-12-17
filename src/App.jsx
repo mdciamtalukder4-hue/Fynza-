@@ -15,7 +15,7 @@ import { Work } from './work.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { IoHome, IoHomeOutline, IoPeople, IoPeopleOutline, IoPlayCircle, IoPlayCircleOutline, IoMenu, IoSearch, IoAdd, IoNotificationsOutline, IoChatbubbleEllipsesOutline, IoPeopleCircle, IoPeopleCircleOutline, IoBookmark, IoSettings, IoEye, IoFlag } from 'react-icons/io5';
 import { ProFlow } from './flows.jsx';
-import { answerLogin, useStore, me, refreshAll, notifShown, mySettings, inQuiet } from './store.js';
+import { useStore, me, refreshAll, notifShown, mySettings, inQuiet } from './store.js';
 import { useHash, go, Avatar, Wordmark, LogoMark, Toaster, useBackClose, closeTopOverlay, toast, Sheet } from './ui.jsx';
 import { Welcome, Login, Register, Forgot, ResetPassword } from './auth.jsx';
 import { SecurityPage, VerifyPage, AdsPage, CreatorPage, MoneyHub, ReportLayer } from './monet.jsx';
@@ -213,15 +213,6 @@ export default function App() {
 
   return (
     <div className={'shell' + (full ? ' shell-full' : '') + (active === 'reels' ? ' on-reels' : '')}>
-      {s.loginAsk && Date.now() - new Date(s.loginAsk.created_at).getTime() < 5 * 60000 && (
-        <div className="login-ask" role="alertdialog" aria-label="Approve login">
-          <div className="card pad">
-            <b>Is this you logging in?</b>
-            <p className="muted">A login to your account was just started on <b>{s.loginAsk.device || 'a new device'}</b>. Only approve if it is you.</p>
-            <div className="row gap"><button className="btn primary" onClick={() => answerLogin(true)}>Approve</button><button className="btn ghost" onClick={() => answerLogin(false)}>Not me</button></div>
-          </div>
-        </div>
-      )}
       {user && <Tour Sheet={Sheet} />}
       {plus && <div className="plus-backdrop" onClick={() => setPlus(false)}><div className="plus-menu" onClick={(e) => e.stopPropagation()}>
         {[['Post', 'post'], ['Photo', 'photo'], ['Video', 'video'], ['Story', 'story'], ...(user.cloud ? [['Poll', 'poll'], ['Schedule post', 'schedule']] : []), ['Reel', 'reel']].map(([l, k]) => <button key={k} onClick={() => { setPlus(false); if (k === 'reel') return go('#/reels'); if (path === 'feed' || path === '') window.dispatchEvent(new CustomEvent('fynza-create', { detail: k })); else { window.__fzCreate = k; go('#/feed'); } }}>{l}</button>)}

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { timeAgo } from './store.js';
 import * as cloud from './cloud.js';
 import { signUrls } from './supabase.js';
-import { toast, Empty, Badge } from './ui.jsx';
+import { toast, Empty, Badge, Sheet } from './ui.jsx';
+import { me, useStore } from './store.js';
 import { CURRENCIES, money } from './monet.jsx';
 
 const T = (x) => new Date(x).getTime();
@@ -15,6 +16,29 @@ function useRows(fn, deps) {
 const Err = ({ e }) => (e ? <p className="form-err">{e}</p> : null);
 const Seg = ({ v, set, items }) => <div className="tabs card" role="tablist">{items.map(([k, l]) => <button key={k} role="tab" aria-selected={v === k} className={v === k ? 'on' : ''} onClick={() => set(k)}>{l}</button>)}</div>;
 
+// In-app question boxes. The phone's own prompt()/confirm() boxes can be blocked or silently cancelled, which made
+// "Reject" do nothing, so the admin screens use these sheets instead.
+function AskSheet({ q, done }) {
+  const [t, setT] = useState('');
+  return (
+    <Sheet title={q.title} onClose={() => done(null)}>
+      {q.text && <p className="muted">{q.text}</p>}
+      {q.input && <textarea className="input" rows={3} maxLength={300} autoFocus placeholder={q.input} value={t} onChange={(e) => setT(e.target.value)} aria-label={q.input} />}
+      <div className="row gap">
+        <button className="btn ghost grow" onClick={() => done(null)}>Cancel</button>
+        <button className={'btn grow ' + (q.danger ? 'danger' : 'primary')} disabled={!!q.input && !t.trim()} onClick={() => done(q.input ? t.trim() : true)}>{q.ok || 'OK'}</button>
+      </div>
+    </Sheet>
+  );
+}
+export function useAsk() {
+  const [q, setQ] = useState(null);
+  const ask = (o) => new Promise((res) => setQ({ ...o, res }));
+  const ui = q ? <AskSheet q={q} done={(v) => { q.res(v); setQ(null); }} /> : null;
+  return [ui, ask];
+}
+const friendlyErr = (e) => /own application/i.test(e.message) ? 'You cannot review your own application. Log in with the other admin account to review it.' : /needs (2fa|email code)/i.test(e.message) ? 'Admin tools are locked in this session. Open Menu → Admin and enter the code we e-mail you.' : e.message;
+
 // ----- Verification queue + special grants -----
 function DocLinks({ a }) {
   const [u, setU] = useState(null);
@@ -25,13 +49,16 @@ function DocLinks({ a }) {
 function VerifyQueue() {
   const [st, setSt] = useState('pending');
   const [rows, err, load] = useRows(() => cloud.adminVerifications(st), [st]);
+  const [dlg, ask] = useAsk();
+  const s = useStore(); const myId = me(s)?.id;
   const act = async (a, ok) => {
-    const note = ok ? '' : window.prompt('Rejection reason (the user will see this):') || '';
+    const note = ok ? '' : await ask({ title: 'Reject this application', text: 'The user will see this reason.', input: 'Reason for rejecting', ok: 'Reject', danger: true });
     if (!ok && !note) return;
-    try { await cloud.adminReviewVerification(a.id, ok, note); toast(ok ? 'Identity approved.' : 'Rejected.'); load(); } catch (e) { toast(e.message); }
+    try { await cloud.adminReviewVerification(a.id, ok, note || ''); toast(ok ? 'Identity approved.' : 'Application rejected.'); load(); } catch (e) { toast(friendlyErr(e)); }
   };
   return (
     <>
+      {dlg}
       <Seg v={st} set={setSt} items={[['pending', 'Pending'], ['identity_approved', 'ID approved'], ['approved', 'Approved'], ['rejected', 'Rejected']]} />
       <Err e={err} />{rows && !rows.length && <Empty title="No applications" />}
       {(rows || []).map((a) => (
@@ -40,7 +67,9 @@ function VerifyQueue() {
           <p>Name on document: <b>{a.full_name}</b> · Profile name: {a.account_name}</p>
           {a.name_clash && <p className="form-err">⚠ Another verified account already uses this name — could be impersonation, review carefully.</p>}
           <DocLinks a={a} />
-          {a.status === 'pending' && <div className="row gap wrap"><button className="btn sm primary" onClick={() => act(a, true)}>Approve identity</button><button className="btn sm ghost" onClick={() => act(a, false)}>Reject</button></div>}
+          {a.status === 'pending' && (a.user_id === myId
+            ? <p className="form-err">This is your own application. You cannot approve or reject it. Log in with the other admin account to review it.</p>
+            : <div className="row gap wrap"><button className="btn sm primary" onClick={() => act(a, true)}>Approve identity</button><button className="btn sm ghost" onClick={() => act(a, false)}>Reject</button></div>)}
           {a.admin_note && <small className="muted">Note: {a.admin_note}</small>}
         </article>
       ))}
@@ -77,13 +106,15 @@ function Cases() {
   const [st, setSt] = useState('pending');
   const [rows, err, load] = useRows(() => cloud.adminCases(st), [st]);
   const [msgs, setMsgs] = useState({});
+  const [dlg, ask] = useAsk();
   const decide = async (c, d) => {
     const label = { reject: 'Reject (no action)', warn: 'Send warning', remove: 'Remove content', suspend: 'Suspend' }[d];
-    if (!window.confirm(label + ' — are you sure?')) return;
-    try { await cloud.adminDecideCase(c.id, d, msgs[c.id] ?? c.draft_warning, ''); toast('Done.'); load(); } catch (e) { toast(e.message); }
+    if (!(await ask({ title: label, text: 'Are you sure?', ok: 'Yes, do it', danger: d !== 'reject' }))) return;
+    try { await cloud.adminDecideCase(c.id, d, msgs[c.id] ?? c.draft_warning, ''); toast('Done.'); load(); } catch (e) { toast(friendlyErr(e)); }
   };
   return (
     <>
+      {dlg}
       <section className="card pad"><small className="muted">AI Guardian only does rule-based detection and gives recommendations. No warning, removal or suspension happens without your approval. Private messages are not read (only reported messages).</small></section>
       <Seg v={st} set={setSt} items={[['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']]} />
       <Err e={err} />{rows && !rows.length && <Empty title="No cases" />}
@@ -116,7 +147,7 @@ function Safety() {
   return (
     <>
       <Err e={e1 || e2 || e3} />
-      {s && <div className="admin-stats">{[['Locked logins', s.active_lockouts], ['New-device 24h', s.new_device_logins_24h], ['Open cases', s.open_cases], ['Pending verifications', s.pending_verifications], ['Admins w/o 2FA', s.admins_without_2fa]].map(([l, v]) => <div className="card pad stat" key={l}><b>{v}</b><small className="muted">{l}</small></div>)}</div>}
+      {s && <div className="admin-stats">{[['Locked logins', s.active_lockouts], ['New-device 24h', s.new_device_logins_24h], ['Open cases', s.open_cases], ['Pending verifications', s.pending_verifications]].map(([l, v]) => <div className="card pad stat" key={l}><b>{v}</b><small className="muted">{l}</small></div>)}</div>}
       <section className="card pad"><b>Suspicious accounts (signals only — not proof)</b>
         {sus && !sus.length && <p className="muted">None.</p>}
         {(sus || []).map((u) => <div className="person" key={u.id}><div className="grow"><b>@{u.username}</b><small className="muted">{(u.signals || []).join(' · ')}</small></div><small className="muted">{timeAgo(T(u.created_at))}</small></div>)}
@@ -173,10 +204,12 @@ function Payments() {
 function Business() {
   const [ads, e1, l1] = useRows(() => cloud.adminAds('pending_review'), []);
   const [cr, e2, l2] = useRows(() => cloud.adminCreatorApps('pending'), []);
-  const reviewAd = async (c, ok) => { const r = ok ? '' : window.prompt('Rejection reason:') || ''; if (!ok && !r) return; try { await cloud.adminReviewAd(c.id, ok, r); toast('Done.'); l1(); } catch (e) { toast(e.message); } };
-  const reviewCr = async (u, ok) => { const n = ok ? '' : window.prompt('Reason:') || ''; if (!ok && !n) return; try { await cloud.adminReviewCreator(u.user_id, ok, n); toast('Done.'); l2(); } catch (e) { toast(e.message); } };
+  const [dlg, ask] = useAsk();
+  const reviewAd = async (c, ok) => { const r = ok ? '' : await ask({ title: 'Reject this ad', input: 'Reason for rejecting', ok: 'Reject', danger: true }); if (!ok && !r) return; try { await cloud.adminReviewAd(c.id, ok, r || ''); toast('Done.'); l1(); } catch (e) { toast(friendlyErr(e)); } };
+  const reviewCr = async (u, ok) => { const n = ok ? '' : await ask({ title: 'Reject this application', input: 'Reason for rejecting', ok: 'Reject', danger: true }); if (!ok && !n) return; try { await cloud.adminReviewCreator(u.user_id, ok, n || ''); toast('Done.'); l2(); } catch (e) { toast(friendlyErr(e)); } };
   return (
     <>
+      {dlg}
       <Err e={e1 || e2} />
       <section className="card pad"><b>Ad review</b><p className="muted">Even if approved, ads do not go live unless payments are enabled.</p>
         {ads && !ads.length && <p className="muted">Nothing here.</p>}

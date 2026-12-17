@@ -5,7 +5,7 @@ const T = (s) => Date.parse(s) || Date.now();
 const inList = (ids) => 'in.(' + ids.join(',') + ')';
 export const toUser = (p, prev = {}) => ({
   id: p.id, name: p.name, username: p.username, bio: p.bio || '', avatar: p.avatar_url || '', cover: p.cover_url || '',
-  email: prev.email || '', created: T(p.created_at), cloud: true, hash: '', role: p.role || prev.role || 'user', banned: !!p.banned, verified: !!p.verified, country: p.country || '',
+  email: prev.email || '', created: T(p.created_at), cloud: true, hash: '', role: p.role || prev.role || 'user', banned: !!p.banned, verified: !!p.verified, country: p.country || '', pro: !!p.professional_mode,
 });
 
 export async function loadFeed(meId, limit = 30, extraIds = []) {

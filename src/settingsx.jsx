@@ -48,7 +48,7 @@ function Personal({ user, onClose }) {
       <label>Username</label><input className="input" value={'@' + user.username} disabled />
       <label htmlFor="pb">Bio</label>
       <textarea id="pb" className="input" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={300} />
-      <label>Email or phone</label><input className="input" value={user.email || user.phone || 'Not shown'} disabled />
+      <label>Email</label><input className="input" value={user.email || 'Not shown'} disabled />
       <label>Date of birth <small className="muted">(only you can see this)</small></label>
       <input className="input" value={d === null ? 'Loading…' : d.birthday || 'Not added'} disabled />
       <label htmlFor="pg">Gender <small className="muted">(only you can see this)</small></label>
@@ -65,7 +65,7 @@ export function downloadMyInfo(s, user) {
   const mine = (x) => x.author === user.id;
   const data = {
     exportedAt: new Date().toISOString(), note: 'Data loaded in the FYNZA app on this device.',
-    profile: { id: user.id, name: user.name, username: user.username, bio: user.bio || '', email: user.email || '', phone: user.phone || '' },
+    profile: { id: user.id, name: user.name, username: user.username, bio: user.bio || '', email: user.email || '' },
     settings: s.settings[user.id] || {},
     posts: s.posts.filter(mine).map((p) => ({ id: p.id, text: p.text, time: new Date(p.time).toISOString(), audience: p.audience || '' })),
     stories: s.stories.filter(mine).map((p) => ({ id: p.id, text: p.text, time: new Date(p.time).toISOString() })),
@@ -153,7 +153,7 @@ export function Settings({ cat }) {
   const CATS = [
     ['account', 'Accounts Center', 'Personal details, password, sessions, account', IoPerson, '#1F4FE0'],
     ['privacy', 'Privacy', 'Who can see and contact you', IoLockClosed, '#0A3DC4'],
-    ['security', 'Security', 'Two-step login, devices, alerts', IoShieldCheckmark, '#00A86B'],
+    ['security', 'Security', 'Password, login code, devices', IoShieldCheckmark, '#00A86B'],
     ['notifications', 'Notifications', 'What alerts you get, quiet hours', IoNotifications, '#F59E0B'],
     ['content', 'Content preferences', 'Feed, hidden and muted content, saved', IoList, '#7C3AED'],
     ['access', 'Accessibility', 'Text size and motion', IoEye, '#0891B2'],
@@ -170,7 +170,7 @@ export function Settings({ cat }) {
     { t: 'Deactivate account', w: 'deactivate pause temporarily hide account', to: '#/security', on: online },
     { t: 'Delete account', w: 'delete remove account permanently', cat: 'account', sheet: 'del', on: online },
     { t: 'Login activity and devices', w: 'login activity sessions devices sign out review', to: '#/security', on: online },
-    { t: 'Two-step login', w: 'two step 2fa authentication security', to: '#/security', on: online },
+    { t: 'Login code by e-mail', w: 'login code email security password two step', to: '#/security', on: online },
     { t: 'Hide my profile (make private)', w: 'hide profile private lock public visibility', cat: 'privacy', sheet: 'privacy' },
     { t: 'Who can message or comment', w: 'message comment contact friend request audience', cat: 'privacy', sheet: 'privacy' },
     { t: 'Block someone', w: 'block unblock stop ban', cat: 'privacy', sheet: 'blocked' },
@@ -230,7 +230,7 @@ export function Settings({ cat }) {
         <Group title="People you limit">{R(IoBan, 'Blocking', blocked.length + ' blocked', 'blocked', '#D6334A')}{R(IoVolumeMute, 'Muted people', muted.length + ' muted', 'muted', '#475569')}{R(IoBan, 'Restricted accounts', restricted.length + ' restricted', 'restricted', '#B45309')}{R(IoPeople, 'Story privacy', st.storyDefaultClose ? 'New stories: Close friends only' : 'New stories: Everyone', 'storyprivacy', '#7C3AED')}</Group>
       </>);
       case 'security': return (<Group title="Protect your account">
-        <Row icon={IoShieldCheckmark} color="#00A86B" title="Password & security" hint="Two-step login, login alerts, active sessions" to="#/security" />
+        <Row icon={IoShieldCheckmark} color="#00A86B" title="Password & security" hint="Login code, login alerts, active sessions" to="#/security" />
         {online && <Row icon={IoKey} color="#6D5BFF" title="Change password" onClick={() => setSheet('pw')} />}
         <small className="muted">Security keeps other people out of your account. Privacy decides what people can see. They are separate settings.</small>
       </Group>);
@@ -259,7 +259,7 @@ export function Settings({ cat }) {
       </>);
       case 'support': return (<>
         <Group title="Get help"><Row icon={IoHelpCircle} color="#475569" title="Help center" hint="Answers and guided help" to="#/help" /><Row icon={IoFlag} color="#475569" title="Report a problem" hint="Tell us what went wrong" onClick={() => askReport('problem', 'app')} /></Group>
-        <Group title="Policies"><Row icon={IoCheckmarkCircle} color="#475569" title="Privacy policy" hint="What FYNZA collects and why" to="#/privacy" /><Row icon={IoCheckmarkCircle} color="#475569" title="Terms and community rules" hint="How to use FYNZA safely" to="#/help" /></Group>
+        <Group title="Policies"><Row icon={IoCheckmarkCircle} color="#475569" title="Privacy policy" hint="Your privacy choices" to="#/privacy" /><Row icon={IoCheckmarkCircle} color="#475569" title="Terms and community rules" hint="How to use FYNZA safely" to="#/help" /></Group>
       </>);
       default: return null;
     }

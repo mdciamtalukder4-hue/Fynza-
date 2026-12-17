@@ -55,19 +55,15 @@ async function call(path, { method = 'GET', body, token, headers = {}, cfg = get
 function friendly(d, status) {
   const code = d?.error_code || d?.code || '';
   const msg = String(d?.msg || d?.message || d?.error_description || d?.error || '');
-  if (code === 'invalid_credentials' || /invalid login credentials/i.test(msg)) return 'Incorrect email/phone or password.';
-  if (code === 'user_already_exists' || /already registered|already been registered/i.test(msg)) return 'An account with this email or phone number already exists.';
-  if (code === 'phone_exists' || code === 'email_exists') return 'An account with this email or phone number already exists.';
-  if (code === 'phone_not_confirmed') return 'Please verify your phone number with the SMS code first.';
-  if (code === 'sms_send_failed' || code === 'phone_provider_disabled' || /unsupported phone provider|sms.*(disabled|not enabled)/i.test(msg)) return 'SMS codes are not available yet: the FYNZA owner must connect an SMS provider (e.g. Twilio) in Supabase. Please use email for now.';
+  if (code === 'invalid_credentials' || /invalid login credentials/i.test(msg)) return 'Incorrect email or password.';
+  if (code === 'user_already_exists' || code === 'email_exists' || /already registered|already been registered/i.test(msg)) return 'An account with this email already exists.';
   if (code === 'otp_expired' || /token has expired|otp.*expired/i.test(msg)) return 'That code is wrong or has expired. Request a new one.';
   if (code === 'email_not_confirmed' || /not confirmed/i.test(msg)) return 'Please verify your email first (check inbox/spam).';
-  if (code === 'weak_password' || /password should be/i.test(msg)) return 'Password is too weak. Use at least 5 characters (longer is safer).';
+  if (code === 'weak_password' || /password should be/i.test(msg)) return 'Password is too weak. Use at least 6 characters (longer is safer).';
   if (/account suspended/i.test(msg)) return 'Your account has been suspended.';
   if (/too many requests/i.test(msg)) return 'Too many requests. Please try again in a while.';
-  if (/admin needs 2fa/i.test(msg)) return 'For admin actions, enable 2FA first (Settings → Security) and log in again.';
+  if (/admin needs (2fa|email code)/i.test(msg)) return 'This admin action needs an e-mail-code login. Open Menu → Admin and unlock the admin tools first.';
   if (/admin only/i.test(msg)) return 'Only admins can do this.';
-  if (/invalid totp|invalid.*code|mfa.*(verif|challenge)/i.test(msg) || code === 'mfa_verification_failed') return '2FA code is wrong or expired. Please try again.';
   if (/reauth|nonce/i.test(msg)) return 'For security, log out, log in again, then change your password.';
   if (code === 'same_password' || /different from the old/i.test(msg)) return 'The new password cannot be the same as the old one.';
   if (/document missing|selfie missing/i.test(msg)) return 'Document or selfie was not uploaded.';
@@ -136,36 +132,48 @@ export async function validSession() {
 }
 
 // ---------- auth ----------
-export async function cloudSignUp({ email, phone, password, name, username, birthday = '', gender = '' }) {
-  const body = { password: authPw(password), data: { name, username, birthday, gender } };
-  if (phone) body.phone = phone; else body.email = email;
+export async function cloudSignUp({ email, password, name, username, birthday = '', gender = '' }) {
+  const body = { email, password: authPw(password), data: { name, username, birthday, gender } };
   const r = await call('/auth/v1/signup', { method: 'POST', body });
   if (r?.access_token) return { session: putSession(r), needsConfirm: false };
-  return { session: null, needsConfirm: !phone, needsOtp: !!phone };
+  return { session: null, needsConfirm: true };
 }
-// SMS code check (sign-up confirmation and phone login/recovery). On success the session is saved.
-export async function verifyPhoneOtp(phone, code, type = 'sms') {
-  const isMail = String(phone).includes('@'); // the same code step is used for email sign-up codes
-  const r = await call('/auth/v1/verify', { method: 'POST', body: isMail ? { type: 'signup', email: phone, token: String(code).trim() } : { type, phone, token: String(code).trim() } });
+// E-mail code that confirms a NEW account (the Confirm-signup e-mail template must contain {{ .Token }}). On success the session is saved.
+export async function verifySignupCode(email, code) {
+  const r = await call('/auth/v1/verify', { method: 'POST', body: { type: 'signup', email, token: String(code).trim() } });
   const ses = putSession(r); afterLogin(); return ses;
 }
-export async function resendPhoneOtp(phone) {
-  await call('/auth/v1/resend', { method: 'POST', body: String(phone).includes('@') ? { type: 'signup', email: phone } : { type: 'sms', phone } });
+export async function resendSignupCode(email) {
+  await call('/auth/v1/resend', { method: 'POST', body: { type: 'signup', email } });
   return true;
 }
-export async function requestPhoneReset(phone) {
-  try { await call('/auth/v1/otp', { method: 'POST', body: { phone, create_user: false } }); } catch (e) { if (e.status === 429 || e.raw?.error_code === 'sms_send_failed' || e.raw?.error_code === 'phone_provider_disabled') throw e; }
-  return true; // same answer whether or not the number has an account
+// E-mail code for an EXISTING account (login step + admin unlock). Never creates an account.
+// The "Magic Link" e-mail template in Supabase must contain {{ .Token }}, otherwise the e-mail only holds a link.
+export async function sendLoginCode(email) {
+  await call('/auth/v1/otp', { method: 'POST', body: { email, create_user: false } });
+  return true;
 }
+export async function verifyLoginCode(email, code, { trust = false } = {}) {
+  const r = await call('/auth/v1/verify', { method: 'POST', body: { type: 'email', email, token: String(code).trim() } });
+  const ses = putSession(r);
+  if (trust) trustThisDevice(r.user?.id);
+  afterLogin(); return ses;
+}
+// "Do not ask again on this phone for 30 days" (ordinary accounts only; admins are always asked). Kept on this phone only.
+const TRUST_KEY = 'fz_trusted_phones'; const TRUST_DAYS = 30;
+const trustMap = () => { try { return JSON.parse(localStorage.getItem(TRUST_KEY) || '{}') || {}; } catch (e) { return {}; } };
+export const isTrustedDevice = (uid) => !!uid && (trustMap()[uid] || 0) > Date.now();
+export function trustThisDevice(uid) { if (!uid) return; try { const m = trustMap(); m[uid] = Date.now() + TRUST_DAYS * 864e5; localStorage.setItem(TRUST_KEY, JSON.stringify(m)); } catch (e) { /* ignore */ } }
+export function forgetTrustedDevice(uid) { try { const m = trustMap(); delete m[uid]; localStorage.setItem(TRUST_KEY, JSON.stringify(m)); } catch (e) { /* ignore */ } }
+
 export async function cloudSignIn(id, password) {
   const lockMsg = (sec) => 'Too many failed attempts. For security, try again in ' + Math.max(1, Math.ceil(sec / 60)) + ' minutes.';
   const anon = (fn, body) => call('/rest/v1/rpc/' + fn, { method: 'POST', body }).catch(() => 0);
-  const phone = looksLikePhone(id) ? normalizePhone(id) : null;
-  const key = phone || id;
+  const key = id;
   const left = Number(await anon('login_status', { p_email: key })) || 0;
   if (left > 0) throw new Error(lockMsg(left));
   let r;
-  try { r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { [phone ? 'phone' : 'email']: key, password: authPw(password) } }); }
+  try { r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: key, password: authPw(password) } }); }
   catch (e) {
     if (e.raw && (e.raw.error_code === 'invalid_credentials' || /invalid login/i.test(String(e.raw.msg || e.raw.message || '')))) {
       const l = Number(await anon('login_failed', { p_email: key })) || 0;
@@ -173,38 +181,18 @@ export async function cloudSignIn(id, password) {
     }
     throw e;
   }
-  const factor = (r.user?.factors || []).find((f) => (f.factor_type === 'totp' || f.factor_type === 'phone') && f.status === 'verified');
-  if (factor) {
-    const type = factor.factor_type; // session is NOT saved until the code is correct
-    if (type === 'phone') { const ch = await call('/auth/v1/factors/' + factor.id + '/challenge', { method: 'POST', token: r.access_token, body: { channel: 'sms' } }); pendingCh[factor.id] = ch.id; }
-    return { mfa: { factorId: factor.id, token: r.access_token, type, phone: factor.phone || '' } };
+  // The password is right. Does this login also need the e-mail code? ('no' | 'yes' | 'always'; the owner switches it on in Admin → System.)
+  let policy = 'no';
+  try { policy = await call('/rest/v1/rpc/email_login_policy', { method: 'POST', token: r.access_token, body: {} }); } catch (e) { policy = 'no'; }
+  const uid = r.user?.id;
+  if (policy === 'always' || (policy === 'yes' && !isTrustedDevice(uid))) {
+    const email = r.user?.email || key;
+    const drop = () => call('/auth/v1/logout?scope=local', { method: 'POST', token: r.access_token }).catch(() => {});
+    try { await sendLoginCode(email); } catch (e) { await drop(); throw new Error(e.status === 429 ? 'A code was just sent. Wait one minute, then try again.' : 'We could not send the login code to your email. ' + e.message); }
+    await drop(); // the password-only session is not kept: the phone is logged in only after the code is right
+    return { code: { email, policy } };
   }
   const ses = putSession(r); afterLogin(); return ses;
-}
-const pendingCh = {};
-export async function mfaResend(factorId, token) {
-  const ch = await call('/auth/v1/factors/' + factorId + '/challenge', { method: 'POST', token, body: { channel: 'sms' } });
-  pendingCh[factorId] = ch.id;
-}
-export async function mfaLoginVerify(factorId, token, code) {
-  const cid = pendingCh[factorId] || (await call('/auth/v1/factors/' + factorId + '/challenge', { method: 'POST', token, body: {} })).id;
-  const r = await call('/auth/v1/factors/' + factorId + '/verify', { method: 'POST', token, body: { challenge_id: cid, code: String(code).trim() } });
-  delete pendingCh[factorId];
-  const ses = putSession(r); afterLogin(); return ses;
-}
-// ---- "Approve on your other phone" (like Facebook login approval) ----
-const dev = () => { const u = navigator.userAgent || ''; const m = u.match(/Android[^;)]*;\s*([^;)]*)/); return (m ? m[1] : /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Windows/.test(u) ? 'Windows PC' : /Mac/.test(u) ? 'Mac' : 'Web browser').slice(0, 60); };
-export const createLoginRequest = async (token) => (await call('/rest/v1/login_requests', { method: 'POST', token, headers: { Prefer: 'return=representation' }, body: { device: dev() } }))[0];
-export const readLoginRequest = async (token, id) => (await call('/rest/v1/login_requests?select=id,status,code&id=eq.' + id, { token }))[0];
-export const dropLoginRequest = (token, id) => call('/rest/v1/login_requests?id=eq.' + id, { method: 'DELETE', token }).catch(() => {});
-export async function pendingLoginRequests() {
-  const s = await validSession(); if (!s) return [];
-  const since = new Date(Date.now() - 5 * 60000).toISOString();
-  return call('/rest/v1/login_requests?select=id,device,created_at&status=eq.pending&created_at=gt.' + since + '&order=created_at.desc&limit=1', { token: s.access_token });
-}
-export async function answerLoginRequest(id, status, code) {
-  const s = await validSession(); if (!s) throw new Error('Please log in again.');
-  await call('/rest/v1/login_requests?id=eq.' + id, { method: 'PATCH', token: s.access_token, body: { status, code: code || null } });
 }
 export async function cloudSignOut() {
   const s = getSession(); putSession(null);
@@ -312,22 +300,19 @@ export async function signUrls(bucket, paths) {
 
 
 // ---------- Phase 10: account security ----------
-export const MIN_PW = 5;
+export const MIN_PW = 6;
+export const MAX_PW = 72; // the sign-in service stores passwords with bcrypt, which uses at most 72 bytes - so this is the highest the server accepts
 export function passwordProblems(pw) {
   const p = [];
   if (pw.length < MIN_PW) p.push('at least ' + MIN_PW + ' characters');
+  if (new TextEncoder().encode(pw).length > MAX_PW) p.push('at most ' + MAX_PW + ' characters');
   if (/^(password|12345|123456|qwerty|fynza|letmein|iloveyou|admin|00000|11111)$/i.test(pw)) p.push('must not be a very common password');
   return p;
 }
-// Supabase Auth refuses passwords shorter than 6 characters by default. FYNZA allows 5, so a 5-character
-// password is extended with a fixed suffix before it is sent (the user always types what they chose).
-// Passwords of 6+ characters are sent unchanged. Longer passwords are always stronger - the app recommends them.
+// FYNZA now needs 6+ characters. Older accounts may still have a 5-character password: the sign-in service refuses
+// passwords shorter than 6, so those were extended with a fixed suffix when they were created. Keep doing that
+// when such a person logs in (the user always types what they chose). Passwords of 6+ characters are sent unchanged.
 export const authPw = (pw) => (pw.length < 6 ? pw + '~fz' : pw);
-export function normalizePhone(v) {
-  const x = String(v || '').replace(/[\s\-().]/g, '');
-  return /^\+[1-9]\d{7,14}$/.test(x) ? x : null;
-}
-export const looksLikePhone = (v) => /^\+?[\d\s\-().]{8,}$/.test(String(v || '').trim()) && !/@/.test(v);
 const deviceId = () => { try { let d = localStorage.getItem('fynza_device'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem('fynza_device', d); } return d; } catch (e) { return 'unknown'; } };
 export function deviceLabel() {
   const ua = navigator.userAgent || '';
@@ -346,6 +331,7 @@ export async function changePassword(newPassword) {
   const s = await validSession(); if (!s) throw new Error('Not logged in.');
   await call('/auth/v1/user', { method: 'PUT', token: s.access_token, body: { password: authPw(newPassword) } });
   logEvent('password_changed');
+  forgetTrustedDevice(s.user?.id); // after a password change every phone must show the e-mail code again
 }
 export async function requestPasswordReset(email) {
   const redirect = encodeURIComponent(location.origin + location.pathname);
@@ -373,46 +359,13 @@ export async function finishRecovery(newPassword) {
 export async function logoutAllDevices() {
   const s = await validSession(); if (!s) return;
   await logEvent('logout_all');
+  forgetTrustedDevice(s.user?.id);
   await call('/auth/v1/logout?scope=global', { method: 'POST', token: s.access_token });
   putSession(null);
 }
-export function sessionAal() {
-  try { const s = getSession(); return JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch (e) { return 'aal1'; }
-}
-// 2FA (TOTP, e.g. Google Authenticator / Authy)
-export async function mfaFactors() {
-  const s = await validSession(); if (!s) return [];
-  const u = await call('/auth/v1/user', { token: s.access_token });
-  return u?.factors || [];
-}
-export async function mfaStartEnroll(kind = 'totp', phone = '') {
-  const s = await validSession(); if (!s) throw new Error('Not logged in.');
-  for (const f of await mfaFactors()) if (f.status !== 'verified') { try { await call('/auth/v1/factors/' + f.id, { method: 'DELETE', token: s.access_token }); } catch (e) { /* ignore */ } }
-  if (kind === 'phone') {
-    const p = normalizePhone(phone); if (!p) throw new Error('Enter your phone number with country code, e.g. +14155550123.');
-    const f = await call('/auth/v1/factors', { method: 'POST', token: s.access_token, body: { factor_type: 'phone', friendly_name: 'FYNZA SMS ' + Date.now(), phone: p } });
-    await mfaSendCode(f.id); return { ...f, kind: 'phone', phone: p };
-  }
-  return call('/auth/v1/factors', { method: 'POST', token: s.access_token, body: { factor_type: 'totp', friendly_name: 'FYNZA ' + Date.now(), issuer: 'FYNZA' } });
-}
-const enrollCh = {};
-export async function mfaSendCode(factorId) {
-  const s = await validSession(); if (!s) throw new Error('Not logged in.');
-  const ch = await call('/auth/v1/factors/' + factorId + '/challenge', { method: 'POST', token: s.access_token, body: { channel: 'sms' } });
-  enrollCh[factorId] = ch.id;
-}
-export async function mfaFinishEnroll(factorId, code) {
-  const s = await validSession(); if (!s) throw new Error('Not logged in.');
-  const cid = enrollCh[factorId] || (await call('/auth/v1/factors/' + factorId + '/challenge', { method: 'POST', token: s.access_token, body: {} })).id;
-  const r = await call('/auth/v1/factors/' + factorId + '/verify', { method: 'POST', token: s.access_token, body: { challenge_id: cid, code: String(code).trim() } });
-  delete enrollCh[factorId];
-  putSession(r); logEvent('mfa_enabled');
-}
-export async function mfaDisable(factorId) {
-  const s = await validSession(); if (!s) throw new Error('Not logged in.');
-  await call('/auth/v1/factors/' + factorId, { method: 'DELETE', token: s.access_token });
-  logEvent('mfa_disabled');
-}
+export const loginPolicy = () => rest('rpc/email_login_policy', { method: 'POST', body: {} });
+export const adminCodeState = () => rest('rpc/admin_email_code_state', { method: 'POST', body: {} });
+export const adminSetCode = (on) => rest('rpc/admin_set_email_login_code', { method: 'POST', body: { p_on: on } });
 export async function callFunction(name, body) {
   const s = await validSession(); const cfg = getConfig(); if (!s) throw new Error('Not logged in.');
   const res = await fetch(cfg.url + '/functions/v1/' + name, { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -421,5 +374,3 @@ export async function callFunction(name, body) {
   return d;
 }
 
-// RPC with only the publishable key (no user session) — used by the SMS gateway phone.
-export const anonRpc = (fn, body) => call('/rest/v1/rpc/' + fn, { method: 'POST', body });

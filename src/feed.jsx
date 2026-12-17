@@ -5,7 +5,7 @@ import { useRef, useState, useEffect, useMemo } from 'react';
 import { IoImage, IoVideocam, IoEllipsisHorizontal, IoThumbsUp, IoThumbsUpOutline, IoChatbubbleOutline, IoShareSocialOutline, IoBookmark, IoBookmarkOutline, IoGlobeOutline, IoPeopleOutline, IoLockClosedOutline, IoAdd, IoSend, IoAlbumsOutline, IoTimeOutline, IoLinkOutline, IoPaperPlaneOutline } from 'react-icons/io5';
 import {
   useStore, me, uid, timeAgo, addPost, addPostOnline, refreshFeed, sameWorld, deletePost, react, addComment, sharePost, toggleSave, addStory, addStoryOnline, deleteStory, liveStories,
-  areFriends, getState, isBlocked, compressImage, saveVideo, sendRequest, acceptRequest, declineRequest, requestBetween, report, blockUser, mySettings, saveError, updateSettings, hiddenWordsOf, hitsHidden, hidePostForMe, trendingTags,
+  areFriends, getState, isBlocked, compressImage, saveVideo, sendRequest, toggleFollow, acceptRequest, declineRequest, requestBetween, report, blockUser, mySettings, saveError, updateSettings, hiddenWordsOf, hitsHidden, hidePostForMe, trendingTags,
   fullTime, loadMoreFeed, openPostOnline, ensureUsers, deleteComment, toggleCommentLike, publishNow, openChatOnline, openChat, sendMessage,
   isMuted,
 } from './store.js';
@@ -871,7 +871,7 @@ export function SideRail() {
       <section className="card pad"><b>People you may know</b>
         {sug.length === 0 && <p className="muted">No suggestions right now.</p>}
         {sug.map((u) => (<div className="person" key={u.id}><Avatar user={u} size={40} /><div className="grow"><a className="name" href={'#/profile/' + u.id}>{u.name}</a></div>
-          <button className="btn primary sm" onClick={() => { sendRequest(u.id); toast('Request sent.'); }}>Add</button></div>))}
+          {u.pro ? (s.follows.some(([x, y]) => x === user.id && y === u.id) ? <button className="btn ghost sm" disabled>Following</button> : <button className="btn primary sm" onClick={() => { toggleFollow(u.id); toast('Following.'); }}>Follow</button>) : <button className="btn primary sm" onClick={() => { sendRequest(u.id); toast('Request sent.'); }}>Add</button>}</div>))}
       </section>
     </div>
   );

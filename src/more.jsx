@@ -50,7 +50,7 @@ export function Friends() {
         {sug.length === 0 && <p className="muted">No suggestions right now.</p>}
         {sug.map((u) => { const rq = requestBetween(s, user.id, u.id); return (
           <div className="person" key={u.id}><Avatar user={u} size={48} /><div className="grow"><a className="name" href={'#/profile/' + u.id}>{u.name}</a><small className="muted">@{u.username}</small></div>
-            {rq ? <button className="btn ghost sm" onClick={() => declineRequest(u.id)}>Cancel</button> : <button className="btn primary sm" onClick={() => { sendRequest(u.id); toast('Request sent.'); }}>Add</button>}</div>); })}
+            {rq ? <button className="btn ghost sm" onClick={() => declineRequest(u.id)}>Cancel</button> : u.pro ? (s.follows.some(([x, y]) => x === user.id && y === u.id) ? <button className="btn ghost sm" disabled>Following</button> : <button className="btn primary sm" onClick={() => { toggleFollow(u.id); toast('Following.'); }}>Follow</button>) : <button className="btn primary sm" onClick={() => { sendRequest(u.id); toast('Request sent.'); }}>Add</button>}</div>); })}
       </section>
       <section className="card pad"><b>Your friends ({mine.length})</b>
         {mine.length === 0 && <p className="muted">No friends yet.</p>}
@@ -191,15 +191,17 @@ function ReelItem({ r, auto }) {
   const REASONS = ['Spam', 'Nudity or sexual content', 'Violence or hate', 'Scam or fraud', 'Something else'];
   return (
     <div className={'reel rl' + (land ? ' land' : '')} ref={ref} id={'reel-' + r.id}>
-      {near && !err && <Video key={tries} vkey={r.videoKey} url={r.videoUrl} className="reel-video" controls={false} loop={!auto} playsInline preload="metadata"
+      {near && !err && <Video key={tries} vkey={r.videoKey} url={r.videoUrl ? r.videoUrl + '#t=0.001' : ''} className="reel-video" controls={false} loop={!auto} playsInline preload="auto"
         onEnded={() => { if (auto) ref.current?.nextElementSibling?.scrollIntoView({ behavior: 'smooth' }); }}
-        onLoadedMetadata={(e) => setLand(e.target.videoWidth > e.target.videoHeight * 1.1)}
+        onLoadedMetadata={(e) => { if (!e.target.videoWidth) { setErr('This phone cannot show the picture of this video (unsupported format).'); return; } setLand(e.target.videoWidth > e.target.videoHeight * 1.1); }}
+        onLoadedData={() => setReady(true)}
         onCanPlay={(e) => { if (act.current && e.target.paused && !hold.current) playNow(e.target); }}
         onPlaying={() => { setReady(true); setBlocked(false); }}
-        onError={() => setErr(true)}
+        onError={(e) => setErr('This video could not be played' + (e.target?.error?.code ? ' (error ' + e.target.error.code + ')' : '') + '.')}
         onTimeUpdate={(e) => { const v = e.target; if (bar.current && v.duration && !seeking.current) bar.current.style.transform = 'scaleX(' + v.currentTime / v.duration + ')'; }} />}
+      {near && !err && !r.videoUrl && !r.videoKey && <div className="reel-err"><p>Could not load this video. Check your internet and open Reels again.</p></div>}
       {!ready && !err && <div className="reel-shimmer" />}
-      {err && <div className="reel-err"><p>This video could not be played</p><button className="btn primary" onClick={() => { setErr(false); setReady(false); setTries((t) => t + 1); }}>Retry</button></div>}
+      {err && <div className="reel-err"><p>{typeof err === 'string' ? err : 'This video could not be played'}</p><button className="btn primary" onClick={() => { setErr(false); setReady(false); setTries((t) => t + 1); }}>Retry</button></div>}
       {!err && <div className="reel-hit" onClick={onTap} />}
       <div className="reel-scrim" />
       {flash && <div key={flash.k} className="reel-flash" onAnimationEnd={() => setFlash(null)}>{flash.type === 'play' ? <IoPlay size={38} /> : <IoPause size={38} />}</div>}
@@ -527,7 +529,7 @@ export function Settings() {
 export function Help() {
   const q = [
     ['Who can see my posts?', 'Only the audience you pick for each post: Public, Friends or Only me. Check Settings → Default audience settings, or run Privacy Checkup.'],
-    ['How do I stay logged in safely?', 'Turn on two-step login in Settings → Password & security. Log in on a second phone and approve from the first.'],
+    ['How do I stay logged in safely?', 'Use a long password that you use nowhere else, and check Settings → Password & security for your devices and login alerts.'],
     ['How do I turn on Professional mode?', 'Settings → Professional mode → Switch to Professional. Then open Creator Dashboard from the Menu.'],
     ['How do I preview my profile as someone else?', 'Open your profile, tap the ⋯ menu and choose View as.'],
     ['How do I add a friend?', 'Tap Add Friend on the Friends page or on a profile.'],

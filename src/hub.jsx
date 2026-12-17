@@ -61,7 +61,7 @@ export const FEATURES = [
   { id: 'settings', name: 'Settings', cat: 'safe', icon: IoSettings, color: '#475569', to: '#/settings', about: 'Account, privacy, security, notifications and preferences.' },
   { id: 'privacycheck', name: 'Privacy Check', cat: 'safe', icon: IoShieldCheckmark, color: '#16A34A', to: '#/privacy-checkup', about: 'A guided review of who can see and contact you.' },
   { id: 'privacy', name: 'Privacy Center', cat: 'safe', icon: IoLockClosed, color: '#0A3DC4', to: '#/privacy', about: 'Your privacy controls and data in one place.' },
-  { id: 'security', name: 'Password & security', cat: 'safe', icon: IoLockClosed, color: '#00A86B', to: '#/security', cloud: true, about: 'Two-step login, devices, login alerts and sessions.' },
+  { id: 'security', name: 'Password & security', cat: 'safe', icon: IoLockClosed, color: '#00A86B', to: '#/security', cloud: true, about: 'Login code by e-mail, devices, login alerts and sessions.' },
   { id: 'visitors', name: 'Profile visitors', cat: 'safe', icon: IoEye, color: '#0EA5E9', to: '#/visitors', about: 'Who viewed your profile, and its privacy.' },
   { id: 'help', name: 'Help & support', cat: 'safe', icon: IoHelpCircle, color: '#475569', to: '#/help', about: 'Answers, and an assistant that knows where things are.' },
   { id: 'admin', name: 'Admin dashboard', cat: 'safe', icon: IoShieldCheckmark, color: '#7C3AED', to: '#/admin', cloud: true, staff: true, about: 'Reports, users and platform health for staff.' },
@@ -202,7 +202,7 @@ export function Dashboard() {
       {recent.length > 0 && <section className="card pad"><h4 className="hub-h">Continue where you left off</h4><div className="dash-grid">{recent.map((f) => { const I = f.icon; return <button key={f.id} className="dash-q" onClick={() => go(f.to)}><span className="set-ic" style={{ background: f.color }}><I size={22} color="#fff" /></span><small>{f.name}</small></button>; })}</div></section>}
       {user.cloud && <section className="card pad"><h4 className="hub-h">Privacy and security</h4>
         <button className="set-row" onClick={() => go('#/privacy-checkup')}><span className="set-tx"><b>Run Privacy Check</b><small>Review who can see and contact you</small></span></button>
-        <button className="set-row" onClick={() => go('#/security')}><span className="set-tx"><b>Password & security</b><small>Two-step login, devices, login alerts</small></span></button></section>}
+        <button className="set-row" onClick={() => go('#/security')}><span className="set-tx"><b>Password & security</b><small>Login code, devices, login alerts</small></span></button></section>}
       {sug.length > 0 && <section className="card pad"><h4 className="hub-h">You have not tried yet</h4>{sug.map((f) => <Tile key={f.id} f={f} st={st} />)}<small className="muted">Suggested from the features you have not opened. Nothing is tracked outside this phone.</small></section>}
     </div>
   );
@@ -211,7 +211,7 @@ export function Dashboard() {
 // ---------- Help assistant: answers come from the real feature list ----------
 export const HELP = [
   ['make my account private', 'hide profile lock private', 'Lock your profile: Settings → Privacy → Public profile (turn off), or run Privacy Check.', '#/privacy-checkup'],
-  ['secure my account', 'security two step 2fa password protect', 'Turn on two-step login and review your devices in Password & security.', '#/security'],
+  ['secure my account', 'security login code email password protect', 'Use a long password and review your devices in Password & security.', '#/security'],
   ['change my password', 'password change', 'Settings → Accounts Center → Change password.', '#/settings/account'],
   ['create a group', 'group community make', 'Open Groups and tap Create.', '#/groups'],
   ['start group study', 'study group room class school', 'Create a School workspace in Workspace, invite classmates with the join code, then use Quizzes and the Study timer.', '#/work'],

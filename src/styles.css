@@ -630,10 +630,6 @@ input[role=switch]:focus-visible~.switch{outline:2px solid var(--blue);outline-o
 .ptr i{width:18px;height:18px;border-radius:50%;border:3px solid #cfdcff;border-top-color:#1F4FE0}
 .ptr.busy i{animation:ptrspin .7s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
-.phone-in{display:flex;flex-direction:column;gap:8px}
-.phone-row{display:flex;align-items:center;gap:8px}
-.phone-dial{font-weight:700;padding:0 12px;height:46px;display:grid;place-items:center;border-radius:12px;background:var(--tint);color:#1F4FE0}
-.phone-row .input{flex:1;min-width:0}
 .pv2-line{margin:4px 0 0;font-size:14px}
 
 .rl-tabs{flex:1;display:flex;justify-content:center;gap:22px}
@@ -657,7 +653,7 @@ input[role=switch]:focus-visible~.switch{outline:2px solid var(--blue);outline-o
 .story-views,.story-del{z-index:6}
 
 .reel-side button.on{color:#3DDC84}
-.reel-follow{border-radius:10px;padding:0 14px;min-height:32px;margin-left:6px;backdrop-filter:blur(4px)}
+.reel-follow{border-radius:10px;padding:0 14px;min-height:32px;margin-left:6px;background:rgba(20,28,60,.55)}
 .repost-open{margin:4px 0 8px}
 .studio-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}.studio-box{background:var(--tint);border-radius:14px;padding:14px;display:flex;flex-direction:column}.studio-box b{font-size:26px;color:#1F4FE0}.studio-box span{font-size:13px;color:#5F6F91}
 .rl-auto{opacity:.7}.rl-auto.on{opacity:1;color:#3DDC84}
@@ -818,8 +814,6 @@ html.dark .why-line{background:var(--tint)}
 .viewas-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0757F5;color:#fff;padding:8px 14px;border-radius:14px;font-size:14px}
 .viewas-bar .btn{background:#fff;color:#0757F5;min-height:32px}
 
-.login-ask{position:fixed;inset:0;z-index:999;background:rgba(5,12,40,.6);display:grid;place-items:center;padding:20px}
-.login-ask .card{max-width:360px;width:100%}
 
 .pro-stats{text-align:center;margin:6px 0;font-size:15px}
 .pro-box{display:grid;gap:8px}

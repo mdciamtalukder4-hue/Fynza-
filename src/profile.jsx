@@ -11,9 +11,10 @@ import { ViewAsSheet, detailsAs } from './flows.jsx';
 import { Avatar, Sheet, toast, go, back, Empty, LocalNote, Badge, Video } from './ui.jsx';
 import { PostCard, canSee, StoryView, allSeen } from './feed.jsx';
 import * as api from './profileApi.js';
+import { AboutExtra } from './aboutx.jsx';
 import { rest } from './supabase.js';
 
-function EditProfile({ user, onClose }) {
+function EditProfile({ user, onClose, onMore }) {
   const [name, setName] = useState(user.name);
   const [bio, setBio] = useState(user.bio || '');
   const [avatar, setAvatar] = useState(user.avatar || '');
@@ -40,6 +41,7 @@ function EditProfile({ user, onClose }) {
       <label htmlFor="en">Name</label><input id="en" className="input" value={name} onChange={(e) => setName(e.target.value)} />
       <label htmlFor="eb">Bio</label><textarea id="eb" className="input" rows={3} maxLength={160} value={bio} onChange={(e) => setBio(e.target.value)} />
       <button className="btn primary big" onClick={save}>Save</button>
+      {onMore && <button className="btn ghost big" onClick={onMore}>Edit more details (work, education, places, links…)</button>}
     </Sheet>
   );
 }
@@ -350,7 +352,7 @@ export function Profile({ id }) {
       {friend ? <button className="btn ghost" onClick={() => { unfriend(id); toast('Removed from your friends list.'); }}><IoCheckmark /> Friends</button>
         : req && req.to === user.id ? <><button className="btn primary" onClick={() => acceptRequest(id)}>Confirm</button><button className="btn ghost" onClick={() => declineRequest(id)}>Delete</button></>
         : req ? <button className="btn ghost" onClick={() => { declineRequest(id); toast('Request cancelled.'); }}>Requested · Cancel</button>
-        : <button className="btn primary" onClick={() => { sendRequest(id); toast('Friend request sent.'); }}><IoPersonAdd /> Add Friend</button>}
+        : (u.pro || flags.pro) ? null : <button className="btn primary" onClick={() => { sendRequest(id); toast('Friend request sent.'); }}><IoPersonAdd /> Add Friend</button>}
       {!locked && (u.cloud ? <button className="btn ghost" onClick={async () => { const r = await openChatOnline(id); if (r.error) toast(r.error); else go('#/chat/' + r.id); }}><IoChatbubbleEllipses /> Message</button> : <button className="btn ghost" onClick={() => { if (mySettings(s, id).whoCanMessage === 'friends' && !friend) return toast('This user only accepts messages from friends.'); go('#/chat/' + openChat(id)); }}><IoChatbubbleEllipses /> Message</button>)}
       {!locked && <button className="btn ghost" onClick={() => toggleFollow(id)}>{following ? 'Following' : 'Follow'}</button>}
     </>
@@ -396,6 +398,8 @@ export function Profile({ id }) {
                 </div>
                 {shownDetails?.website && <div className="card pad pro-box"><b>Links</b><p className="pro-row"><IoLink size={18} /> <a href={/^https?:/.test(shownDetails.website) ? shownDetails.website : 'https://' + shownDetails.website} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); openExternal(shownDetails.website); }}>{shownDetails.website}</a></p></div>}
                 <div className="card pad pro-box"><b>Contact info</b><p className="pro-row"><IoChatbubbleEllipses size={18} /> FYNZA · @{u.username}</p></div>
+                {own && !asMode && online && <div className="card pad pro-box"><b>Your details</b><p className="muted">Edit what people see about you: work, education, places, links, family and life events.</p><button className="btn ghost" onClick={() => setEditD(true)}>Edit basic details</button></div>}
+                {online && <AboutExtra id={id} meId={user.id} own={own} online={online} asMode={asMode} />}
                 {posts.length ? posts.map((pp) => <PostCard key={pp.id} post={pp} />) : <Empty title="No posts" />}
               </>
             )}
@@ -404,6 +408,7 @@ export function Profile({ id }) {
               <>
                 <div className="card pad"><p><b>Name:</b> {u.name}</p><p><b>Username:</b> @{u.username}</p><p><b>Bio:</b> {u.bio || '—'}</p><p><b>Joined:</b> {fullTime(u.created)}</p></div>
                 {online && <DetailsCard d={shownDetails} own={own} onEdit={() => setEditD(true)} />}
+                {online && <AboutExtra id={id} meId={user.id} own={own} online={online} asMode={asMode} />}
               </>
             )}
             {cur === 'friends' && <FriendsTab id={id} own={own} u={u} s={s} friends={friends} />}
@@ -417,7 +422,7 @@ export function Profile({ id }) {
         {(fl === 'followers' ? followersL : followingL).length === 0 && <p className="muted">{fl === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</p>}
         {(fl === 'followers' ? followersL : followingL).map((x) => <a key={x.id} className="person" href={'#/profile/' + x.id} onClick={() => setFl(null)}><Avatar user={x} size={42} /><div className="grow"><b className="name">{x.name}</b><small className="muted" style={{ display: 'block' }}>@{x.username}</small></div></a>)}
       </Sheet>}
-      {edit && <EditProfile user={u} onClose={() => setEdit(false)} />}
+      {edit && <EditProfile user={u} onClose={() => setEdit(false)} onMore={u.cloud ? () => { setEdit(false); setTab(proView ? 'all' : 'about'); window.scrollTo(0, 0); toast('Tap Edit or Add on any section below.'); } : undefined} />}
       {editD && <EditDetails meId={user.id} d={details} onSaved={setDetails} onClose={() => setEditD(false)} />}
       {viewAs && <ViewAsSheet onClose={() => setViewAs(false)} onPreview={(w, nm) => { setViewAs(false); setAsName(nm || ''); setAsMode(w); setTab('posts'); window.scrollTo(0, 0); }} />}
       {viewSet && <ViewSettings meId={user.id} d={details} onSaved={setDetails} onClose={() => setViewSet(false)} />}

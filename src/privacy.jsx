@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { IoLockClosed, IoShieldCheckmark, IoDownload, IoTrash, IoBan, IoEye, IoGlobe, IoDocumentText, IoSettings, IoChevronForward } from 'react-icons/io5';
 import { useStore, me, mySettings, updateSettings, lockProfile } from './store.js';
-import { mfaFactors } from './supabase.js';
+import { loginPolicy } from './supabase.js';
 import { loadDetails, saveDetails } from './profileApi.js';
 import { toast, go, Toggle, Sheet } from './ui.jsx';
 import { Head } from './more.jsx';
@@ -39,7 +39,7 @@ export function PrivacyCheck() {
   const [started, setStarted] = useState(false);
   const [det, setD] = useDetails(user);
   const [mfa, setMfa] = useState(cloud ? null : undefined);
-  useEffect(() => { if (!cloud) return undefined; let on = true; mfaFactors().then((f) => on && setMfa(f.some((x) => x.status === 'verified'))).catch(() => on && setMfa(undefined)); return () => { on = false; }; }, [cloud]);
+  useEffect(() => { if (!cloud) return undefined; let on = true; loginPolicy().then((v) => on && setMfa(v === 'yes' || v === 'always')).catch(() => on && setMfa(undefined)); return () => { on = false; }; }, [cloud]);
   if (!user) return null;
   const fv = (det && det.field_vis) || {};
   const done = step >= STEPS.length;
@@ -54,7 +54,7 @@ export function PrivacyCheck() {
     ['Read receipts', st.showReadReceipts === false ? 'Off' : 'On'],
     ['Blocked people', String(blocked)],
     ['Personalised Smart feed', st.personalize === false ? 'Off' : 'On'],
-    ...(cloud ? [['Two-step login', mfa === null ? 'Checking…' : mfa === undefined ? 'Could not check' : mfa ? 'On' : 'Off']] : []),
+    ...(cloud ? [['Login code by e-mail', mfa === null ? 'Checking…' : mfa === undefined ? 'Could not check' : mfa ? 'On' : 'Off']] : []),
   ];
   return (
     <div className="stack"><Head title="Privacy Check" />
@@ -97,11 +97,11 @@ export function PrivacyCheck() {
         <Toggle on={st.personalize !== false} label="Personalised Smart feed" hint="Smart feed uses what you like and who you talk to to order posts. If off, Smart works like Latest." onChange={(v) => updateSettings({ personalize: v })} />
         <p className="muted">FYNZA uses your profile, posts, messages and the people you connect with to run the app. It does not use your contacts, location, SMS, microphone or camera unless you start a feature that needs it (voice message, photo).</p>
         <button className="btn" onClick={() => downloadMyInfo(s, user)}><IoDownload /> Download your information</button>
-        <button className="set-row" onClick={() => go('#/privacy')}><span className="set-tx"><b>Privacy Center</b><small>What we collect, why, and your choices</small></span><IoChevronForward color="#8A99B8" /></button>
+        <button className="set-row" onClick={() => go('#/privacy')}><span className="set-tx"><b>Privacy Center</b><small>Your privacy choices in one place</small></span><IoChevronForward color="#8A99B8" /></button>
       </section>}
 
       {started && step === 4 && <section className="card pad stack">
-        {cloud ? <div className="person"><span className={'pc-dot ' + (mfa ? 'ok' : 'warn')} aria-hidden="true">{mfa ? '✓' : mfa === null ? '…' : '!'}</span><div className="grow"><b>Two-step login</b><p className="muted">{mfa === null ? 'Checking…' : mfa === undefined ? 'Could not check right now.' : mfa ? 'On for your account.' : 'Off. It asks for a code from an authenticator app when you log in.'}</p></div>{mfa === false && <button className="btn primary sm" onClick={() => go('#/security')}>Set up</button>}</div> : <p className="muted">Security settings are available for online accounts.</p>}
+        {cloud ? <div className="person"><span className={'pc-dot ' + (mfa ? 'ok' : 'warn')} aria-hidden="true">{mfa ? '✓' : mfa === null ? '…' : '!'}</span><div className="grow"><b>Login code by e-mail</b><p className="muted">{mfa === null ? 'Checking…' : mfa === undefined ? 'Could not check right now.' : mfa ? 'On: a code is e-mailed to you when you log in on a new phone.' : 'Off for now. The FYNZA owner switches it on for everyone.'}</p></div></div> : <p className="muted">Security settings are available for online accounts.</p>}
         {cloud && <button className="set-row" onClick={() => go('#/security')}><span className="set-tx"><b>Devices and login activity</b><small>See where you are logged in and sign out other devices</small></span><IoChevronForward color="#8A99B8" /></button>}
         {cloud && <button className="set-row" onClick={() => go('#/settings/account')}><span className="set-tx"><b>Change password</b><small>Use a long password you do not use anywhere else</small></span><IoChevronForward color="#8A99B8" /></button>}
       </section>}
@@ -136,7 +136,7 @@ export function PrivacyCenter() {
   const R = (I, title, hint, onClick, color = '#0A3DC4') => <button className="set-row" onClick={onClick}><span className="set-ic" style={{ background: color }}><I size={20} color="#fff" /></span><span className="set-tx"><b>{title}</b><small>{hint}</small></span><IoChevronForward size={18} color="#8A99B8" /></button>;
   return (
     <div className="stack"><Head title="Privacy Center" />
-      <section className="card pad"><b>Your privacy, in one place</b><p className="muted">Privacy decides what people can see about you. Account security (passwords, two-step login, devices) is separate: see Settings → Security.</p></section>
+      <section className="card pad"><b>Your privacy, in one place</b><p className="muted">Privacy decides what people can see about you. Account security (passwords, login code, devices) is separate: see Settings → Security.</p></section>
       <section className="card set-group"><h4>Who can see what</h4>
         {R(IoShieldCheckmark, 'Privacy Check', 'A guided review in five steps', () => go('#/privacy-checkup'))}
         {R(IoGlobe, 'Profile visibility', st.profilePublic === false ? 'Locked: friends only' : 'Public', () => go('#/settings/privacy'), '#2DB2FF')}
@@ -144,7 +144,6 @@ export function PrivacyCenter() {
         {R(IoBan, 'Blocked accounts', blocked + ' blocked', () => go('#/settings/privacy'), '#D6334A')}
       </section>
       <section className="card set-group"><h4>Your data</h4>
-        {R(IoDocumentText, 'What FYNZA collects', 'And why, in plain words', () => setSheet('collect'), '#475569')}
         {R(IoDownload, 'Download your information', 'Profile, posts, stories and friends as a file', () => downloadMyInfo(s, user), '#475569')}
         {cloud && R(IoTrash, 'Delete or deactivate', 'Pause your account or remove it permanently', () => go('#/settings/account'), '#D6334A')}
       </section>
@@ -161,7 +160,6 @@ export function PrivacyCenter() {
         <details><summary>What happens when I delete a post?</summary><p className="muted">It is removed from FYNZA for everyone. Copies others made outside the app are not under our control.</p></details>
         <details><summary>What is the difference between privacy and security?</summary><p className="muted">Privacy controls what other people can see. Security protects your account from being used by someone else.</p></details>
       </section>
-      {sheet === 'collect' && <Sheet title="What FYNZA collects" onClose={() => setSheet('')}>{COLLECT.map(([a, b, c, d]) => <div key={a} className="faq"><b>{a}</b><p className="muted">{b}</p><p className="muted"><b>Why:</b> {c}</p><p className="muted"><b>Your control:</b> {d}</p></div>)}</Sheet>}
       {sheet === 'services' && <Sheet title="Connected services" onClose={() => setSheet('')}><p className="muted">FYNZA runs on Supabase (accounts, database, file storage) and Vercel (the website). When you use the AI Assistant, your message is sent to Google Gemini to write the reply. No ads or tracking services are connected.</p></Sheet>}
     </div>
   );

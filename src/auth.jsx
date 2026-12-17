@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { IoArrowBack, IoEye, IoEyeOff } from 'react-icons/io5';
-import { startLoginApproval, waitLoginApproval } from './store.js';
-import { register, login, loginMfa, cancelMfa, resendMfaCode, confirmPhoneCode, resendPhoneCode } from './store.js';
-import { isOnline, getConfig, validateConfig, testConnection, saveConfig, clearConfig, requestPasswordReset, finishRecovery, passwordProblems, requestPhoneReset, verifyPhoneOtp, normalizePhone, looksLikePhone, MIN_PW } from './supabase.js';
-import { LogoMark, Wordmark, go, Sheet, toast, PhoneInput } from './ui.jsx';
+import { register, login, loginWithCode, cancelLoginCode, resendLoginCodeMail, confirmSignupCode, resendSignupCodeMail } from './store.js';
+import { isOnline, getConfig, validateConfig, testConnection, saveConfig, clearConfig, requestPasswordReset, finishRecovery, passwordProblems, MIN_PW, MAX_PW } from './supabase.js';
+import { LogoMark, Wordmark, go, Sheet, toast } from './ui.jsx';
 
 // ---------- connect to the online database (Supabase) ----------
 export function ConnectSheet({ onClose }) {
@@ -93,33 +92,37 @@ function AuthFrame({ title, sub, children }) {
 
 function PwInput({ id, value, onChange, auto = 'current-password', placeholder, strength }) {
   const [show, setShow] = useState(false);
-  const lvl = strength ? (value.length >= 12 ? 3 : value.length >= 8 ? 2 : value.length >= 5 ? 1 : 0) : 0;
+  const lvl = strength ? (value.length >= 12 ? 3 : value.length >= 8 ? 2 : value.length >= 6 ? 1 : 0) : 0;
   return (
     <>
       <div className="pw-wrap">
         <input id={id} type={show ? 'text' : 'password'} autoComplete={auto} placeholder={placeholder} value={value} onChange={onChange} required />
         <button type="button" className="pw-toggle" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}>{show ? <IoEyeOff size={20} /> : <IoEye size={20} />}{show ? 'Hide' : 'Show'}</button>
       </div>
-      {strength && value && <small className={'pw-meter l' + lvl}>{['Too short', 'OK (5+ characters) — longer is safer', 'Good', 'Strong'][lvl]}</small>}
+      {strength && value && <small className={'pw-meter l' + lvl}>{['Too short', 'OK (6+ characters) — longer is safer', 'Good', 'Strong'][lvl]}</small>}
     </>
   );
 }
-function Seg({ value, onChange, items }) {
-  return <div className="seg" role="tablist">{items.map(([k, l]) => <button type="button" key={k} role="tab" aria-selected={value === k} className={value === k ? 'on' : ''} onClick={() => onChange(k)}>{l}</button>)}</div>;
-}
-function OtpStep({ phone, onDone, onBack, onVerify }) {
+const maskMail = (m) => String(m || '').replace(/^(.).*(@.*)$/, (x, a, b) => a + '•••' + b);
+// 6-digit e-mail code box, used for sign-up confirmation and for login
+function CodeStep({ email, intro, onVerify, onResend, onDone, onBack, backText = 'Change email', trustBox = false }) {
   const [code, setCode] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [note, setNote] = useState('');
-  const submit = async (e) => { e.preventDefault(); setBusy(true); setErr(''); const r = await onVerify(code); setBusy(false); if (r) setErr(r); else onDone(); };
-  const resend = async () => { setErr(''); setNote(''); const r = await resendPhoneCode(phone); if (r) setErr(r); else setNote('A new code was sent.'); };
+  const [trust, setTrust] = useState(true); const [wait, setWait] = useState(45);
+  useEffect(() => { if (wait <= 0) return undefined; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
+  const submit = async (e) => { e.preventDefault(); setBusy(true); setErr(''); const r = await onVerify(code, trust); setBusy(false); if (r) setErr(r); else onDone(); };
+  const resend = async () => { setErr(''); setNote(''); const r = await onResend(); if (r) setErr(r); else { setNote('A new code was sent.'); setWait(60); } };
   return (
     <form onSubmit={submit} className="form">
-      <label htmlFor="otp">6-digit code sent {phone.includes('@') ? 'by email' : 'by SMS'} to {phone}</label>
+      {intro && <p className="muted">{intro}</p>}
+      <label htmlFor="otp">6-digit code sent by email to {maskMail(email)}</label>
       <input id="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />
+      <small className="muted">Check the Spam / Promotions folder too. The code works for a short time only.</small>
+      {trustBox && <label className="row gap" style={{ alignItems: 'center' }}><input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} /> Do not ask again on this phone for 30 days</label>}
       {err && <div className="form-error" role="alert">{err}</div>}
       {note && <div className="form-ok" role="status">{note}</div>}
       <button className="btn primary big" disabled={busy || code.length < 4}>{busy ? 'Please wait…' : 'Verify'}</button>
-      <button type="button" className="btn link" onClick={resend}>Resend code</button>
-      <button type="button" className="btn link" onClick={onBack}>{phone.includes('@') ? 'Change email' : 'Change number'}</button>
+      <button type="button" className="btn link" disabled={wait > 0} onClick={resend}>{wait > 0 ? 'Send a new code in ' + wait + 's' : 'Send a new code'}</button>
+      <button type="button" className="btn link" onClick={onBack}>{backText}</button>
     </form>
   );
 }
@@ -128,43 +131,24 @@ export function Login() {
   const [f, setF] = useState({ id: '', pw: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [mfa, setMfa] = useState(null);
-  const [code, setCode] = useState('');
-  const [asked, setAsked] = useState(false);
-  useEffect(() => {
-    if (!mfa || mfa.type === 'phone') return undefined;
-    let on = true; let t;
-    startLoginApproval().then((id) => {
-      if (!on || !id) return; setAsked(true);
-      const tick = async () => { const r = await waitLoginApproval(); if (!on) return; if (r === 'done') go('#/feed'); else if (r === 'denied') { setAsked(false); setErr('The login was blocked on your other phone.'); } else t = setTimeout(tick, 2000); };
-      t = setTimeout(tick, 2000);
-    });
-    return () => { on = false; clearTimeout(t); };
-  }, [mfa]);
+  const [step, setStep] = useState(null); // { email, policy } while the e-mail code is asked
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr('');
-    const r = mfa ? await loginMfa(code) : await login(f.id, f.pw); setBusy(false);
-    if (r && r.mfa) setMfa(r.mfa); else if (r) setErr(r); else go('#/feed');
+    const r = await login(f.id, f.pw); setBusy(false);
+    if (r && r.code) setStep(r.code); else if (r) setErr(r); else go('#/feed');
   };
-  if (mfa) return (
-    <AuthFrame title="Two-step verification" sub={mfa.type === 'phone' ? 'We sent a 6-digit code by text message to ' + (mfa.phone ? mfa.phone.replace(/.(?=.{3})/g, '•') : 'your phone') + '.' : 'Enter the login code from FYNZA on the phone where you turned 2FA on: Settings, Security, Login code.'}>
-      {asked && <div className="card pad" style={{ marginBottom: 12 }}><b>Check your other phone</b><p className="muted">We asked the phone where you are already logged in to approve this login. Open FYNZA there and tap Approve. This page continues by itself.</p></div>}
-      <form onSubmit={submit} className="form">
-        <label htmlFor="mfc">Or type a code / recovery key</label>
-        <input id="mfc" autoComplete="one-time-code" maxLength={48} value={code} onChange={(e) => setCode(mfa.type === 'phone' ? e.target.value.replace(/\D/g, '') : e.target.value.replace(/[^A-Za-z2-7\d\s-]/g, ''))} required autoFocus />
-        {mfa.type !== 'phone' && <small className="muted">No other phone? Paste the recovery key you saved when you turned on 2FA. This phone will then make the codes by itself.</small>}
-        {err && <div className="form-error" role="alert">{err}</div>}
-        <button className="btn primary big" disabled={busy || code.replace(/[\s-]/g, '').length < 6}>{busy ? 'Please wait…' : 'Verify'}</button>
-        {mfa.type === 'phone' && <button type="button" className="btn link" onClick={async () => { const m = await resendMfaCode(); setErr(m || ''); if (!m) toast('Code sent again.'); }}>Send the code again</button>}
-        <button type="button" className="btn link" onClick={() => { cancelMfa(); setMfa(null); setCode(''); }}>Cancel</button>
-      </form>
+  if (step) return (
+    <AuthFrame title="Check your email" sub="For your safety FYNZA sent a login code to your email.">
+      <CodeStep email={step.email} trustBox={step.policy === 'yes'} backText="Cancel"
+        onVerify={(c, t) => loginWithCode(c, t)} onResend={resendLoginCodeMail} onDone={() => go('#/feed')}
+        onBack={() => { cancelLoginCode(); setStep(null); setF((x) => ({ ...x, pw: '' })); }} />
     </AuthFrame>
   );
   return (
     <AuthFrame title="Welcome back" sub="Log in to your FYNZA account.">
       <form onSubmit={submit} className="form">
-        <label htmlFor="lid">{isOnline() ? 'Email' : 'Email, phone or username'}</label>
-        <input id="lid" autoComplete="username" placeholder={isOnline() ? 'you@example.com' : 'you@example.com or +14155550123'} value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })} required />
+        <label htmlFor="lid">{isOnline() ? 'Email' : 'Email or username'}</label>
+        <input id="lid" autoComplete="username" placeholder="you@example.com" value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })} required />
         <label htmlFor="lpw">Password</label>
         <PwInput id="lpw" value={f.pw} onChange={(e) => setF({ ...f, pw: e.target.value })} />
         {err && <div className="form-error" role="alert">{err}</div>}
@@ -177,45 +161,16 @@ export function Login() {
 }
 
 export function Forgot() {
-  const [mode, setMode] = useState('email');
-  const [email, setEmail] = useState(''); const [phone, setPhone] = useState(''); const [code, setCode] = useState(''); const [pw, setPw] = useState('');
-  const [step, setStep] = useState(1); const [done, setDone] = useState(false); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const bad = passwordProblems(pw);
+  const [email, setEmail] = useState(''); const [done, setDone] = useState(false); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const sendEmail = async (e) => { e.preventDefault(); setBusy(true); setErr(''); try { await requestPasswordReset(email); setDone(true); } catch (x) { setErr(x.status === 429 ? 'Too many attempts. Try again in a while.' : x.message); } setBusy(false); };
-  const sendSms = async (e) => {
-    e.preventDefault(); setErr('');
-    const ph = normalizePhone(phone); if (!ph) return setErr('Enter your phone number with country code, e.g. +14155550123.');
-    setBusy(true); try { await requestPhoneReset(ph); setPhone(ph); setStep(2); } catch (x) { setErr(x.message); } setBusy(false);
-  };
-  const finishSms = async (e) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    try { await verifyPhoneOtp(phone, code); await finishRecovery(pw); toast('Password changed. Log in with your new password.'); go('#/login'); }
-    catch (x) { setErr(x.message); }
-    setBusy(false);
-  };
   return (
-    <AuthFrame title="Reset password" sub="Choose how to recover your account.">
-      {mode === 'email' ? (done ? <div className="form-ok" role="status">If an account exists for this email, a reset link has been sent. Check your email. <a href="#/login">Log in</a></div> : (
+    <AuthFrame title="Reset password" sub="We will email you a link to choose a new password.">
+      {done ? <div className="form-ok" role="status">If an account exists for this email, a reset link has been sent. Check your email (and Spam). <a href="#/login">Log in</a></div> : (
         <form onSubmit={sendEmail} className="form">
           <label htmlFor="fe">Email</label>
           <input id="fe" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           {err && <div className="form-error" role="alert">{err}</div>}
           <button className="btn primary big" disabled={busy}>{busy ? 'Please wait…' : 'Send reset link'}</button>
-        </form>)) : step === 1 ? (
-        <form onSubmit={sendSms} className="form">
-          <label htmlFor="fp">Phone number </label>
-          <PhoneInput id="fp" value={phone} onChange={setPhone} required />
-          {err && <div className="form-error" role="alert">{err}</div>}
-          <button className="btn primary big" disabled={busy}>{busy ? 'Please wait…' : 'Send SMS code'}</button>
-        </form>) : (
-        <form onSubmit={finishSms} className="form">
-          <label htmlFor="fc">Code sent by SMS to {phone}</label>
-          <input id="fc" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required />
-          <label htmlFor="fnp">New password</label>
-          <PwInput id="fnp" auto="new-password" value={pw} onChange={(e) => setPw(e.target.value)} strength />
-          {pw && bad.length > 0 && <small className="muted">Needs: {bad.join(', ')}</small>}
-          {err && <div className="form-error" role="alert">{err}</div>}
-          <button className="btn primary big" disabled={busy || bad.length > 0 || code.length < 4}>{busy ? 'Please wait…' : 'Change password'}</button>
         </form>)}
       <p className="center"><a href="#/login">Back to log in</a></p>
     </AuthFrame>
@@ -240,8 +195,7 @@ export function ResetPassword() {
 }
 
 export function Register() {
-  const [f, setF] = useState({ name: '', username: '', email: '', phone: '', password: '', bd: '', bm: '', by: '', gender: '' });
-  const [by, setBy] = useState('email');
+  const [f, setF] = useState({ name: '', username: '', email: '', password: '', bd: '', bm: '', by: '', gender: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState('');
@@ -250,12 +204,12 @@ export function Register() {
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr('');
     const birthday = f.by && f.bm && f.bd ? `${f.by}-${String(f.bm).padStart(2, '0')}-${String(f.bd).padStart(2, '0')}` : '';
-    const r = await register({ ...f, birthday, email: by === 'email' ? f.email : '', phone: by === 'phone' ? f.phone : '' }); setBusy(false);
+    const r = await register({ ...f, birthday }); setBusy(false);
     if (r?.otp) setOtp(r.otp); else if (r?.info) setInfo(r.info); else if (r) setErr(r); else go('#/feed');
   };
   if (otp) return (
-    <AuthFrame title="Verify your phone" sub="Enter the code we sent you by SMS.">
-      <OtpStep phone={otp} onVerify={(c) => confirmPhoneCode(c, otp)} onDone={() => go('#/feed')} onBack={() => setOtp('')} />
+    <AuthFrame title="Verify your email" sub="We sent a 6-digit code to your email. Type it here to finish creating your account.">
+      <CodeStep email={otp} onVerify={(c) => confirmSignupCode(c, otp)} onResend={() => resendSignupCodeMail(otp)} onDone={() => go('#/feed')} onBack={() => setOtp('')} />
     </AuthFrame>
   );
   return (
@@ -265,14 +219,9 @@ export function Register() {
         <input id="rn" autoComplete="name" value={f.name} onChange={up('name')} required />
         <label htmlFor="ru">Username</label>
         <input id="ru" autoComplete="username" placeholder="yourname" value={f.username} onChange={up('username')} required />
-        {by === 'email' ? (<>
-          <label htmlFor="re">Email</label>
-          <input id="re" type="email" autoComplete="email" value={f.email} onChange={up('email')} required />
-        </>) : (<>
-          <label htmlFor="rph">Phone number </label>
-          <PhoneInput id="rph" value={f.phone} onChange={(v) => setF((x) => ({ ...x, phone: v }))} required />
-          <small className="muted">We will text you a code to verify this number.</small>
-        </>)}
+        <label htmlFor="re">Email</label>
+        <input id="re" type="email" autoComplete="email" value={f.email} onChange={up('email')} required />
+        <small className="muted">We will email you a 6-digit code to confirm it.</small>
         <label>Date of birth</label>
         <div className="dob">
           <select aria-label="Month" className="input" value={f.bm} onChange={up('bm')} required><option value="">Month</option>{['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>
@@ -283,7 +232,7 @@ export function Register() {
         <label>Gender</label>
         <div className="gender">{[['female', 'Female'], ['male', 'Male'], ['custom', 'Custom'], ['none', 'Prefer not to say']].map(([v, l]) => <label key={v} className={'gopt' + (f.gender === v ? ' on' : '')}><input type="radio" name="gender" value={v} checked={f.gender === v} onChange={up('gender')} required />{l}</label>)}</div>
         <label htmlFor="rp">Password</label>
-        <PwInput id="rp" auto="new-password" placeholder={'At least ' + MIN_PW + ' characters'} value={f.password} onChange={up('password')} strength />
+        <PwInput id="rp" auto="new-password" placeholder={'At least ' + MIN_PW + ' characters (up to ' + MAX_PW + ')'} value={f.password} onChange={up('password')} strength />
         {err && <div className="form-error" role="alert">{err}</div>}
         {info && <div className="form-ok" role="status">{info} <a href="#/login">Log in</a></div>}
         <p className="muted tiny">By tapping Sign up you agree to FYNZA's Terms and Privacy Policy.</p>

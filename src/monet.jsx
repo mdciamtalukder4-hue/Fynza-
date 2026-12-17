@@ -2,9 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { IoShieldCheckmark, IoLockClosed, IoMegaphone, IoCash, IoRibbon, IoTime } from 'react-icons/io5';
 import { useStore, me, timeAgo, fullTime, logout, report } from './store.js';
 import * as cloud from './cloud.js';
-import { isOnline, uploadFile, passwordProblems, changePassword, logoutAllDevices, mfaFactors, mfaStartEnroll, mfaFinishEnroll, mfaSendCode, mfaDisable, sessionAal, getSession } from './supabase.js';
-import { totpCode, secondsLeft, getKey, saveKey, dropKey } from './totp.js';
-import { toast, Empty, Sheet, go, Badge, PhoneInput } from './ui.jsx';
+import { isOnline, uploadFile, passwordProblems, changePassword, logoutAllDevices, loginPolicy, isTrustedDevice, forgetTrustedDevice, getSession } from './supabase.js';
+import { toast, Empty, Sheet, go, Badge } from './ui.jsx';
 import { Head } from './more.jsx';
 
 // ---------- shared helpers ----------
@@ -74,47 +73,20 @@ function PasswordBox() {
   );
 }
 
-export function TwoFactor({ onDone }) {
-  const [list, , reload] = useLoad(mfaFactors, []);
-  const [busy, setBusy] = useState(false); const [code, setCode] = useState(''); const [left, setLeft] = useState(secondsLeft()); const [key, setKey] = useState(''); const [fresh, setFresh] = useState('');
-  const verified = (list || []).filter((f) => f.status === 'verified');
+// FYNZA has no authenticator app and no SMS. The extra login step is a 6-digit code that is e-mailed to the account's own address.
+// The owner switches it on in Admin → System, so this card only reports what is set and lets a person forget "this phone".
+function LoginCodeInfo() {
+  const [p, setP] = useState(null); const [, bump] = useState(0);
+  useEffect(() => { let on = true; loginPolicy().then((v) => on && setP(v)).catch(() => on && setP(undefined)); return () => { on = false; }; }, []);
   const uid = getSession()?.user?.id || '';
-  useEffect(() => { setKey(getKey(uid)); }, [uid, list]);
-  useEffect(() => {
-    if (!key) return undefined;
-    let on = true; const tick = async () => { setLeft(secondsLeft()); const c = await totpCode(key); if (on) setCode(c); };
-    tick(); const t = setInterval(tick, 1000); return () => { on = false; clearInterval(t); };
-  }, [key]);
-  const turnOn = async () => {
-    setBusy(true);
-    try {
-      const f = await mfaStartEnroll('totp'); const secret = f.totp?.secret; if (!secret) throw new Error('Could not start 2FA.');
-      await mfaFinishEnroll(f.id, await totpCode(secret)); saveKey(uid, secret); setFresh(secret); setKey(secret);
-      toast('2FA is on.'); reload(); onDone && onDone();
-    } catch (e) { toast(e.message); }
-    setBusy(false);
-  };
-  const off = async (id) => { if (!confirm('Turn off 2FA? Your account will be less secure.')) return; try { await mfaDisable(id); dropKey(uid); setKey(''); setFresh(''); toast('2FA turned off.'); reload(); } catch (e) { toast(e.message); } };
-  const copy = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copied.'); } catch (e) { toast('Press and hold to copy.'); } };
+  const on = p === 'yes' || p === 'always';
   return (
-    <section className="card pad"><b>Two-step login (2FA)</b>
-      <p className="muted">When 2FA is on, a password alone cannot open your account. FYNZA makes the login code itself, so you do not need an SMS or any other app.</p>
-      {verified.length > 0 ? (
-        <>
-          <p><IoShieldCheckmark color="#16A34A" /> 2FA is on.</p>
-          {key ? (
-            <div className="card pad" style={{ textAlign: 'center' }}>
-              <small className="muted">Your login code (use it when you log in on another phone or computer)</small>
-              <div style={{ fontSize: 34, letterSpacing: 6, fontWeight: 800 }}>{code.slice(0, 3)} {code.slice(3)}</div>
-              <small className="muted">New code in {left}s. On this phone FYNZA fills it in for you.</small>
-            </div>
-          ) : <p className="muted">This phone does not hold the key for this account. Log in codes can only be shown on the phone where 2FA was turned on. If you saved your recovery key, you can still log in on another device with an authenticator app.</p>}
-          {fresh && <div className="card pad"><b>Save your recovery key</b><p className="muted">If you ever lose this phone, this key is the only way to make login codes again. Copy it and keep it somewhere safe.</p><div className="row gap"><code style={{ wordBreak: 'break-all', userSelect: 'all' }}>{fresh}</code><button className="btn ghost sm" onClick={() => copy(fresh)}>Copy</button></div></div>}
-          {verified.map((f) => <button key={f.id} className="btn ghost danger" onClick={() => off(f.id)}>Turn off 2FA</button>)}
-        </>
-      ) : (
-        <button className="btn primary big" disabled={busy} onClick={turnOn}>{busy ? 'Turning on…' : 'Turn on 2FA'}</button>
-      )}
+    <section className="card pad"><b>Login code by e-mail</b>
+      <p className="muted">When this is on, FYNZA e-mails a 6-digit code to your own email address whenever your password is used to log in on a phone that FYNZA does not know. A stolen password alone is then not enough. FYNZA does not use SMS or any authenticator app.</p>
+      {p === null ? <p className="muted">Checking…</p> : p === undefined ? <p className="muted">Could not check right now.</p> : on
+        ? <p><IoShieldCheckmark color="#16A34A" /> On for your account{p === 'always' ? '. Admin accounts need the code every time.' : '.'}</p>
+        : <p className="muted">Off for now. It will start for everyone when the FYNZA owner switches it on.</p>}
+      {p === 'yes' && isTrustedDevice(uid) && <button className="btn ghost" onClick={() => { forgetTrustedDevice(uid); bump((n) => n + 1); toast('Done. This phone will ask for the e-mail code again.'); }}>Ask for the code again on this phone</button>}
     </section>
   );
 }
@@ -162,7 +134,7 @@ export function SecurityPage() {
         <Head title="Security" />
         <section className="card pad"><b>Your security</b><p className="muted">Passwords are stored encrypted (hashed); we never see them. 5 wrong login attempts lock the account for 15 minutes. Private messages are encrypted in transit (HTTPS) and protected by access control in the database — but end-to-end encryption is not available yet.</p></section>
         <PasswordBox />
-        <TwoFactor />
+        <LoginCodeInfo />
         <ActiveSessions />
         <section className="card pad"><b>Logout from all devices</b><p className="muted">If you suspect someone has accessed your account, press this, then change your password.</p>
           <button className="btn ghost danger" onClick={async () => { try { await logoutAllDevices(); logout(); go('#/'); } catch (e) { toast(e.message); } }}>Logout from all devices</button></section>
@@ -372,7 +344,7 @@ function CreatorInner({ user }) {
 
 // ---------- Hub + page insights ----------
 function MoneyHubOld() {
-  const items = [['#/verify', 'FYNZA Verified', 'Apply for the blue badge and check status', IoShieldCheckmark], ['#/ads', 'Advertiser dashboard', 'Campaigns, budget, analytics', IoMegaphone], ['#/creator', 'Creator dashboard', 'Eligibility, earnings, withdrawals', IoCash], ['#/security', 'Security', 'Password, 2FA, devices', IoLockClosed]];
+  const items = [['#/verify', 'FYNZA Verified', 'Apply for the blue badge and check status', IoShieldCheckmark], ['#/ads', 'Advertiser dashboard', 'Campaigns, budget, analytics', IoMegaphone], ['#/creator', 'Creator dashboard', 'Eligibility, earnings, withdrawals', IoCash], ['#/security', 'Security', 'Password, login code, devices', IoLockClosed]];
   return (
     <div className="stack">
       <Head title="Verified, Ads & Creators" />

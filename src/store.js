@@ -3,9 +3,7 @@
 // In Phase 3 this file is replaced by the real Supabase backend with the same functions.
 import { useSyncExternalStore } from 'react';
 import * as cloud from './cloud.js';
-import * as mfaApi from './supabase.js';
-import { totpCode, getKey, saveKey, uidFromToken } from './totp.js';
-import { rememberAccount, activateAccount, forgetAccount, detachSession, isOnline, cloudSignUp, cloudSignIn, cloudSignOut, usernameAvailable, validSession, fetchMyProfile, patchMyProfile, passwordProblems, mfaLoginVerify, mfaResend, verifyPhoneOtp, resendPhoneOtp, normalizePhone, looksLikePhone } from './supabase.js';
+import { rememberAccount, activateAccount, forgetAccount, detachSession, isOnline, cloudSignUp, cloudSignIn, cloudSignOut, usernameAvailable, validSession, fetchMyProfile, patchMyProfile, passwordProblems, verifySignupCode, resendSignupCode, verifyLoginCode, sendLoginCode } from './supabase.js';
 
 const KEY = 'fynza_v2';
 const DAY = 86400000;
@@ -93,13 +91,11 @@ export function timeAgo(t) {
 export const fullTime = (t) => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
 // ---------- auth ----------
-export async function register({ name, username, email = '', phone = '', password, birthday = '', gender = '' }) {
+export async function register({ name, username, email = '', password, birthday = '', gender = '' }) {
   name = name.trim(); username = username.trim().replace(/^@/, '').toLowerCase(); email = email.trim().toLowerCase();
-  const ph = phone.trim() ? normalizePhone(phone) : '';
   if (name.length < 2) return 'Name must be at least 2 characters.';
   if (!/^[a-z0-9_.]{3,20}$/.test(username)) return 'Username must be 3-20 characters; only a-z, 0-9, _ and . allowed.';
-  if (phone.trim()) { if (!ph) return 'Enter your phone number with country code, e.g. +14155550123.'; }
-  else if (!/^\S+@\S+\.\S+$/.test(email)) return 'Enter a valid email.';
+  if (!/^\S+@\S+\.\S+$/.test(email)) return 'Enter a valid email.';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday)) return 'Please choose your date of birth.';
   { const [by, bm, bd] = birthday.split('-').map(Number), d = new Date(by, bm - 1, bd), n = new Date();
     if (d.getFullYear() !== by || d.getMonth() !== bm - 1 || d.getDate() !== bd || by < 1900 || d > n) return 'Enter a real date of birth.';
@@ -107,14 +103,14 @@ export async function register({ name, username, email = '', phone = '', passwor
     if (age < 13) return 'You must be at least 13 years old to join FYNZA.'; }
   if (!gender) return 'Please choose your gender (or "Prefer not to say").';
   const bad = passwordProblems(password); if (bad.length) return 'Password needs: ' + bad.join(', ');
-  if (isOnline()) return cloudRegister({ name, username, email, phone: ph, password, birthday, gender });
+  if (isOnline()) return cloudRegister({ name, username, email, password, birthday, gender });
   const users = Object.values(state.users);
   if (users.some((u) => u.username === username)) return 'This username is already taken.';
-  if (ph ? users.some((u) => u.phone === ph) : users.some((u) => u.email === email)) return 'An account with this email or phone already exists.';
+  if (users.some((u) => u.email === email)) return 'An account with this email already exists.';
   const hash = await sha(password);
   const id = 'u_' + uid();
   set((s) => {
-    s.users = { ...s.users, [id]: { id, name, username, email, phone: ph, hash, bio: '', avatar: '', cover: '', created: now() } };
+    s.users = { ...s.users, [id]: { id, name, username, email, hash, bio: '', avatar: '', cover: '', created: now() } };
     s.me = id;
     if (!s.demoOn && Object.values(s.users).filter((u) => !u.demo).length === 1) seedDemo(s, id);
   });
@@ -123,9 +119,8 @@ export async function register({ name, username, email = '', phone = '', passwor
 export async function login(emailOrUser, password) {
   const key = emailOrUser.trim().toLowerCase().replace(/^@/, '');
   if (isOnline()) return cloudLogin(key, password);
-  const ph = looksLikePhone(key) ? normalizePhone(key) : null;
-  const u = Object.values(state.users).find((x) => !x.demo && !x.cloud && (x.email === key || x.username === key || (ph && x.phone === ph)));
-  if (!u) return 'No account found for this email, phone or username.';
+  const u = Object.values(state.users).find((x) => !x.demo && !x.cloud && (x.email === key || x.username === key));
+  if (!u) return 'No account found for this email or username.';
   if ((await sha(password)) !== u.hash) return 'Wrong password.';
   set((s) => { s.me = u.id; });
   return null;
@@ -285,7 +280,7 @@ export async function searchPeopleOnline(term) {
 }
 export const sameWorld = (s, u) => !!u?.cloud === !!s.users[s.me]?.cloud;
 export const isCloudMe = (s = state) => !!s.users[s.me]?.cloud;
-let pendingPhone = null;
+let pendingSignup = null; // e-mail waiting for its sign-up code
 // Many people share a name, so names may repeat; only the @username must be unique. Suggest free ones.
 async function takenMsg(u) {
   const base = u.slice(0, 15), r = () => Math.floor(10 + Math.random() * 990);
@@ -294,78 +289,41 @@ async function takenMsg(u) {
   for (const c of tries) { try { if (await usernameAvailable(c)) free.push(c); } catch {} if (free.length >= 3) break; }
   return 'This username is taken (names can repeat, but each @username is unique).' + (free.length ? ' Try: ' + free.map((x) => '@' + x).join(', ') : '');
 }
-async function cloudRegister({ name, username, email, phone, password, birthday, gender }) {
+async function cloudRegister({ name, username, email, password, birthday, gender }) {
   try {
     if (!(await usernameAvailable(username))) return await takenMsg(username);
-    const r = await cloudSignUp({ email, phone, password, name, username, birthday, gender });
-    if (r.needsOtp) { pendingPhone = phone; return { otp: phone }; }
-    if (r.needsConfirm) { pendingPhone = email; return { otp: email }; } // email code (needs the Confirm-signup email template to contain {{ .Token }})
+    const r = await cloudSignUp({ email, password, name, username, birthday, gender });
+    if (r.needsConfirm) { pendingSignup = email; return { otp: email }; } // e-mail code (needs the Confirm-signup email template to contain {{ .Token }})
     const p = await fetchMyProfile();
     if (!p) return 'Account created but profile not found. Check that schema.sql has been run.';
     adopt(p, email); return null;
   } catch (e) { return e.message; }
 }
-// Step 2 of phone sign-up / phone recovery: the SMS code the user types in
-export async function confirmPhoneCode(code, phone = pendingPhone) {
-  try { await verifyPhoneOtp(phone, code); pendingPhone = null; return finishCloudLogin(phone); } catch (e) { return e.message; }
+// Step 2 of sign-up: the e-mail code the user types in
+export async function confirmSignupCode(code, email = pendingSignup) {
+  try { await verifySignupCode(email, code); pendingSignup = null; return finishCloudLogin(email); } catch (e) { return e.message; }
 }
-export async function resendPhoneCode(phone = pendingPhone) { try { await resendPhoneOtp(phone); return null; } catch (e) { return e.message; } }
+export async function resendSignupCodeMail(email = pendingSignup) { try { await resendSignupCode(email); return null; } catch (e) { return e.message; } }
 async function cloudLogin(key, password) {
   try {
     const r = await cloudSignIn(key, password);
-    if (r?.mfa && r.mfa.type === 'totp') { // this phone holds the key: no typing needed
-      const secret = getKey(uidFromToken(r.mfa.token));
-      if (secret) { try { await mfaLoginVerify(r.mfa.factorId, r.mfa.token, await totpCode(secret)); return finishCloudLogin(key); } catch (e) { /* fall back to typing the code */ } }
-    }
-    if (r?.mfa) { pendingMfa = { ...r.mfa, email: key }; return { mfa: { type: r.mfa.type, phone: r.mfa.phone } }; }
+    if (r?.code) { pendingLogin = { email: r.code.email, policy: r.code.policy }; return { code: { email: r.code.email, policy: r.code.policy } }; }
     return finishCloudLogin(key);
   } catch (e) { return e.message; }
 }
-let pendingMfa = null;
-// the new phone asks the logged-in phone to approve the login (no typing)
-export async function startLoginApproval() {
-  if (!pendingMfa) return null;
-  try { const row = await mfaApi.createLoginRequest(pendingMfa.token); pendingMfa.reqId = row.id; return row.id; } catch (e) { return null; }
-}
-export async function waitLoginApproval() {
-  if (!pendingMfa?.reqId) return 'none';
+// Login step 2: the 6-digit code that was e-mailed (only when the owner switched "login by e-mail code" on)
+let pendingLogin = null;
+export async function loginWithCode(code, trust = false) {
+  if (!pendingLogin) return 'Please log in again.';
   try {
-    const r = await mfaApi.readLoginRequest(pendingMfa.token, pendingMfa.reqId);
-    if (!r) return 'none';
-    if (r.status === 'denied') return 'denied';
-    if (r.status === 'approved' && r.code) {
-      await mfaLoginVerify(pendingMfa.factorId, pendingMfa.token, r.code);
-      const k = pendingMfa.email; mfaApi.dropLoginRequest(pendingMfa.token, pendingMfa.reqId); pendingMfa = null; await finishCloudLogin(k); return 'done';
-    }
-    return 'wait';
-  } catch (e) { return 'wait'; }
+    await verifyLoginCode(pendingLogin.email, code, { trust: trust && pendingLogin.policy === 'yes' });
+    const k = pendingLogin.email; pendingLogin = null; return finishCloudLogin(k);
+  } catch (e) { return e.message; }
 }
-let asking = false;
-export async function checkLoginAsk() {
-  const meId = state.me; const u = state.users[meId];
-  if (asking || !u?.cloud || !getKey(meId)) return;
-  if (state.loginAsk && Date.now() - new Date(state.loginAsk.created_at).getTime() < 5 * 60000) return;
-  asking = true;
-  try { const [row] = await mfaApi.pendingLoginRequests(); if (row) set((s) => { s.loginAsk = row; }); } catch (e) { /* ignore */ } finally { asking = false; }
-}
-export async function answerLogin(ok) {
-  const row = state.loginAsk; if (!row) return;
-  set((s) => { s.loginAsk = null; });
-  try { await mfaApi.answerLoginRequest(row.id, ok ? 'approved' : 'denied', ok ? await totpCode(getKey(state.me)) : null); return true; } catch (e) { errorHandler('Could not answer: ' + e.message); return false; }
-}
-export async function loginMfa(code) {
-  if (!pendingMfa) return 'Please log in again.';
-  try {
-    let c = String(code).trim();
-    const recovery = c.replace(/[\s-]/g, '').toUpperCase();
-    if (recovery.length >= 16) { c = await totpCode(recovery); try { await mfaLoginVerify(pendingMfa.factorId, pendingMfa.token, c); saveKey(uidFromToken(pendingMfa.token), recovery); } catch (e2) { return 'That recovery key is not correct.'; } const k0 = pendingMfa.email; pendingMfa = null; return finishCloudLogin(k0); }
-    await mfaLoginVerify(pendingMfa.factorId, pendingMfa.token, c); const k = pendingMfa.email; pendingMfa = null; return finishCloudLogin(k); }
-  catch (e) { return /expired|invalid|incorrect/i.test(e.message) ? 'Wrong or expired code. Try again.' : e.message; }
-}
-export const cancelMfa = () => { pendingMfa = null; };
-export async function resendMfaCode() {
-  if (!pendingMfa) return 'Please log in again.';
-  try { await mfaResend(pendingMfa.factorId, pendingMfa.token); return null; } catch (e) { return e.message; }
+export const cancelLoginCode = () => { pendingLogin = null; };
+export async function resendLoginCodeMail() {
+  if (!pendingLogin) return 'Please log in again.';
+  try { await sendLoginCode(pendingLogin.email); return null; } catch (e) { return e.status === 429 ? 'Wait one minute before asking for another code.' : e.message; }
 }
 async function finishCloudLogin(key) {
   try {
@@ -382,7 +340,7 @@ export async function initCloud() {
   if (!ses) { set((s) => { s.me = null; }); return; }
   try { const p = await fetchMyProfile(); if (p) adopt(p, u.email); } catch (e) { /* offline: keep local copy */ }
   if (!pollTimer) pollTimer = setInterval(() => { if (!document.hidden && state.me && state.users[state.me]?.cloud) refreshAll(); }, 15000);
-  if (!reactTimer) reactTimer = setInterval(() => { if (!document.hidden) { refreshReactions(); checkLoginAsk(); } }, 5000);
+  if (!reactTimer) reactTimer = setInterval(() => { if (!document.hidden) { refreshReactions(); } }, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshAll(); refreshReactions(); } });
 }
 let pollTimer = null, reactTimer = null;
@@ -494,6 +452,7 @@ export const clearVisits = () => {
 // ---------- friends / follow / block ----------
 const fail = (msg) => (e) => { errorHandler(msg + e.message); refreshSocial(); };
 export function sendRequest(to) {
+  if (state.users[to]?.pro) { errorHandler('This is a Professional account. You can follow it, but you cannot send a friend request.'); return Promise.resolve(); }
   if (state.users[to]?.cloud) {
     set((s) => { if (!requestBetween(s, s.me, to) && !areFriends(s, s.me, to)) s.requests = [...s.requests, { from: s.me, to, time: now() }]; });
     return track(cloud.requestFriend(state.me, to)).catch(fail('Request failed: '));

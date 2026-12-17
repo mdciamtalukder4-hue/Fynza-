@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore, me, mySettings, updateSettings, lockProfile } from './store.js';
-import { mfaFactors } from './supabase.js';
+import { loginPolicy } from './supabase.js';
 import { loadDetails, saveDetails } from './profileApi.js';
 import { toast, LocalNote } from './ui.jsx';
 import { Head } from './more.jsx';
@@ -18,7 +18,7 @@ export function PrivacyCheckup() {
   useEffect(() => {
     if (!cloud) return undefined;
     let on = true;
-    mfaFactors().then((f) => on && setMfa(f.some((x) => x.status === 'verified'))).catch(() => on && setMfa(undefined));
+    loginPolicy().then((v) => on && setMfa(v === 'yes' || v === 'always')).catch(() => on && setMfa(undefined));
     return () => { on = false; };
   }, [cloud]);
   if (!user) return null;
@@ -37,8 +37,8 @@ export function PrivacyCheckup() {
     );
   }
   const showMfa = cloud && mfa !== undefined;
-  const total = rows.length + (showMfa ? 1 : 0);
-  const score = rows.filter((r) => r.ok).length + (showMfa && mfa ? 1 : 0);
+  const total = rows.length;
+  const score = rows.filter((r) => r.ok).length;
   return (
     <div className="stack">
       <Head title="Privacy Checkup" />
@@ -60,8 +60,7 @@ export function PrivacyCheckup() {
       {showMfa && (
         <section className="card pad pc-row">
           <span className={'pc-dot ' + (mfa ? 'ok' : 'warn')} aria-hidden="true">{mfa ? '✓' : mfa === null ? '…' : '!'}</span>
-          <div className="grow"><b>Two-factor authentication</b><p className="muted">{mfa === null ? 'Checking…' : mfa ? '2FA is on for your account.' : '2FA is off. Turn it on with one tap for stronger protection.'}</p></div>
-          {mfa === false && <a className="btn primary sm" href="#/security">Set up 2FA</a>}
+          <div className="grow"><b>Login code by e-mail</b><p className="muted">{mfa === null ? 'Checking…' : mfa ? 'On: a code is e-mailed to you when you log in on a new phone.' : 'Off for now. The FYNZA owner switches it on for everyone.'}</p></div>
         </section>
       )}
     </div>

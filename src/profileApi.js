@@ -30,8 +30,19 @@ export function cleanWebsite(v) {
   try { const u = new URL(v); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) return null; return u.href; } catch (e) { return null; }
 }
 export async function saveDetails(meId, d) {
-  const row = { user_id: meId, work: d.work.trim(), education: d.education.trim(), current_city: d.current_city.trim(), hometown: d.hometown.trim(), relationship: d.relationship, website: d.website, birthday: d.birthday || null, country: d.country || '', field_vis: d.field_vis || {}, details_visibility: d.details_visibility, friends_visibility: d.friends_visibility };
+  const t = (x) => String(x || '').trim();
+  const row = { user_id: meId, work: t(d.work), education: t(d.education), current_city: t(d.current_city), hometown: t(d.hometown), relationship: d.relationship || '', website: d.website || '', birthday: d.birthday || null, country: d.country || '', field_vis: d.field_vis || {}, details_visibility: d.details_visibility, friends_visibility: d.friends_visibility };
   await rest('profile_details?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: row });
+  return row;
+}
+// extra About sections (v64): { data, vis } or null. Others only get the sections their relationship allows (server side).
+export async function loadExtra(id) {
+  const r = await rpc('get_profile_extra', { p_id: id });
+  return r && typeof r === 'object' ? r : null;
+}
+export async function saveExtra(meId, data, vis) {
+  const row = { user_id: meId, data, vis, updated_at: new Date().toISOString() };
+  await rest('profile_extra?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: row });
   return row;
 }
 export async function loadFriends(id) { return rpc('profile_friends', { p_user: id }); }
