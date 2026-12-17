@@ -163,8 +163,8 @@ export function Login() {
   return (
     <AuthFrame title="Welcome back" sub="Log in to your FYNZA account.">
       <form onSubmit={submit} className="form">
-        <label htmlFor="lid">{isOnline() ? 'Email or phone number' : 'Email, phone or username'}</label>
-        <input id="lid" autoComplete="username" placeholder="you@example.com or +14155550123" value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })} required />
+        <label htmlFor="lid">{isOnline() ? 'Email' : 'Email, phone or username'}</label>
+        <input id="lid" autoComplete="username" placeholder={isOnline() ? 'you@example.com' : 'you@example.com or +14155550123'} value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })} required />
         <label htmlFor="lpw">Password</label>
         <PwInput id="lpw" value={f.pw} onChange={(e) => setF({ ...f, pw: e.target.value })} />
         {err && <div className="form-error" role="alert">{err}</div>}

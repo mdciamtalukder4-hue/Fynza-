@@ -3,7 +3,7 @@ import { HelpAsk, openTour, matchFeatures, matchHelp, available } from './hub.js
 import { useEffect, useRef, useState } from 'react';
 import { collectionsOf, saveCollections } from './spaces.jsx';
 import {
-  IoPeople, IoImages, IoBriefcase, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoCalendar, IoTime, IoList, IoSparkles, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
+  IoPeople, IoImages, IoBriefcase, IoPeopleCircle, IoFlag, IoPlayCircle, IoBookmark, IoStorefront, IoCalendar, IoTime, IoList, IoSparkles, IoCompass, IoEye, IoSettings, IoHelpCircle, IoLogOut, IoChevronForward, IoAdd, IoSend, IoImage,
   IoHeart, IoHeartOutline, IoArrowBack, IoEyeOff, IoTrash, IoBan, IoSearch, IoVideocam, IoShieldCheckmark, IoPlay, IoVolumeHigh, IoVolumeMute, IoChatbubbleOutline, IoShareSocialOutline, IoPause, IoEllipsisHorizontal, IoMusicalNotes,
   IoPlaySkipForward, IoStatsChart, IoBookmarkOutline, IoPaperPlaneOutline, IoPersonAdd, IoPerson, IoLinkOutline, IoSpeedometerOutline, IoInformationCircleOutline, IoCheckmarkCircleOutline, IoCloseCircleOutline, IoAlertCircleOutline,
 } from 'react-icons/io5';
@@ -370,6 +370,7 @@ export function MenuPage() {
   return (
     <div className="stack mn-top">
       <a className="card mn-prof" href={'#/profile/' + user.id}><Avatar user={user} size={52} /><div className="grow"><b>{user.name}</b><small className="muted" style={{ display: 'block' }}>View your profile</small></div><IoChevronForward className="chev" /></a>
+      <a className="card mn-prof" href="#/explore"><span className="m-ic" style={{ background: 'linear-gradient(145deg,#0B5BD3bb,#0B5BD3)' }}><IoCompass size={20} color="#fff" /></span><span className="grow"><b>Explore FYNZA</b><small className="muted" style={{ display: 'block' }}>Guided tour of every feature</small></span><IoChevronForward color="#8A99B8" /></a>
       <a className="card mn-prof" href="#/features"><span className="m-ic" style={{ background: 'linear-gradient(145deg,#7C3AEDbb,#7C3AED)' }}><IoSparkles size={20} color="#fff" /></span><b className="grow">{t('All features')}</b><IoChevronForward color="#8A99B8" /></a>
       <div className="mn-grid">
         {tiles.map(([l, h, I, c, n]) => <a key={l} className="mn-tile" href={h}><span className="m-ic" style={{ background: 'linear-gradient(145deg,' + c + 'bb,' + c + ')' }}><I size={20} color="#fff" /></span><span>{t(l)}</span>{n > 0 && <i className="badge">{n}</i>}</a>)}

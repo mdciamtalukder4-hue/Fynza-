@@ -6,7 +6,7 @@ import { World } from './world.jsx';
 import { Learn } from './learn.jsx';
 import { Life } from './life.jsx';
 import { Tools, Universe } from './tools.jsx';
-import { Dashboard, FeatureHub, CommandCenter, trackRoute, Tour } from './hub.jsx';
+import { Dashboard, FeatureHub, Explore, CommandCenter, trackRoute, Tour } from './hub.jsx';
 import { PrivacyCenter, PrivacyCheck } from './privacy.jsx';
 import { StudyTimer } from './study.jsx';
 import { Challenges } from './challenges.jsx';
@@ -194,6 +194,7 @@ export default function App() {
     case 'dashboard': page = <Dashboard />; break;
     case 'command': page = <CommandCenter />; break;
     case 'features': page = <FeatureHub />; break;
+    case 'explore': page = <Explore />; break;
     case 'privacy': page = <PrivacyCenter />; break;
     case 'pro': page = <ProFlow />; break;
     case 'help': page = <Help />; break;
