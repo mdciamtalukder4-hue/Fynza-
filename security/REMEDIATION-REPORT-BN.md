@@ -1,6 +1,27 @@
 # FYNZA — Security & Functional Remediation Report (বাংলা)
 
-কাজের তারিখ: ২০২৬-১২-১৫ · রিপোর্ট: ২০২৬-১২-১৬
+কাজের তারিখ: ২০২৬-১২-১৫ · রিপোর্ট: ২০২৬-১২-১৬ (হালনাগাদ: ২০২৬-১২-১৬ রাত)
+
+## সহজ কথায় (প্রথমে এটুকু পড়লেই চলবে)
+
+**এই কাজটা কী?** অ্যাপের "তালা-চাবি" (নিরাপত্তা) ঠিক আছে কি না আমি আবার পরীক্ষা করেছি। যা ভাঙা পেলাম, নিজেই ঠিক করেছি।
+
+**ঠিক করা হয়ে গেছে (সার্ভারে এখনই চালু, নতুন APK ছাড়াই):**
+1. **যেকোনো মানুষ অন্যের প্রতিষ্ঠান (organization) মুছে দিতে পারত** — সবচেয়ে বড় ভুল ছিল। বন্ধ করেছি (v54)।
+2. **লগইন না করা অচেনা লোক ডাটাবেসের কিছু টেবিলে হাত দিতে পারত** — অতিরিক্ত অনুমতি তুলে নিয়েছি (v55)।
+3. **কেউ বারবার ভুল পাসওয়ার্ড দিলে এখন শুধু সেই লোকটার ঠিকানা কিছুক্ষণ আটকায়, আসল মালিকের লগইন আটকায় না** (v56, v57)।
+4. **শুধু বন্ধুদের জন্য দেওয়া পোস্ট/স্টোরির ছবি-ভিডিও ফাইল অন্য লোক সরাসরি পড়তে পারত** — এখন পারবে না; বন্ধু/ক্লোজ ফ্রেন্ড/লেখক ঠিকমতো দেখে (v59)। এটা আগের রিপোর্টে "প্রয়োগ করিনি" ছিল, এখন প্রয়োগ করেছি ও টেস্ট করেছি।
+5. **মডারেশন-স্কোরার ভুল করে "skill you" কে হুমকি ধরত** — ঠিক করেছি (v58); এখন বাংলিশ হুমকি/গালির ছোট তালিকাও যোগ হয়েছে (v60) — এটা শুধু অ্যাডমিনকে "দেখো" বলে, নিজে কাউকে ব্যান করে না।
+6. **AI চ্যাট (Gemini) এক প্রশ্নে গুগলকে ১৮+ বার ডাকতে পারত (ধীর + খরচ)** — এখন সর্বোচ্চ ৮ বার (ai-chat v11)। লাইভ AI উত্তর আমি এখান থেকে পরীক্ষা করতে পারিনি।
+7. **লগইন পাতায় "ফোন নম্বর" লেখা ছিল, অথচ SMS সার্ভিস নেই** — এখন অনলাইন লগইনে শুধু "Email" লেখা থাকে (নতুন APK-তে আসবে)।
+
+**নতুন APK লাগবে (অ্যাপের কোড বদলেছে, আপনার ফোনে এখনো নেই):** স্টোরিতে ভিডিও আপলোড, "Explore FYNZA" গাইডেড ট্যুর, লগইনের লেখা।
+
+**আপনার সিদ্ধান্ত/কাজ লাগবে (আমি নিজে করিনি):** পাসওয়ার্ড ন্যূনতম ৮ করব কি না; পুরনো SMS অংশ মোছার অনুমতি; Supabase-এ "Leaked password protection" চালু; admin `siam`-এর recovery key সেভ আছে কি না।
+
+**সৎ কথা:** আসল ফোনে কিছুই পরীক্ষা হয়নি। যা "Verified" লেখা আছে তা আমি ডাটাবেসে/স্বয়ংক্রিয় টেস্টে নিজে চালিয়ে দেখেছি। অ্যাপকে "সম্পূর্ণ নিরাপদ" বলছি না।
+
+---
 এই রিপোর্টে অ্যাপকে "সম্পূর্ণ নিরাপদ" বলা হয়নি। যা আমি নিজে চালিয়ে দেখেছি শুধু সেটাই **Verified**। আমার কাজের জায়গা (sandbox) থেকে Supabase-এর লাইভ অ্যাপ/ফোন/ইন্টারনেট API চালানো যায় না, তাই লাইভ ফোন-টেস্ট **একটাও হয়নি**।
 
 Status শব্দ: **Verified Fixed** (ঠিক করে নিজে টেস্ট করেছি) · **Fixed but Not Tested** · **Not Fixed** · **Not Verified** · **Requires Owner Action**
@@ -18,12 +39,12 @@ Status শব্দ: **Verified Fixed** (ঠিক করে নিজে টে
 | 5 | 2FA | **Not Verified** (আসল লগইনে কখনো পরীক্ষা হয়নি); admin 2FA-র অবস্থা আগের তথ্যের চেয়ে ভিন্ন, নিচে |
 | 6 | Session management | Code-review Safe; **Not Verified** (দুই ডিভাইসে পরীক্ষা নেই) |
 | 7 | SMS legacy রিপোর্ট | রিপোর্ট দেওয়া হয়েছে; **কিছুই মোছা হয়নি** — আপনার অনুমতি লাগবে |
-| 8 | Guardian মডারেশন | ১টি false-positive **Verified Fixed**; আরও দুর্বলতা **Not Fixed** (তালিকা নিচে) |
-| 9 | Gemini `ai-chat` | Auth/secret/quota Safe by code review; CORS ইত্যাদি **Not Fixed**; আসল উত্তর/গতি **Not Verified** |
-| 10 | Storage buckets | ১টি **সত্যিকারের গোপনীয়তা-ফাঁক প্রমাণিত (friends-only পোস্টের ফাইল)**; সমাধান তৈরি ও টেস্ট করা, **প্রয়োগ করা হয়নি** (আপনার অনুমতি ও ফোন-টেস্ট দরকার) |
+| 8 | Guardian মডারেশন | false-positive **Verified Fixed** (v58); কিছু বাংলিশ হুমকি/গালি যোগ **Verified** (v60); বাকি দুর্বলতা **Not Fixed** (তালিকা নিচে) |
+| 9 | Gemini `ai-chat` | Auth/secret/quota Safe by code review; Google-কল সীমা ৮ **Fixed but Not Tested** (v11; সীমা মক-টেস্টে Verified); CORS `*` ও `detail` রেখেছি (কারণ নিচে); আসল উত্তর/গতি **Not Verified** |
+| 10 | Storage buckets | **সত্যিকারের গোপনীয়তা-ফাঁক (friends-only পোস্ট/স্টোরির ফাইল) প্রমাণিত ছিল → v59 প্রয়োগ, লাইভ ডাটাবেসে Verified Fixed**; আসল ফোন/অ্যাপ দিয়ে ফিডের মিডিয়া দেখা **Not Verified** |
 
 লাইভ ডাটাবেসে যা বদলেছি (সবগুলোর rollback ফাইল আছে, ইউজারের কোনো ডেটা মোছা হয়নি):
-`v54` org_delete ফিক্স · `v55` anon/excess grants প্রত্যাহার · `v56` + `v57` login-lock · `v58` guardian শব্দ-সীমা।
+`v54` org_delete ফিক্স · `v55` anon/excess grants প্রত্যাহার · `v56` + `v57` login-lock · `v58` guardian শব্দ-সীমা · **`v59` storage posts/stories পড়ার নিয়ম** · **`v60` guardian বাংলিশ তালিকা**; Edge function `ai-chat` v10 → **v11**।
 ফাইলগুলো: `security/backup-2026-12-15/` (rollback) ও `security/applied-2026-12-15/` (যা প্রয়োগ হয়েছে)।
 **ব্যাকআপের সীমা:** শুধু metadata ব্যাকআপ (grants, policies, ফাংশন)। সারির (row) ডেটার ব্যাকআপ নেই — কারণ কোনো ডেটা বদলানো/মোছা হয়নি।
 
@@ -84,7 +105,7 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 - **কোডে যা আছে:** Supabase TOTP; অ্যাপের ভেতরেই কোড তৈরি (`src/totp.js`, বাইরের authenticator অ্যাপ লাগে না); চালু করার সময় recovery key একবার দেখানো হয় (আসলে TOTP secret); "অন্য ফোনে Approve" পথ (`login_requests`)। লগইনে TOTP বা recovery key দিলে এই ফোন নিজে কোড বানায়।
 - **DB-তে আজকের অবস্থা (Verified, query করে):** ৩ জন ইউজার, ৩টি verified TOTP factor, **০টি phone factor**, ০ জনের ফোন নম্বর। admin role আছে `siam`-এর (verified TOTP আছে, ২০২৬-১২-০৯)। `fynza` অ্যাকাউন্ট **admin নয়** (role = user) এবং তারও verified TOTP আছে (২০২৬-১২-১৩)। `require_admin_mfa = true` — admin ফাংশনে 2FA-সেশন (aal2) বাধ্যতামূলক।
 - **তাই আগের তথ্য হালনাগাদ:** পুরনো তালিকায় "fynza admin-এ 2FA বন্ধ" লেখা ছিল। আজকের DB বলছে admin হলো `siam`, তার 2FA আছে। আপনি যদি `fynza`-কেই admin ভাবেন, তাহলে বলুন, role বদলের সিদ্ধান্ত আপনার।
-- **ভাঙা SMS পথ:** সাইন-আপে "ফোন নম্বর" অপশন, ফোনে লগইন, ফোনে পাসওয়ার্ড-রিসেট এবং ফোন-2FA চ্যালেঞ্জ — UI-তে পৌঁছানো যায়, কিন্তু SMS gateway নেই, তাই কোড আসবে না (SMS provider কনফিগ আমি দেখতে পারি না — Not Verified)। 2FA চালু করার UI শুধু TOTP দেয় (কোড দেখে নিশ্চিত)।
+- **ভাঙা SMS পথ (আজ আবার কোড পড়ে দেখলাম):** সাইন-আপের "ফোন নম্বর" অংশ ও ফোনে পাসওয়ার্ড-রিসেট কোডে আছে কিন্তু **স্ক্রিনে পৌঁছানোর কোনো বোতাম নেই** (অচল কোড; `by`/`mode` কখনো "phone" হয় না — টেস্টেও ফোন-অপশন দেখা যায়নি)। একমাত্র দৃশ্যমান ভুল ছিল অনলাইন লগইনের "Email or phone number" লেখা — এটা এখন "Email" (নতুন APK-তে আসবে; টেস্টে Verified)। ফোন-2FA চ্যালেঞ্জ শুধু যার phone factor আছে তার জন্য; কারও নেই (০টি)। 2FA চালু করার UI শুধু TOTP দেয়। SMS provider কনফিগ আমি দেখতে পারি না — Not Verified।
 - **ঝুঁকি/দুর্বলতা:** (১) TOTP secret ফোনের localStorage-এ সাধারণ লেখায় থাকে — একই ফোন দখল হলে সেশন + secret দুটোই যায়; debug APK-তে WebView debugging চালু থাকায় ঝুঁকি বাড়ে। (২) অ্যাপ ডেটা মুছলে/ফোন হারালে একমাত্র উপায় recovery key; সার্ভারে ব্যাকআপ কোড নেই। (৩) আসল ফোনে 2FA-লগইন, aal2 টোকেন, admin ফাংশন — কিছুই কখনো আসল সেশনে পরীক্ষা হয়নি।
 - **ফলাফল:** **Not Verified**। "2FA কাজ করে" দাবি করছি না।
 - **আপনার করণীয়:** `siam` অ্যাকাউন্টের recovery key নিরাপদ জায়গায় সেভ আছে কি না নিশ্চিত করুন (হারালে admin আটকে যাবে)।
@@ -106,7 +127,7 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 | ক্লায়েন্ট কোড | `src/auth.jsx` (ফোন সাইন-আপ/রিসেট/OTP), `src/supabase.js` (`verifyPhoneOtp`, `requestPhoneReset`, ফোন-2FA শাখা), `src/store.js`, `src/admin.jsx` (ফোন কোড চ্যালেঞ্জ) |
 | Auth "Send SMS hook"/Phone provider | সেটিং আমি দেখতে পারি না — **Not Verified** |
 
-**প্রস্তাবিত পরিষ্কার-করা (আপনার অনুমতির পর, ধাপে ধাপে):** ধাপ ১ — UI থেকে ফোন অপশন সরানো (কম ঝুঁকি, নতুন APK লাগবে)। ধাপ ২ — `sms_gateway_keys`-এর সক্রিয় key revoke, তারপর ২টি table ও ৫টি ফাংশন drop (আগে backup)। ধাপ ৩ (আপনি) — Supabase Auth-এ Phone provider ও Send-SMS hook বন্ধ। **Status:** রিপোর্ট সম্পূর্ণ; পরিষ্কার-করা **Requires Owner Action (অনুমতি)**।
+**প্রস্তাবিত পরিষ্কার-করা (আপনার অনুমতির পর, ধাপে ধাপে):** ধাপ ১ — অচল ফোন-কোড (auth.jsx/ফোন-OTP শাখা) কোড থেকে সরানো (অ্যাপে কিছু দেখা যায় না, নতুন APK লাগবে; লগইনের লেখা আমি আগেই ঠিক করেছি)। ধাপ ২ — `sms_gateway_keys`-এর সক্রিয় key revoke, তারপর ২টি table ও ৫টি ফাংশন drop (আগে backup)। ধাপ ৩ (আপনি) — Supabase Auth-এ Phone provider ও Send-SMS hook বন্ধ। **Status:** রিপোর্ট সম্পূর্ণ; পরিষ্কার-করা **Requires Owner Action (অনুমতি)**।
 
 ## ৮. Guardian মডারেশন অডিট
 
@@ -128,24 +149,25 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 | "I want to end my life" | ০ | ০ | মডারেশন নয়, **সহায়তা-পথ দরকার** (আলাদা সিদ্ধান্ত) |
 
 - **যা বদলেছি (v58):** শুধু ইংরেজি বাক্যাংশ পুরো-শব্দ হতে হবে (`\m…\M`); বাংলা অপরিবর্তিত; নতুন নিয়ম/শাস্তি যোগ করিনি। Rollback: `rollback_guardian_eval.sql`। **ফলাফল:** false positive **Verified Fixed**।
-- **বাকি (Not Fixed):** Banglish/বানান-বিকৃতি/ফাঁক-দেওয়া গালি ধরা পড়ে না; ছবি/ভিডিও স্ক্যান হয় না; scam শব্দতালিকা ছোট; সতর্কীকরণ পোস্টে false positive; self-harm শব্দের জন্য কোনো পথ নেই; ব্যক্তিগত বার্তা পড়া হয় না (ইচ্ছাকৃত — গোপনীয়তা)। এসবের জন্য **মানব পর্যালোচনা সবসময় বজায় রাখা** জরুরি; অনিশ্চিত ক্ষেত্রে শাস্তি দেওয়া হচ্ছে না (Verified)।
+- **v60 (২০২৬-১২-১৬):** উচ্চ-নির্ভুলতার ছোট বাংলিশ তালিকা যোগ: হুমকি — `mere felbo, kete felbo, khun korbo, jane mere dibo, jane marbo`; গালি — `magir pola, khankir pola, haramjada, haramzada, shuorer bachcha, shuyorer bachha`। **Verified:** "tore mere felbo" → ৪, "tui magir pola" → ২, "ami tomake bhalobashi" → ০, "I will kill it at the gym" → ০। Rollback: `applied-2026-12-15/v60_guardian_banglish_ROLLBACK.sql`। সীমা: "mere felbe na" (না-বাচক) ভুল ধরতে পারে — তাই সিদ্ধান্ত সবসময় অ্যাডমিন নেয়।
+- **বাকি (Not Fixed):** বানান-বিকৃতি/ফাঁক-দেওয়া গালি এবং অন্য বাংলিশ শব্দ ধরা পড়ে না; ছবি/ভিডিও স্ক্যান হয় না; scam শব্দতালিকা ছোট; সতর্কীকরণ পোস্টে false positive; self-harm শব্দের জন্য কোনো পথ নেই; ব্যক্তিগত বার্তা পড়া হয় না (ইচ্ছাকৃত — গোপনীয়তা)। এসবের জন্য **মানব পর্যালোচনা সবসময় বজায় রাখা** জরুরি; অনিশ্চিত ক্ষেত্রে শাস্তি দেওয়া হচ্ছে না (Verified)।
 
-## ৯. Gemini `ai-chat` (edge function v10, আসল সোর্স পড়েছি)
+## ৯. Gemini `ai-chat` (edge function v10 পড়েছি → **v11 deploy করেছি**)
 
 | বিষয় | ফলাফল |
 |---|---|
 | লগইন/JWT | `verify_jwt: true`; ফাংশনও role/sub দেখে, লগইন ছাড়া ৪০১ — **Safe by code review** |
 | Secret | `GEMINI_API_KEY` ও service-role key শুধু সার্ভারের env-এ; ক্লায়েন্টে/APK-তে নেই — Verified (কোড) |
 | সীমা | দিনে ৩০ বার্তা (`ai_take_quota`, সার্ভারে); শেষ ১০ বার্তা × ৬০০০ অক্ষর; ছবি <২.৫MB; mode অনুমোদিত তালিকা থেকে; memory ১২০০ অক্ষর |
-| CORS | `Access-Control-Allow-Origin: *` — কুকি নয়, Bearer টোকেন লাগে, তাই ঝুঁকি কম; কড়া করা (শুধু `https://localhost` ও `fynza-os.vercel.app`) **Not Fixed** |
-| ত্রুটির বার্তা | ক্লায়েন্টে `detail` (মডেলের নাম + Google ত্রুটির ছোট অংশ, ৩০০ অক্ষর) যায় — সরানো উচিত **Not Fixed** |
-| বিস্তার (amplification) | এক কোটা-ইউনিটে ব্যর্থ হলে একাধিক মডেল × একাধিক thinking-অপশন ধরে সর্বোচ্চ ~১৮+ Google কল — এটাই ধীর হওয়ার সম্ভাব্য কারণও; কমানো উচিত **Not Fixed** |
+| CORS | `Access-Control-Allow-Origin: *` — কুকি নয়, Bearer টোকেন লাগে, তাই ঝুঁকি কম। **ইচ্ছে করে রেখেছি:** Android অ্যাপের WebView-র origin (`https://localhost`/`capacitor://localhost`) ঠিক না ধরলে AI অ্যাপে চিরতরে ভেঙে যাবে, আর ফোনে পরীক্ষা করার উপায় নেই। Status: **Not Fixed (জেনেশুনে)** |
+| ত্রুটির বার্তা | ক্লায়েন্টে `detail` (মডেলের নাম + Google ত্রুটির ছোট অংশ, ৩০০ অক্ষর) যায়; তাতে কোনো key/secret নেই (কোডে দেখেছি) — ডিবাগের কাজে লাগে, তাই রাখলাম; ঝুঁকি কম |
+| বিস্তার (amplification) | আগে: এক কোটা-ইউনিটে ব্যর্থ হলে সর্বোচ্চ ~১৮+ Google কল। **এখন: প্রতি রিকোয়েস্টে সর্বোচ্চ ৮ (`MAX_GOOGLE_CALLS`)**; মডেল-তালিকা আনার (discover) কলে ৮ সেকেন্ডের timeout। **মক-টেস্টে Verified:** সবসময়-ব্যর্থ Google → ঠিক ৮ কল, তারপর ৫০২; সফল → ১ কল; JWT ছাড়া → ৪০১। লাইভে **Not Tested** |
 | ব্যর্থ উত্তরেও কোটা কাটে | হ্যাঁ (কোটা আগে কাটে) — ছোট সমস্যা |
 | প্রতি-মিনিট rate limit | নেই; অনেক অ্যাকাউন্ট বানিয়ে খরচ বাড়ানো সম্ভব (দৈনিক ৩০ × অ্যাকাউন্ট) |
 | ইনপুট মডারেশন | শুধু system prompt + Gemini-র নিজস্ব safety; আলাদা ফিল্টার নেই |
 | আসল উত্তর ও গতি | **Not Verified** (sandbox থেকে Google/Supabase পৌঁছানো যায় না) |
 
-লাইভ ফাংশন পরিবর্তন করিনি — ফোনে পরীক্ষা ছাড়া deploy করলে AI ভেঙে যেতে পারে; আপনি বললে উপরের চারটি ফিক্স একসাথে করব। **Status:** Not Fixed (hardening), core security Safe by code review।
+**যা বদলেছি:** শুধু কল-সীমা (+ discover timeout); `verify_jwt` true-ই আছে; সিস্টেম প্রম্পট, কোটা, মডেল-তালিকা অপরিবর্তিত। সোর্স: `security/applied-2026-12-15/ai-chat_index.ts`। Rollback: Supabase → Edge Functions → ai-chat → Version history থেকে v10। **Status:** কল-সীমা **Fixed but Not Tested (লাইভ)**; প্রতি-মিনিট limit ও ব্যর্থ উত্তরে কোটা-ফেরত **Not Fixed**; core security Safe by code review।
 
 ## ১০. Storage buckets
 
@@ -160,10 +182,11 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 - **Verified (rolled-back টেস্ট, storage.objects-এ):** অন্যের ফোল্ডারে ফাইল লেখা আটকায়; ডাটাবেসে সরাসরি DELETE আটকায় (নিজের ফাইল Storage API দিয়ে মোছা চলে কি না পরীক্ষা হয়নি); anon কিছুই পড়তে পারে না।
 - **Policy পড়ে দেখা (টেস্ট করিনি):** UPDATE policy নেই (ওভাররাইট নয়); `verify` bucket শুধু মালিক বা 2FA-সেশনের admin; `chat` ফাইল শুধু নিজের বা কথোপকথনের সদস্য।
 - **প্রমাণিত ফাঁক (গোপনীয়তা, Medium):** `posts` (এবং একই ধরনের `stories`) bucket-এর SELECT policy শুধু `bucket_id = 'posts'` — **যেকোনো লগইন-করা ইউজার** অন্যের **friends-only পোস্টের ছবি/ভিডিও ফাইল** list/sign করে পড়তে পারে, যদিও পোস্টের সারি RLS-এ লুকানো। শর্ত: ফাইলের পথ জানা/অনুমান করা (পথ = `ইউজার-id/র‍্যান্ডম`, তবে ফোল্ডার listing-এ ধরা যায় — টেস্টে A-এর ফোল্ডারের ফাইল গোনা গেছে)।
-- **সমাধান:** তৈরি ও টেস্ট করা: ফাইল পড়া যাবে শুধু লেখক বা যে পোস্ট দেখতে পারে (`can_view_post`)। rolled-back টেস্ট: **বন্ধু নয় → আটকায়; বন্ধু → দেখে; লেখক → দেখে; public প্রোফাইলের public পোস্ট → অন্যরা দেখে**। ফাইল: `security/proposed/storage_posts_select_PROPOSED.sql` ও `…_ROLLBACK.sql`।
-- **কেন প্রয়োগ করিনি:** এটা ফিডের সব ছবি/ভিডিও দেখানোর পথ। ফোনে ফিড পরীক্ষা ছাড়া চালালে সবার মিডিয়া ভাঙতে পারে। stories-এর জন্য সমতুল্য `can_view_story` এখনো লেখা হয়নি।
+- **সমাধান (v59, প্রয়োগ করা হয়েছে ২০২৬-১২-১৬):** `posts` ও `stories` bucket-এ পড়ার নিয়ম: নিজের ফোল্ডার **অথবা** এমন ফাইল যার পোস্ট/স্টোরি/হাইলাইট সারিটি ওই ইউজারের RLS-এ দেখা যায় (নিয়মটি নিজেই posts/stories-এর RLS মানে — তাই friends-only, ক্লোজ-ফ্রেন্ড, ২৪ ঘণ্টা, ব্লক সব নিজে থেকে প্রযোজ্য)। ৫টি partial index যোগ হয়েছে যাতে ফিড ধীর না হয়।
+- **Verified (লাইভ ডাটাবেসে, rolled-back টেস্ট):** বন্ধু নয় → friends-only পোস্টের ফাইল আটকায়; public পোস্ট → দেখে; স্টোরি (সবাই) + অডিও → দেখে; শুধু-ক্লোজ-ফ্রেন্ড স্টোরি → বন্ধু নয় আটকায়, ক্লোজ ফ্রেন্ড দেখে; মেয়াদ-শেষ স্টোরি → আটকায়; হাইলাইট → দেখে; বন্ধু → friends-only পোস্ট দেখে; ব্লক-করা ইউজার → কিছুই দেখে না; লেখক → সব দেখে; নিজের ফোল্ডারে আপলোড চলে; অন্যের ফোল্ডারে আপলোড আটকায়। ফাইল: `security/applied-2026-12-15/v59_storage_policies.sql` ও `…_ROLLBACK.sql`।
+- **সীমা:** আসল অ্যাপ/ফোনে ফিডের ছবি-ভিডিও এই নিয়মে ঠিক দেখায় কি না — **Not Verified** (ফোন-টেস্ট নেই)। কিছু মিডিয়া না দেখালে হুবহু লিখে পাঠান; rollback ফাইল তৈরি আছে।
 - **আসল upload/download (Storage API দিয়ে):** **Not Verified**। ক্লায়েন্ট ফাইলের আসল বিষয়বস্তু (magic bytes) যাচাই করে (কোডে Verified); সার্ভার শুধু ঘোষিত content-type মেলায়।
-- **Status:** **Not Fixed** — সমাধান তৈরি; অনুমতি + ফোন-টেস্ট লাগবে।
+- **Status:** **Verified Fixed (ডাটাবেস-স্তরে)**; ফোনে ফিড-মিডিয়া **Not Verified**।
 
 ---
 
@@ -203,7 +226,7 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 
 1. Supabase → Authentication-এ **Leaked password protection** চালু; ন্যূনতম পাসওয়ার্ড দৈর্ঘ্য সিদ্ধান্ত।
 2. `siam` (admin) অ্যাকাউন্টের **recovery key** সেভ আছে কি না নিশ্চিত করুন।
-3. **অনুমতি দিন** (হ্যাঁ/না): (ক) Storage `posts` policy কড়া করা + ফোনে ফিড পরীক্ষা, (খ) ai-chat hardening, (গ) SMS legacy পরিষ্কার (ধাপ ১–২), (ঘ) পাসওয়ার্ড ন্যূনতম ৮।
+3. **অনুমতি দিন** (হ্যাঁ/না): (ক) SMS legacy পরিষ্কার (ধাপ ১–২), (খ) পাসওয়ার্ড ন্যূনতম ৮। *(Storage v59 ও ai-chat কল-সীমা আমি করে ফেলেছি — নতুন APK ছাড়াই সার্ভারে চালু।)*
 4. Supabase Auth-এ Phone provider/Send-SMS hook বন্ধ (SMS পরিষ্কারের ধাপ ৩)।
 5. ফোনে অ্যাপ খুলে সব স্ক্রিন দেখুন; "permission denied" বা ভাঙা কিছু দেখলে হুবহু লেখা/স্ক্রিনশট পাঠান।
 6. Firebase `google-services.json`; Gmail App Password (Supabase Secret); Google Play account + release key; ভিডিও সার্ভিস।
@@ -213,5 +236,6 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 - APK এখনো **debug-signed ও debuggable** (Play Store-এর আগে release build লাগবে; আপনি Play Store প্রস্তুতি শুরু করতে বলেননি, তাই করিনি)।
 - নতুন grants/login-lock আসল ফোনের ট্রাফিকে পরীক্ষিত নয়।
 - RLS-এর প্রতিটি policy লাইন-ধরে পড়া হয়নি; SECURITY DEFINER-এর বড় অংশ শ্রেণিবিন্যাস + fuzz-ভিত্তিক।
-- 2FA, session, Gemini, Storage — আসল ফোন/লাইভ টেস্ট নেই।
+- 2FA, session, Gemini, Storage — আসল ফোন/লাইভ টেস্ট নেই (Storage-এর DB-নিয়ম ডাটাবেসে Verified, কিন্তু ফোনে ফিড দেখা নয়)।
+- স্টোরি-ভিডিও ও Explore FYNZA স্বয়ংক্রিয় টেস্টে (মক সার্ভার) পাস; আসল সার্ভার/ফোনে **Not Verified**; নতুন APK না বানালে ফোনে পৌঁছাবে না।
 - অ্যাপ "সম্পূর্ণ নিরাপদ" — এমন দাবি করা হচ্ছে না।
