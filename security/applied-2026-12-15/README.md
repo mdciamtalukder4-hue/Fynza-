@@ -13,5 +13,10 @@ Each has a rollback in ../backup-2026-12-15/ . None deletes user data. No row-da
 | v60 guardian_banglish | guardian_eval also recognises a few high-precision Banglish threats/abuse words (2026-12-16) | v60_guardian_banglish_ROLLBACK.sql |
 | ai-chat v11 (edge function, 2026-12-16) | At most 8 Google calls per request; 8 s timeout on model discovery. verify_jwt stays true. Source: ai-chat_index.ts | Supabase Dashboard -> Edge Functions -> ai-chat -> versions (v10) |
 
+| v61 pro_mode_follow_only (2026-12-17) | Pro-mode accounts: others can only Follow; friend requests to them are refused by the server. | v61_pro_mode_follow_only_ROLLBACK.sql |
+| v62 drop_sms_legacy (2026-12-17, owner said "sms muse fel") | Dropped tables `sms_outbox`, `sms_gateway_keys` and functions `_gw_ok`, `gateway_claim`, `gateway_report`, `gateway_stats`, `hook_send_sms`. Checked: 0 left. No user data inside them. | v62_drop_sms_legacy_ROLLBACK.sql (re-creates the structure, not old rows) |
+| v63 email_code_login (2026-12-17) | Login by e-mail code replaces authenticator/SMS. 3 TOTP factors set to `unverified` (reversible, not deleted). New settings `require_admin_mfa='false'`, `email_login_code='off'` (default OFF). New functions `_session_has_email_code`, `email_login_policy`, `admin_email_code_state`, `admin_set_email_login_code`; `is_admin_session` rewritten. `fynza` made role admin (admins: siam + fynza). | v63_email_code_login_ROLLBACK.sql |
+| v64 profile_extra (2026-12-17) | New table `profile_extra` (owner-only RLS, size limits) + RPC `get_profile_extra(uuid)` (per-section privacy) for the FB-style About sections; `export_my_data` now includes them. | v64_profile_extra_ROLLBACK.sql |
+
 v59 files: v59_storage_policies.sql, v59_storage_policies_ROLLBACK.sql.
 Full current text of the changed functions: current_functions.sql (v58 version of guardian_eval; v60 text is in v60_guardian_banglish.sql)

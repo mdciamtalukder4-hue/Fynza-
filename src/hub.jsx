@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IoHome, IoPeople, IoPlayCircle, IoChatbubbleOutline, IoSparkles, IoBookmark, IoImages, IoBriefcase, IoTime, IoCalendar, IoFlag, IoStatsChart,
   IoShieldCheckmark, IoLockClosed, IoSettings, IoHelpCircle, IoEye, IoList, IoPeopleCircle, IoSearch, IoStar, IoStarOutline, IoCreate, IoNotifications, IoRocket, IoStorefront, IoAdd, IoSchool, IoHardwareChip, IoVideocam, IoSettingsSharp, IoCheckmarkCircle, IoCompass, IoChevronForward,
@@ -7,6 +7,7 @@ import {
 import { useStore, me, mySettings, updateSettings } from './store.js';
 import { Avatar, go, Empty, toast } from './ui.jsx';
 import { Head } from './more.jsx';
+import { startSpotlight } from './spotlight.jsx';
 
 // ---------- Feature directory: every entry opens a page that really exists ----------
 export const CAT_ICON = { social: [IoPeople, '#1F5FE0'], edu: [IoSchool, '#0B5BD3'], work: [IoBriefcase, '#EA7B1E'], ai: [IoHardwareChip, '#6D3AE0'], media: [IoVideocam, '#E8195A'], events: [IoCalendar, '#16A34A'], groups: [IoPeopleCircle, '#5B3FD0'], safe: [IoSettingsSharp, '#1E2A4A'], fav: [IoStar, '#F5A300'], rec: [IoTime, '#0757F5'] };
@@ -43,7 +44,7 @@ export const FEATURES = [
   { id: 'skills', name: 'Skill exchange', cat: 'edu', icon: IoPeople, color: '#0891B2', to: '#/community/skill', cloud: true, about: 'Offer a skill you can teach or ask for one you want to learn.' },
   { id: 'life', name: 'My life tools', cat: 'work', icon: IoCreate, color: '#EA7B1E', to: '#/life', about: 'Journal, planner, goals and habits, recipes, family circle, resume, decision guide, mind map, drawing and AI business helpers.' },
   { id: 'tools', name: 'Smart tools', cat: 'work', icon: IoHardwareChip, color: '#475569', to: '#/tools', about: 'Calculator, unit converter, password tool, world clock, QR scanner, notes and calendar.' },
-  { id: 'explore', name: 'Explore FYNZA', cat: 'social', icon: IoCompass, color: '#0B5BD3', to: '#/explore', about: 'A guided tour of every feature, area by area, with a button to open each one. Your progress is saved.' },
+  { id: 'explore', name: 'Explore FYNZA', cat: 'social', icon: IoCompass, color: '#0B5BD3', to: '#/explore', about: 'A guided tour that lights up the real buttons on the real screens and explains each one.' },
   { id: 'universe', name: 'Feature Universe', cat: 'ai', icon: IoRocket, color: '#6D3AE0', to: '#/universe', about: 'See every feature with its real status: Available, In development, Planned or Unavailable.' },
   { id: 'requests', name: 'Feature requests', cat: 'ai', icon: IoCreate, color: '#EA7B1E', to: '#/community/request', cloud: true, about: 'Suggest features and vote “I want this too”.' },
   { id: 'rooms', name: 'Study rooms', cat: 'edu', icon: IoPeopleCircle, color: '#0B5BD3', to: '#/rooms', cloud: true, about: 'Study together: see who is focusing and chat in a room.' },
@@ -111,10 +112,22 @@ export const matchFeatures = (list, q) => {
 
 // ---------- Feature Hub ----------
 const QUICK_DEFAULT = ['feed', 'friends', 'reels', 'groups', 'events', 'saved'];
+// Remember where you were in All features (search word, category, scroll) so the phone's Back button from a feature returns to the same place.
+const HUB_KEY = 'fz_hub_state';
+export const resetHubState = () => { try { sessionStorage.removeItem(HUB_KEY); } catch (e) { /* ignore */ } };
+const readHub = () => { try { const o = JSON.parse(sessionStorage.getItem(HUB_KEY) || 'null'); if (o && Date.now() - (o.at || 0) < 30 * 60 * 1000) return o; } catch (e) { /* ignore */ } return { q: '', cat: null, view: null, y: 0 }; };
 export function FeatureHub() {
   const s = useStore(); const user = me(s); const st = mySettings(s);
   const list = useMemo(() => available(user), [user?.cloud, user?.role]); // eslint-disable-line
-  const [q, setQ] = useState(''); const [cat, setCat] = useState(null); const [view, setView] = useState(null);
+  const [init] = useState(readHub);
+  const [q, setQ] = useState(init.q || ''); const [cat, setCat] = useState(init.cat || null); const [view, setView] = useState(init.view || null);
+  const mem = useRef({}); mem.current = { q, cat, view };
+  useEffect(() => { // put the page back where it was (the list renders first, then we scroll)
+    if (!init.y) return undefined;
+    const a = setTimeout(() => window.scrollTo(0, init.y), 60); const b = setTimeout(() => window.scrollTo(0, init.y), 300);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []); // eslint-disable-line
+  useEffect(() => () => { try { sessionStorage.setItem(HUB_KEY, JSON.stringify({ ...mem.current, y: window.scrollY, at: Date.now() })); } catch (e) { /* ignore */ } }, []);
   const { recent, often } = useStats(list);
   const favs = favoritesOf(st).map((id) => list.find((f) => f.id === id)).filter(Boolean);
   const quick = (favs.length ? favs : QUICK_DEFAULT.map((id) => list.find((f) => f.id === id)).filter(Boolean)).slice(0, 6);
@@ -241,89 +254,22 @@ export function HelpAsk() {
   );
 }
 
-// ---------- Explore FYNZA (#/explore): guided tour of every feature, area by area ----------
-const exploreAreas = (user) => CATS.map(([c, label, sub]) => ({ c, label, sub, items: FEATURES.filter((f) => f.cat === c && f.id !== 'explore' && (!f.staff || ['admin', 'moderator', 'support'].includes(user?.role))) })).filter((a) => a.items.length);
-const doneOf = (st) => (st.exploreDone && typeof st.exploreDone === 'object' && !Array.isArray(st.exploreDone) ? st.exploreDone : {});
+// ---------- Explore FYNZA: a spotlight tour on the real screens (see spotlight.jsx) ----------
 function ExploreCard() {
-  const s = useStore(); const user = me(s); const st = mySettings(s);
-  const areas = exploreAreas(user); const n = areas.filter((a) => doneOf(st)[a.c]).length;
+  const s = useStore(); const st = mySettings(s);
+  const done = !!(st.exploreDone && typeof st.exploreDone === 'object' && st.exploreDone.tour);
   return (
-    <button className="card pad ex-card" onClick={() => go('#/explore')} aria-label="Open Explore FYNZA, the guided tour">
+    <button className="card pad ex-card" onClick={() => startSpotlight()} aria-label="Start Explore FYNZA, the guided tour">
       <span className="set-ic" style={{ background: '#0B5BD3' }}><IoCompass size={22} color="#fff" /></span>
-      <span className="set-tx"><b>Explore FYNZA</b><small>{n >= areas.length ? 'You explored every area. Tap to look again.' : n ? n + ' of ' + areas.length + ' areas explored. Tap to continue.' : 'Take a guided tour of everything you can do here.'}</small></span>
+      <span className="set-tx"><b>Explore FYNZA</b><small>{done ? 'You finished the tour. Tap to see it again.' : 'A guided tour that lights up the real buttons and explains each one.'}</small></span>
       <IoChevronForward color="#8A99B8" />
     </button>
   );
 }
-let exStep = -1;
+// #/explore (menu card, old links, end of the welcome tour): start the spotlight tour straight away
 export function Explore() {
-  const s = useStore(); const user = me(s); const st = mySettings(s);
-  const areas = exploreAreas(user); const done = doneOf(st);
-  const [step, setStep0] = useState(exStep); // -1 = overview, 0.. = one area at a time (kept when you open a feature and come back)
-  const setStep = (v) => { exStep = v; setStep0(v); };
-  const n = areas.filter((a) => done[a.c]).length; const total = areas.length;
-  const use = readUse(); const total_feat = areas.reduce((x, a) => x + a.items.length, 0); const tried = areas.reduce((x, a) => x + a.items.filter((f) => use[f.id]).length, 0);
-  const mark = (c) => { if (!done[c]) updateSettings({ exploreDone: { ...done, [c]: true } }); };
-  const first = Math.max(0, areas.findIndex((a) => !done[a.c]));
-  const Card = ({ f }) => {
-    const I = f.icon; const locked = f.cloud && !user?.cloud;
-    return (
-      <div className="hub-tile">
-        <button className="hub-open" disabled={locked} onClick={() => go(f.to)} aria-label={'Open ' + f.name}>
-          <span className="set-ic" style={{ background: f.color }}><I size={20} color="#fff" /></span>
-          <span className="set-tx"><b>{f.name}{use[f.id] && <span className="ex-done"> ✓ tried</span>}</b><small>{f.about}</small>{locked && <small className="ex-tag">Needs an online account</small>}</span>
-        </button>
-      </div>
-    );
-  };
-  if (step >= 0 && areas[step]) {
-    const a = areas[step]; const last = step === areas.length - 1;
-    return (
-      <div className="stack hub-page">
-        <div className="hub-hero"><button className="icon-btn" aria-label="Back to overview" onClick={() => setStep(-1)}>←</button>
-          <div className="grow"><h2>{a.label}</h2><p>{a.sub}</p></div><span className="hub-star" aria-hidden="true"><IoCompass size={40} color="#fff" /></span></div>
-        <div className="muted" style={{ textAlign: 'center' }}>Step {step + 1} of {total}</div>
-        <div className="ex-bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={step + 1}><i style={{ width: ((step + 1) / total) * 100 + '%' }} /></div>
-        <section className="card pad">{a.items.map((f) => <Card key={f.id} f={f} />)}</section>
-        <div className="row gap" style={{ justifyContent: 'space-between' }}>
-          <button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>← Back</button>
-          {last ? <button className="btn primary" onClick={() => { mark(a.c); setStep(-1); toast('Tour complete. You can open any feature again from here.'); }}>Finish</button>
-            : <button className="btn primary" onClick={() => { mark(a.c); setStep(step + 1); window.scrollTo(0, 0); }}>Next →</button>}
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="stack hub-page">
-      <div className="hub-hero"><button className="icon-btn" aria-label="Back" onClick={() => window.history.back()}>←</button>
-        <div className="grow"><h2>Explore FYNZA</h2><p>A guided tour of everything you can do</p></div><span className="hub-star" aria-hidden="true"><IoCompass size={40} color="#fff" /></span></div>
-      <section className="card pad">
-        <b>{n >= total ? 'You explored every area.' : n ? 'You explored ' + n + ' of ' + total + ' areas.' : 'Start here. It takes about two minutes.'}</b>
-        <div className="ex-bar" style={{ margin: '10px 0' }} role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={n}><i style={{ width: (n / total) * 100 + '%' }} /></div>
-        <small className="muted">{tried} of {total_feat} features opened on this phone. Each step shows what a feature does and has a button to open it.</small>
-        <div className="row gap" style={{ marginTop: 12 }}>
-          <button className="btn primary" onClick={() => setStep(n >= total ? 0 : first)}>{n >= total ? 'Take the tour again' : n ? 'Continue the tour' : 'Start the guided tour'}</button>
-          <button className="btn ghost" onClick={() => go('#/features')}>All features</button>
-        </div>
-      </section>
-      <section className="card pad">
-        <h4 className="hub-h">Areas</h4>
-        {areas.map((a, i) => { const [CI, cc] = CAT_ICON[a.c] || [IoCompass, '#0B5BD3']; return (
-          <button key={a.c} className="set-row" onClick={() => setStep(i)}>
-            <span className="set-ic" style={{ background: cc }}><CI size={20} color="#fff" /></span>
-            <span className="set-tx"><b>{a.label}{done[a.c] && <span className="ex-done"> ✓ explored</span>}</b><small>{a.sub} · {a.items.length} features</small></span>
-            <IoChevronForward color="#8A99B8" />
-          </button>); })}
-      </section>
-      <section className="card pad">
-        <h4 className="hub-h">More ways to find things</h4>
-        <button className="set-row" onClick={() => go('#/command')}><span className="set-tx"><b>Command Center</b><small>Type what you want to do and tap to go.</small></span><IoChevronForward color="#8A99B8" /></button>
-        <button className="set-row" onClick={() => go('#/universe')}><span className="set-tx"><b>Feature Universe</b><small>Every feature with its honest status: Available, In development, Planned or Unavailable.</small></span><IoChevronForward color="#8A99B8" /></button>
-        {user?.cloud && <button className="set-row" onClick={() => go('#/community/request')}><span className="set-tx"><b>Suggest a feature</b><small>Tell us what to build next and vote “I want this too”.</small></span><IoChevronForward color="#8A99B8" /></button>}
-        <button className="set-row" onClick={() => openTour()}><span className="set-tx"><b>Replay the welcome tour</b><small>The short first-time introduction.</small></span><IoChevronForward color="#8A99B8" /></button>
-      </section>
-    </div>
-  );
+  useEffect(() => { const t = setTimeout(startSpotlight, 50); return () => clearTimeout(t); }, []);
+  return <div className="stack"><p className="muted center" style={{ marginTop: 40 }}>Starting the tour…</p></div>;
 }
 
 // ---------- Optional first-time tour (skippable, can be opened again from Help) ----------

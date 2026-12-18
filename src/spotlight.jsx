@@ -1,0 +1,149 @@
+// "Explore FYNZA": a spotlight tour on the REAL screens. The screen goes dark, a hole is cut around the real button, and a card explains it.
+// It moves between the real pages by itself. Nothing is clicked for the user; Next / Back / Skip are the only controls.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useStore, me, mySettings, updateSettings } from './store.js';
+
+const KEY = 'fz_explore_step'; // last step id seen on this phone
+const q = (sel) => () => document.querySelector(sel);
+const byText = (sel, re) => () => [...document.querySelectorAll(sel)].find((e) => re.test((e.textContent || '').trim()));
+
+// One entry per step. find() returns the real element to light up (null/undefined -> the card is shown without a hole).
+// optional: skipped automatically when that element is not on the screen (for example "your first post" on an empty feed).
+export const stepsFor = (user) => [
+  { id: 'welcome', route: '#/feed', title: 'Welcome to FYNZA', text: 'This tour lights up the real buttons on the real screens and tells you what each one does. Tap Next to go on, or Skip any time. Nothing is changed while you tour.' },
+  { id: 'create', route: '#/feed', find: q('.top-actions .top-btn[aria-label="Create"]'), title: 'Create (+)', text: 'Tap + to write a post, add a photo or a video, share a story, make a poll or open Reels.' },
+  { id: 'search', route: '#/feed', find: q('.top-actions a[aria-label="Search"]'), title: 'Search', text: 'Find people, posts, groups and pages. You can also search for any FYNZA feature by name.' },
+  { id: 'messages', route: '#/feed', find: q('.top-actions a[aria-label="Message"]'), title: 'Messages', text: 'Private chats and group chats: text, photos, voice messages, folders and disappearing messages.' },
+  { id: 'notifs', route: '#/feed', find: q('.top-actions a[aria-label="Notifications"]'), title: 'Notifications', text: 'Reactions, comments, friend requests and security alerts appear here. The red number shows what is new.' },
+  { id: 'stories', route: '#/feed', find: q('.stories'), optional: true, title: 'Stories', text: 'Photos or short videos that disappear after 24 hours. Tap the first circle to add yours; tap a friend\u2019s circle to watch.' },
+  { id: 'composer', route: '#/feed', find: q('.card.composer'), optional: true, title: 'Write a post', text: 'Tap here to share what is on your mind. You choose who can see it: Public, Friends or only you.' },
+  { id: 'tab-friends', route: '#/feed', find: q('.tabbar a[href="#/friends"]'), title: 'Friends', text: 'Friend requests, people you may know and your friends list. Professional accounts are followed instead of added.' },
+  { id: 'tab-reels', route: '#/feed', find: q('.tabbar a[href="#/reels"]'), title: 'Reels', text: 'Short videos to watch, like, comment on and share. Swipe up for the next one.' },
+  { id: 'tab-groups', route: '#/feed', find: q('.tabbar a[href="#/groups"]'), title: 'Groups', text: 'Find, create and manage groups and communities for school, work, hobbies or family.' },
+  { id: 'tab-menu', route: '#/feed', find: q('.tabbar a[href="#/menu"]'), title: 'Menu', text: 'Everything else lives in Menu: your profile, all features, saved posts, settings and help. Let\u2019s open it.' },
+  { id: 'm-profile', route: '#/menu', find: q('a.mn-prof[href^="#/profile/"]'), title: 'Your profile', text: 'Your page: photos, About details, friends and posts. Tap it any time to edit your details.' },
+  { id: 'm-features', route: '#/menu', find: q('a.mn-prof[href="#/features"]'), title: 'All features', text: 'Every FYNZA feature in one place, in categories, with search and favourites. When you open a feature and press Back, you return to the same place here.' },
+  { id: 'm-tiles', route: '#/menu', find: q('.mn-grid'), title: 'Shortcuts', text: 'Quick shortcuts: Dashboard, Messages, Saved, Workspace, Study timer, Privacy Checkup and more.' },
+  { id: 'm-settings', route: '#/menu', find: byText('.mn-h', /Settings/i), title: 'Settings & privacy', text: 'Tap to open Settings, Password & security, and Dark mode.' },
+  { id: 'h-search', route: '#/features', find: q('.hub-search'), title: 'Find any feature', text: 'Type a word like \u201Cstudy\u201D, \u201Cprivacy\u201D or \u201Cmeeting\u201D and the matching features appear. Tap the star next to a feature to pin it to Quick Access.' },
+  { id: 'h-cats', route: '#/features', find: q('.hub-cats'), title: 'Feature categories', text: 'Features are grouped: social, media, groups, learning, work, safety and more. World Tour is under Media & creators.' },
+  { id: 'world', route: '#/world', find: q('.main .stack'), title: 'World Tour', text: 'Countries, cities, landmarks, maps, weather, holidays and a trip planner. Facts and photos come live from public sources, so you need internet.' },
+  { id: 's-settings', route: '#/settings', find: byText('.set-row', /Security/i), optional: true, title: 'Password & security', text: 'Change your password, see where you are logged in, and read how the e-mail login code protects your account.' },
+  { id: 's-privacy', route: '#/settings', find: byText('.set-row', /Privacy/i), optional: true, title: 'Privacy', text: 'Choose who can see your profile, who can message you, and who can find you.' },
+  { id: 's-storage', route: '#/settings', find: byText('.set-row', /^Storage/i), optional: true, title: 'Storage', text: 'See how much space FYNZA uses on this phone, clear saved pictures and videos, and choose to load videos on Wi-Fi only.' },
+  { id: 'done', route: '#/feed', title: 'You are ready', text: 'That is the whole app. You can run this tour again any time from Menu \u2192 Explore FYNZA.', last: true },
+];
+
+const gotoRoute = (hash) => { if (location.hash === hash) return; try { location.replace(location.pathname + location.search + hash); } catch (e) { location.hash = hash; } };
+export const startSpotlight = () => window.dispatchEvent(new Event('fz-spotlight'));
+
+export function SpotlightTour() {
+  const s = useStore(); const user = me(s); const st = mySettings(s);
+  const steps = useRef([]); steps.current = stepsFor(user);
+  const [i, setI] = useState(-1);
+  const [rect, setRect] = useState(null);
+  const [lost, setLost] = useState(false);
+  const [resume, setResume] = useState(null); // number when asking "continue where you stopped?"
+  const dir = useRef(1); const expected = useRef('');
+  const cardRef = useRef(null); const [ch, setCh] = useState(210);
+  useLayoutEffect(() => { const h = cardRef.current ? cardRef.current.offsetHeight : 0; if (h && Math.abs(h - ch) > 1) setCh(h); });
+  const vh = () => window.innerHeight; const vw = () => window.innerWidth;
+
+  const stop = (save = true) => {
+    if (save && i >= 0 && steps.current[i]) { try { localStorage.setItem(KEY, steps.current[i].id); } catch (e) { /* ignore */ } }
+    setI(-1); setRect(null); setResume(null); expected.current = '';
+  };
+  const finish = () => {
+    try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+    const d = st.exploreDone && typeof st.exploreDone === 'object' && !Array.isArray(st.exploreDone) ? st.exploreDone : {};
+    if (!d.tour) updateSettings({ exploreDone: { ...d, tour: true } });
+    setI(-1); setRect(null); expected.current = '';
+  };
+
+  // start from the menu card / feature hub / #/explore
+  useEffect(() => {
+    const h = () => {
+      let at = -1; try { const id = localStorage.getItem(KEY); at = steps.current.findIndex((x) => x.id === id); } catch (e) { /* ignore */ }
+      if (at > 0 && at < steps.current.length - 1) { setResume(at); setI(0); } else { dir.current = 1; setResume(null); setI(0); }
+    };
+    window.addEventListener('fz-spotlight', h); return () => window.removeEventListener('fz-spotlight', h);
+  }, []);
+
+  // leaving the tour with the phone's Back button (a change we did not make) ends it quietly
+  useEffect(() => {
+    if (i < 0) return undefined;
+    const h = () => { if (expected.current && location.hash !== expected.current) stop(true); };
+    window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h);
+  }); // eslint-disable-line
+
+  // go to the step's page, wait for the real element, scroll it into view, measure it
+  useEffect(() => {
+    if (i < 0 || resume !== null) return undefined;
+    const step = steps.current[i]; if (!step) return undefined;
+    let dead = false; let timer = 0; let poll = 0;
+    setRect(null); setLost(false);
+    expected.current = step.route; gotoRoute(step.route);
+    const measure = (el) => { const r = el.getBoundingClientRect(); setRect({ x: r.left, y: r.top, w: r.width, h: r.height }); };
+    const t0 = Date.now();
+    const tick = () => {
+      if (dead) return;
+      const el = step.find ? step.find() : null;
+      if (!step.find) { setLost(true); return; }
+      if (el && el.getBoundingClientRect().width > 0) {
+        try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) { /* ignore */ }
+        timer = setTimeout(() => { if (!dead) { measure(el); poll = setInterval(() => { if (!dead && document.contains(el)) measure(el); }, 350); } }, 260);
+        return;
+      }
+      if (Date.now() - t0 > 3200) {
+        if (step.optional) { if (dir.current < 0) setI((n) => Math.max(0, n - 1)); else setI((n) => Math.min(steps.current.length - 1, n + 1)); } else setLost(true);
+        return;
+      }
+      timer = setTimeout(tick, 140);
+    };
+    timer = setTimeout(tick, location.hash === step.route ? 60 : 380);
+    return () => { dead = true; clearTimeout(timer); clearInterval(poll); };
+  }, [i, resume]); // eslint-disable-line
+
+  if (i < 0) return null;
+  const step = steps.current[i]; if (!step) return null;
+  const total = steps.current.length;
+  const next = () => { dir.current = 1; if (step.last) finish(); else setI(i + 1); };
+  const prev = () => { dir.current = -1; setI(Math.max(0, i - 1)); };
+
+  if (resume !== null) return (
+    <div className="sp-root" role="dialog" aria-modal="true" aria-label="Guided tour"><div className="sp-block sp-dim" />
+      <div className="sp-card sp-mid"><b className="sp-t">Continue the tour?</b><p>You stopped at step {resume + 1} of {total}.</p>
+        <div className="sp-btns"><button className="btn ghost" onClick={() => { dir.current = 1; setResume(null); setI(0); }}>Start over</button><button className="btn primary" onClick={() => { dir.current = 1; setI(resume); setResume(null); }}>Continue</button></div>
+        <button className="sp-skip" onClick={() => stop(false)}>Skip</button></div></div>
+  );
+
+  const pad = 7; const hole = rect && !lost ? { left: rect.x - pad, top: rect.y - pad, width: rect.w + pad * 2, height: rect.h + pad * 2 } : null;
+  const gap = 54; const room = (above) => (above ? hole.top - gap - 10 : vh() - (hole.top + hole.height + gap) - 12);
+  const place = !hole ? 'mid' : hole.height > vh() * 0.6 ? 'dock' : room(false) >= ch ? 'below' : room(true) >= ch ? 'above' : 'dock';
+  const center = place === 'mid';
+  const below = place === 'below';
+  const tall = place === 'dock'; // the card does not fit next to the hole: it sits at the bottom and the hand is hidden
+  const cardStyle = place === 'mid' ? { top: '50%', transform: 'translateY(-50%)' } : place === 'below' ? { top: hole.top + hole.height + gap } : place === 'above' ? { top: hole.top - gap - ch } : { bottom: 12 };
+  const handX = hole ? Math.min(vw() - 34, Math.max(6, hole.left + hole.width / 2 - 14)) : 0;
+  return (
+    <div className="sp-root" role="dialog" aria-modal="true" aria-label={'Guided tour, step ' + (i + 1) + ' of ' + total}>
+      <div className={'sp-block' + (hole ? '' : ' sp-dim')} />
+      {hole && <div className="sp-hole" style={hole} aria-hidden="true" />}
+      {hole && !tall && <span className="sp-hand" aria-hidden="true" style={below ? { left: handX, top: hole.top + hole.height + 4 } : { left: handX, top: hole.top - 40 }}>{below ? '👆' : '👇'}</span>}
+      <div ref={cardRef} className={'sp-card' + (center ? ' sp-mid' : '')} style={cardStyle} aria-live="polite">
+        <b className="sp-t">{step.title}</b>
+        <p>{step.text}</p>
+        {lost && step.find && <small className="muted">This part is not on the screen right now.</small>}
+        <div className="sp-foot">
+          <span className="sp-dots" aria-hidden="true">{steps.current.map((x, n) => <i key={x.id} className={n === i ? 'on' : n < i ? 'seen' : ''} />)}</span>
+          <small className="muted sp-n">{i + 1} / {total}</small>
+        </div>
+        <div className="sp-btns">
+          {!step.last && <button className="btn ghost" onClick={() => stop(true)}>Skip</button>}
+          {i > 0 && <button className="btn ghost" onClick={prev}>Back</button>}
+          <button className="btn primary" onClick={next}>{step.last ? 'Finish' : 'Next'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}

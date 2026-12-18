@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { HelpAsk, openTour, matchFeatures, matchHelp, available } from './hub.jsx';
+import { HelpAsk, openTour, matchFeatures, matchHelp, available, resetHubState } from './hub.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { collectionsOf, saveCollections } from './spaces.jsx';
 import {
@@ -20,6 +20,7 @@ import { trackReelView } from './views.js';
 import { RxIcon } from './reactionIcons.jsx';
 import { ConnectSheet } from './auth.jsx';
 import { isOnline } from './supabase.js';
+import { holdVideos } from './netpref.js';
 import { smartSearch } from './extrasApi.js';
 
 export const Head = ({ title, right, noBack }) => (
@@ -134,7 +135,7 @@ function ReelItem({ r, auto }) {
       act.current = e.isIntersecting;
       clearTimeout(vt.current); if (e.isIntersecting) vt.current = setTimeout(() => trackReelView(r, user.id), 2000);
       const v = vid();
-      if (e.isIntersecting) { hold.current = false; if (v) playNow(v); } else { if (v) { v.pause(); v.currentTime = 0; } if (bar.current) bar.current.style.transform = 'scaleX(0)'; setFull(false); setPicker(false); }
+      if (e.isIntersecting) { if (holdVideos()) { hold.current = true; setBlocked(true); } else { hold.current = false; if (v) playNow(v); } } else { if (v) { v.pause(); v.currentTime = 0; } if (bar.current) bar.current.style.transform = 'scaleX(0)'; setFull(false); setPicker(false); }
     }, { threshold: 0.7 });
     const io2 = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '100% 0px' });
     io.observe(el); io2.observe(el);
@@ -191,7 +192,7 @@ function ReelItem({ r, auto }) {
   const REASONS = ['Spam', 'Nudity or sexual content', 'Violence or hate', 'Scam or fraud', 'Something else'];
   return (
     <div className={'reel rl' + (land ? ' land' : '')} ref={ref} id={'reel-' + r.id}>
-      {near && !err && <Video key={tries} vkey={r.videoKey} url={r.videoUrl ? r.videoUrl + '#t=0.001' : ''} className="reel-video" controls={false} loop={!auto} playsInline preload="auto"
+      {near && !err && <Video key={tries} vkey={r.videoKey} url={r.videoUrl ? r.videoUrl + '#t=0.001' : ''} className="reel-video" controls={false} loop={!auto} playsInline preload={holdVideos() ? 'metadata' : 'auto'}
         onEnded={() => { if (auto) ref.current?.nextElementSibling?.scrollIntoView({ behavior: 'smooth' }); }}
         onLoadedMetadata={(e) => { if (!e.target.videoWidth) { setErr('This phone cannot show the picture of this video (unsupported format).'); return; } setLand(e.target.videoWidth > e.target.videoHeight * 1.1); }}
         onLoadedData={() => setReady(true)}
@@ -373,7 +374,7 @@ export function MenuPage() {
     <div className="stack mn-top">
       <a className="card mn-prof" href={'#/profile/' + user.id}><Avatar user={user} size={52} /><div className="grow"><b>{user.name}</b><small className="muted" style={{ display: 'block' }}>View your profile</small></div><IoChevronForward className="chev" /></a>
       <a className="card mn-prof" href="#/explore"><span className="m-ic" style={{ background: 'linear-gradient(145deg,#0B5BD3bb,#0B5BD3)' }}><IoCompass size={20} color="#fff" /></span><span className="grow"><b>Explore FYNZA</b><small className="muted" style={{ display: 'block' }}>Guided tour of every feature</small></span><IoChevronForward color="#8A99B8" /></a>
-      <a className="card mn-prof" href="#/features"><span className="m-ic" style={{ background: 'linear-gradient(145deg,#7C3AEDbb,#7C3AED)' }}><IoSparkles size={20} color="#fff" /></span><b className="grow">{t('All features')}</b><IoChevronForward color="#8A99B8" /></a>
+      <a className="card mn-prof" href="#/features" onClick={() => resetHubState()}><span className="m-ic" style={{ background: 'linear-gradient(145deg,#7C3AEDbb,#7C3AED)' }}><IoSparkles size={20} color="#fff" /></span><b className="grow">{t('All features')}</b><IoChevronForward color="#8A99B8" /></a>
       <div className="mn-grid">
         {tiles.map(([l, h, I, c, n]) => <a key={l} className="mn-tile" href={h}><span className="m-ic" style={{ background: 'linear-gradient(145deg,' + c + 'bb,' + c + ')' }}><I size={20} color="#fff" /></span><span>{t(l)}</span>{n > 0 && <i className="badge">{n}</i>}</a>)}
         <button className="mn-tile" onClick={invite} style={{ border: 0, font: 'inherit', color: 'inherit' }}><span className="m-ic" style={{ background: 'linear-gradient(145deg,#F43F5Ebb,#F43F5E)' }}><IoHeart size={20} color="#fff" /></span><span>{t('Invite friends')}</span></button>

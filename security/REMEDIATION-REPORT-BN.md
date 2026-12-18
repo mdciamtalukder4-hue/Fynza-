@@ -239,3 +239,34 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 - 2FA, session, Gemini, Storage — আসল ফোন/লাইভ টেস্ট নেই (Storage-এর DB-নিয়ম ডাটাবেসে Verified, কিন্তু ফোনে ফিড দেখা নয়)।
 - স্টোরি-ভিডিও ও Explore FYNZA স্বয়ংক্রিয় টেস্টে (মক সার্ভার) পাস; আসল সার্ভার/ফোনে **Not Verified**; নতুন APK না বানালে ফোনে পৌঁছাবে না।
 - অ্যাপ "সম্পূর্ণ নিরাপদ" — এমন দাবি করা হচ্ছে না।
+
+
+---
+
+## ১৫. আপডেট ২০২৬-১২-১৭/১৮ (এই অংশ উপরের পুরনো তালিকার চেয়ে নতুন)
+
+আসল ফোনে পরীক্ষা: **কোনোটাই নয়** (আমার কাছে ফোন নেই)। "মক" মানে নকল সার্ভার দিয়ে headless ব্রাউজার টেস্ট; "DB" মানে ডাটাবেসে rolled-back SQL টেস্ট।
+
+| কাজ | কী করা হয়েছে | যাচাই | Status |
+|---|---|---|---|
+| Explore FYNZA | লিস্ট-পেজ বাদ; ছবির মতো স্পটলাইট ট্যুর (আসল বাটন/ট্যাব হাইলাইট করে বুঝায়, ২২ ধাপ, Skip/Back/Next) | মক: ২২ ধাপ হাঁটা, শেষে `exploreDone.tour` সেভ | Fixed but Not Tested (ফোনে) |
+| পাসওয়ার্ড | ন্যূনতম ৬, সর্বোচ্চ ৭২ (bcrypt-এর সীমা) | মক: ৬ অক্ষরে রেজিস্টার ঠিক | Fixed but Not Tested (ফোনে/লাইভ) |
+| SMS মোছা (v62) | SMS টেবিল/ফাংশন ড্রপ, UI থেকে ফোন-ফিল্ড বাদ | DB: ০টি বাকি; মক UI: SMS শব্দ নেই | Verified Fixed (DB); Supabase ড্যাশবোর্ডে Phone provider বন্ধ = **Requires Owner Action** |
+| ইমেইল কোড লগইন (v63) | লগইন/রেজিস্টারে ইমেইলে ৬-ডিজিট কোড; ডিফল্ট **OFF** | DB + মক টেস্ট পাস; আসল ইমেইল পাঠানো **Not Verified** | Fixed but Not Tested; Template/SMTP = **Requires Owner Action** |
+| Authenticator বাদ | TOTP UI/কোড মোছা, ৩টি factor `unverified` | DB + মক | Verified Fixed (DB) |
+| Admin "Reject" কাজ করছিল না | কারণ: একমাত্র pending আবেদন `siam`-এর নিজের, আর নিজেরটা রিভিউ নিষেধ। UI-তে কারণ দেখায়; কারণ-লেখার বক্স অ্যাপের ভিতরে; `fynza`-ও admin | DB: siam নিজেরটা → নিষেধ; fynza → reject ঠিক। মক UI: reject → reason সহ RPC | Verified Fixed (DB + মক) |
+| Admin = fynza + siam | v63-এ `fynza` role=admin | DB | Verified Fixed |
+| Recovery key | এখন লাগে না (authenticator নেই) | — | নিষ্প্রয়োজন |
+| Pro mode | অন্যরা শুধু Follow; "Add Friend" লুকানো; সার্ভারও friend request আটকায় (v61) | DB + মক UI | Verified Fixed (DB + মক) |
+| প্রোফাইল তথ্য এডিট + FB-এর মতো আরও তথ্য (v64) | "Edit profile" থেকে "Edit more details": কাজ/শিক্ষা, বসবাস, নিজের সম্পর্কে, যোগাযোগ ও লিংক, পরিবার, জীবনের ঘটনা; প্রতিটির আলাদা প্রাইভেসি | DB + মক (সেভ, ভুল বছর/javascript: লিংক বাতিল) | Verified Fixed (DB + মক); ফোনে Not Verified |
+| Reels কালো ভিডিও | কঠোর করা হয়েছে (ভিডিও লোড/প্লে চেক, ত্রুটি কোড দেখায়, Retry) | মক ভিডিওতে চলে; আসল ফোনে কালো হওয়া আমি পুনরায় ঘটাতে পারিনি | **Not Verified** |
+| All features → Back | ফিচার খুলে Back দিলে একই ক্যাটাগরিতে ফেরে (৩০ মিনিট মনে রাখে) | মক | Fixed but Not Tested (ফোনে) |
+| World Tour সুন্দর দৃশ্য | হিরো ব্যানার, জনপ্রিয় গন্তব্য-রেল, ছবিওয়ালা ৪ গ্রুপের কার্ড, দেশ/শহর পেজে ছবি, ছবির ট্যুর (swipe, auto-play); ছবি Wikipedia থেকে, ছবি না এলে ব্র্যান্ড-রঙ gradient | মক ছবি দিয়ে টেস্ট (ছবি লোড, ছবি-ফেল, অফলাইন—তিনটাতেই পেজ ঠিক) | Fixed but Not Tested; **আসল Wikipedia ছবি লাইভে Not Verified** (এখান থেকে পৌঁছানো যায় না) |
+| Storage পেজ (ছবি ২-এর মতো) | Settings → Storage: ব্যবহৃত জায়গা + বার, কী কী জমা, Clear cached files, "Load videos on Wi-Fi only" | মক: সংখ্যা/বার/ক্লিয়ার/টগল; Reels-এ Wi-Fi-only ও Data saver হোল্ড টেস্ট পাস | Fixed but Not Tested (ফোনে); Wi-Fi/মোবাইল-ডেটা চেনা ফোনের `navigator.connection.type`-এর ওপর নির্ভর — **Not Verified** |
+| "FYNZA collects" অপশন | Privacy Center থেকে বাদ | মক | Fixed but Not Tested |
+
+**ছবির "Download with screen off" / "Connections per file":** FYNZA-তে ডাউনলোড-ম্যানেজার নেই, তাই ভুয়া বাটন বানাইনি।
+
+**AI Guardian:** শব্দ-তালিকা/নিয়মভিত্তিক স্কোরার (আসল AI নয়); শুধু অ্যাডমিনকে সুপারিশ করে। ভুল বানান, অন্য ভাষা ও ছবি ধরে না। সিদ্ধান্ত অ্যাডমিনের। Gemini-ভিত্তিক আপগ্রেড চাইলে আপনার secret লাগবে এবং এখান থেকে টেস্ট করা যাবে না।
+
+**Supabase "Leaked password protection":** শুধু **Pro প্ল্যান বা উপরে** (Supabase docs)। Dashboard → Authentication → Sign In / Providers → Email-এর ভিতরে "Prevent use of leaked passwords"; Free প্ল্যানে অপশন নাও দেখা যেতে পারে। docs-এ ক্লিকের ধাপ লেখা নেই, তাই মেনুর নাম আমি নিশ্চিত নই।

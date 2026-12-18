@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore, mySettings, updateSettings } from './store.js';
 import { Empty, go, toast } from './ui.jsx';
 
@@ -32,7 +32,7 @@ const useTravel = () => { const s = useStore(); const t = mySettings(s).travel |
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 // ---------- Wikipedia helpers ----------
-const wikiSearchUrl = (q, n = 12) => 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' + enc(q) + '&gsrlimit=' + n + '&prop=pageimages|extracts&exintro=1&explaintext=1&exchars=240&piprop=thumbnail&pithumbsize=480&format=json&origin=*';
+const wikiSearchUrl = (q, n = 12, px = 480) => 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' + enc(q) + '&gsrlimit=' + n + '&prop=pageimages|extracts&exintro=1&explaintext=1&exchars=240&piprop=thumbnail&pithumbsize=' + px + '&format=json&origin=*';
 const wikiList = (d) => Object.values(d?.query?.pages || {}).sort((a, b) => a.index - b.index);
 const wikiLink = (title) => 'https://en.wikipedia.org/wiki/' + enc(String(title).replace(/ /g, '_'));
 const wikiSummaryUrl = (title) => 'https://en.wikipedia.org/api/rest_v1/page/summary/' + enc(String(title).replace(/ /g, '_'));
@@ -40,6 +40,64 @@ const geoUrl = (name) => 'https://geocoding-api.open-meteo.com/v1/search?count=5
 const WCODE = (c) => c === 0 ? 'Clear' : c <= 3 ? 'Cloudy' : c <= 48 ? 'Fog' : c <= 57 ? 'Drizzle' : c <= 67 ? 'Rain' : c <= 77 ? 'Snow' : c <= 82 ? 'Showers' : c <= 86 ? 'Snow showers' : 'Thunderstorm';
 const mapSrc = (lat, lon, span = 0.6) => `https://www.openstreetmap.org/export/embed.html?bbox=${lon - span},${lat - span / 1.6},${lon + span},${lat + span / 1.6}&layer=mapnik&marker=${lat},${lon}`;
 const Map_ = ({ lat, lon, span }) => lat == null ? null : <div><iframe title="Map" src={mapSrc(lat, lon, span)} style={{ width: '100%', height: 220, border: 0, borderRadius: 12 }} loading="lazy" /><small className="muted"><a href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=8/${lat}/${lon}`} target="_blank" rel="noopener noreferrer">Open the full map ↗</a> · Map © OpenStreetMap contributors</small></div>;
+
+// ---------- pictures: photos come live from Wikipedia; every photo has a colour fallback so a page is never empty ----------
+const THUMB_KEY = 'fz_wt_thumbs'; const THUMB_TTL = 3 * 864e5;
+const readThumbs = () => { try { return JSON.parse(localStorage.getItem(THUMB_KEY) || '{}') || {}; } catch { return {}; } };
+const saveThumbs = (o) => {
+  try {
+    const keys = Object.keys(o);
+    if (keys.length > 150) keys.sort((a, b) => o[a].t - o[b].t).slice(0, keys.length - 150).forEach((k) => { delete o[k]; });
+    localStorage.setItem(THUMB_KEY, JSON.stringify(o));
+  } catch { /* storage blocked or full: photos just load again next time */ }
+};
+const thumbsUrl = (titles, size) => 'https://en.wikipedia.org/w/api.php?action=query&redirects=1&titles=' + enc(titles.join('|')) + '&prop=pageimages&piprop=thumbnail&pithumbsize=' + size + '&format=json&formatversion=2&origin=*';
+function mapThumbs(j, titles) {
+  const q = j?.query || {}; const nm = {}; const rd = {}; const by = {};
+  (q.normalized || []).forEach((x) => { nm[x.from] = x.to; });
+  (q.redirects || []).forEach((x) => { rd[x.from] = x.to; });
+  (q.pages || []).forEach((p) => { if (p.thumbnail?.source) by[p.title] = p.thumbnail.source; });
+  const out = {};
+  titles.forEach((t) => { const n = nm[t] || t; const r = rd[n] || n; if (by[r]) out[t] = by[r]; });
+  return out;
+}
+// one request gives the lead photo of many articles; the answer is kept for 3 days so pages open with their pictures
+function useThumbs(titles, size = 640) {
+  const sig = titles.join('|') + '@' + size;
+  const fresh = (c, t) => { const e = c[t + '@' + size]; return e && Date.now() - e.t < THUMB_TTL ? e : null; };
+  const [map, setMap] = useState(() => { const c = readThumbs(); const o = {}; titles.forEach((t) => { const e = fresh(c, t); if (e && e.src) o[t] = e.src; }); return o; });
+  useEffect(() => {
+    const c = readThumbs(); const need = titles.filter((t) => !fresh(c, t));
+    if (!need.length) return undefined;
+    let live = true;
+    for (let k = 0; k < need.length; k += 25) {
+      const part = need.slice(k, k + 25);
+      getJson(thumbsUrl(part, size)).then((j) => {
+        const m = mapThumbs(j, part); const c2 = readThumbs();
+        part.forEach((t) => { c2[t + '@' + size] = { src: m[t] || '', t: Date.now() }; }); saveThumbs(c2);
+        if (live) setMap((o) => ({ ...o, ...m }));
+      }).catch(() => {});
+    }
+    return () => { live = false; };
+  }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  return map;
+}
+// a larger copy of a summary's photo (never larger than the original)
+const bigThumb = (s, w = 800) => { const t = s?.thumbnail?.source; if (!t) return ''; const ow = s.originalimage?.width || 0; return ow >= w && /\/\d+px-/.test(t) ? t.replace(/\/\d+px-/, '/' + w + 'px-') : t; };
+const flagEmoji = (cc) => /^[A-Za-z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc.toUpperCase()].map((ch) => 127397 + ch.charCodeAt(0))) : '🌍';
+// photo box: a brand-colour gradient (with a faint icon) shows first and while the photo loads or if it never arrives
+function Pic({ src, alt = '', className = '', grad = 0, emoji, children }) {
+  // state is tied to the address, so a new photo starts hidden again and a photo that finished early (cached) is never reset
+  const [done, setDone] = useState(''); const [failed, setFailed] = useState('');
+  const ok = !!src && done === src; const bad = !!src && failed === src;
+  return (
+    <div className={'wt-pic g' + (grad % 5) + (className ? ' ' + className : '')}>
+      {emoji && !ok ? <span className="wt-emo" aria-hidden="true">{emoji}</span> : null}
+      {src && !bad ? <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" className={ok ? 'in' : ''} ref={(el) => { if (el && el.complete && el.naturalWidth > 0 && done !== src) setDone(src); }} onLoad={() => setDone(src)} onError={() => setFailed(src)} /> : null}
+      {children}
+    </div>
+  );
+}
 
 function SaveBtn({ item }) {
   const T = useTravel(); const on = T.saved.some((x) => x.key === item.key);
@@ -55,23 +113,37 @@ function Weather({ lat, lon }) {
 }
 
 // ---------- Country page ----------
+const BORING = /^(tourism in|list of|outline of|geography of|history of|economy of|transport in|demographics of)/i;
 function Country({ code }) {
   const st = useData(`https://restcountries.com/v3.1/alpha/${enc(code)}?fields=name,cca2,flags,capital,region,subregion,population,area,latlng,currencies`);
   const c = Array.isArray(st.data) ? st.data[0] : st.data;
   const name = c?.name?.common;
   const wiki = useData(name ? wikiSummaryUrl(name) : '');
+  const ph = useData(name ? wikiSearchUrl(`tourist attractions in ${name}`, 12, 800) : '');
+  const spots = wikiList(ph.data).filter((x) => x.thumbnail && !BORING.test(x.title)).slice(0, 8);
   const yr = new Date().getFullYear();
   const hol = useData(c ? `https://date.nager.at/api/v3/PublicHolidays/${yr}/${enc(c.cca2)}` : '');
   const [lat, lon] = c?.latlng || [];
+  const stats = c ? [['🏛️', 'Capital', (c.capital || ['—']).join(', ')], ['🧭', 'Region', c.region + (c.subregion ? ' · ' + c.subregion : '')], ['👥', 'Population', Number(c.population).toLocaleString()], ['📐', 'Area', Number(c.area).toLocaleString() + ' km²'], ['💱', 'Currency', Object.entries(c.currencies || {}).map(([k, v]) => `${v.name} (${k}${v.symbol ? ' ' + v.symbol : ''})`).join(', ') || '—']] : [];
   return (
     <div className="stack"><Head title={name || 'Country'} back="#/world/explorer" />
       <Status st={st} />
       {c && <>
-        <section className="card pad stack"><div className="row gap"><img src={c.flags?.png} alt="" width="64" style={{ borderRadius: 6 }} /><div className="grow"><h3>{c.name.common}</h3><small className="muted">{c.name.official}</small></div><SaveBtn item={{ key: 'c-' + c.cca2, type: 'Country', title: c.name.common, to: '#/world/country~' + c.cca2 }} /></div>
-          <div><b>Capital:</b> {(c.capital || ['—']).join(', ')}</div><div><b>Region:</b> {c.region}{c.subregion ? ' · ' + c.subregion : ''}</div><div><b>Population:</b> {Number(c.population).toLocaleString()}</div><div><b>Area:</b> {Number(c.area).toLocaleString()} km²</div>
-          <div><b>Currency:</b> {Object.entries(c.currencies || {}).map(([k, v]) => `${v.name} (${k}${v.symbol ? ' ' + v.symbol : ''})`).join(', ') || '—'}</div>
+        <section className="wt-chero">
+          {c.flags?.png ? <img className="wt-flagbg" src={c.flags.png} alt="" /> : null}
+          <Pic src={spots[0]?.thumbnail.source} alt={spots[0]?.title || ''} className="fill" emoji="🌍" />
+          <div className="wt-shade" />
+          <div className="wt-save"><SaveBtn item={{ key: 'c-' + c.cca2, type: 'Country', title: c.name.common, to: '#/world/country~' + c.cca2 }} /></div>
+          <div className="wt-chero-t"><span className="wt-flag" aria-hidden="true">{flagEmoji(c.cca2)}</span><div><h3>{c.name.common}</h3><small>{c.name.official}</small></div></div>
+          {spots[0] ? <small className="wt-credit">📷 {spots[0].title}</small> : null}
+        </section>
+        <section className="card pad stack">
+          <div className="wt-stats">{stats.map(([em, l, v]) => <div key={l} className="wt-stat"><span aria-hidden="true">{em}</span><small>{l}</small><b>{v}</b></div>)}</div>
           <Src list="REST Countries" />
-          <div className="row gap"><button className="btn ghost sm" onClick={() => go('#/world/weather~' + enc((c.capital || [c.name.common])[0]))}>Weather planner</button><button className="btn ghost sm" onClick={() => go('#/world/docs~' + enc(c.name.common))}>Documents guide</button></div></section>
+          <div className="row gap" style={{ flexWrap: 'wrap' }}><button className="btn ghost sm" onClick={() => go('#/world/weather~' + enc((c.capital || [c.name.common])[0]))}>Weather planner</button><button className="btn ghost sm" onClick={() => go('#/world/docs~' + enc(c.name.common))}>Documents guide</button><button className="btn ghost sm" onClick={() => go(`#/world/tour~${enc(c.name.common)}`)}>Photo tour</button></div></section>
+        {spots.length > 0 && <section className="stack"><h4 className="wt-h">Highlights of {name}</h4>
+          <div className="wt-rail">{spots.map((s, i) => <a key={s.pageid} className="wt-dest" href={wikiLink(s.title)} target="_blank" rel="noopener noreferrer"><Pic src={s.thumbnail.source} grad={i} emoji="📷"><div className="wt-cap"><b>{s.title}</b></div></Pic></a>)}</div>
+          <Src list="Wikipedia — photos belong to their authors; open an article to see the credit" /></section>}
         <section className="card pad"><h4 className="hub-h">About</h4><Status st={wiki} />{wiki.data?.extract && <><p>{wiki.data.extract}</p><Src list={<a href={wiki.data.content_urls?.desktop?.page || wikiLink(name)} target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>} /></>}</section>
         <Map_ lat={lat} lon={lon} span={c.area > 1e6 ? 12 : c.area > 1e5 ? 4 : 1.5} />
         <Weather lat={lat} lon={lon} />
@@ -103,17 +175,24 @@ function Explorer() {
 function Place({ name }) {
   const g = useData(geoUrl(name)); const p = g.data?.results?.[0];
   const w = useData(wikiSummaryUrl(name));
+  const img = bigThumb(w.data, 800);
   return (
     <div className="stack"><Head title={name} back="#/world/city" />
       <Status st={g} />
-      <section className="card pad stack"><div className="row gap"><h3 className="grow">{p?.name || name}</h3><SaveBtn item={{ key: 'p-' + name.toLowerCase(), type: 'Place', title: name, to: '#/world/place~' + enc(name) }} /></div>
-        {p && <small className="muted">{[p.admin1, p.country].filter(Boolean).join(', ')} · Population {p.population ? Number(p.population).toLocaleString() : 'not listed'} · Time zone {p.timezone}</small>}
-        {w.data?.thumbnail && <img src={w.data.thumbnail.source} alt="" style={{ width: '100%', borderRadius: 12 }} />}
+      <section className="wt-chero">
+        <Pic src={img} alt={w.data?.title || name} className="fill" emoji="🏙️" />
+        <div className="wt-shade" />
+        <div className="wt-save"><SaveBtn item={{ key: 'p-' + name.toLowerCase(), type: 'Place', title: name, to: '#/world/place~' + enc(name) }} /></div>
+        <div className="wt-chero-t"><div><h3>{p?.name || name}</h3>{p ? <small>{[p.admin1, p.country].filter(Boolean).join(', ')}</small> : null}</div></div>
+        {img ? <small className="wt-credit">📷 Wikipedia</small> : null}
+      </section>
+      <section className="card pad stack">
+        {p && <div className="wt-stats"><div className="wt-stat"><span aria-hidden="true">👥</span><small>Population</small><b>{p.population ? Number(p.population).toLocaleString() : 'not listed'}</b></div><div className="wt-stat"><span aria-hidden="true">🕒</span><small>Time zone</small><b>{p.timezone}</b></div></div>}
         {w.data?.extract ? <p>{w.data.extract}</p> : w.err ? null : <small className="muted">No article found for this exact name.</small>}
         <Src list={<>Wikipedia · Open-Meteo geocoding{w.data?.content_urls ? <> · <a href={w.data.content_urls.desktop.page} target="_blank" rel="noopener noreferrer">Read more ↗</a></> : null}</>} /></section>
       {p && <Map_ lat={p.latitude} lon={p.longitude} span={0.3} />}
       {p && <Weather lat={p.latitude} lon={p.longitude} />}
-      <div className="row gap" style={{ flexWrap: 'wrap' }}><button className="btn ghost sm" onClick={() => go('#/world/nearby~' + enc(name))}>Places nearby</button><button className="btn ghost sm" onClick={() => go('#/world/weather~' + enc(name))}>Weather planner</button><button className="btn ghost sm" onClick={() => go('#/world/topic~food~' + enc(name))}>Food</button></div>
+      <div className="row gap" style={{ flexWrap: 'wrap' }}><button className="btn ghost sm" onClick={() => go('#/world/nearby~' + enc(name))}>Places nearby</button><button className="btn ghost sm" onClick={() => go('#/world/weather~' + enc(name))}>Weather planner</button><button className="btn ghost sm" onClick={() => go('#/world/topic~food~' + enc(name))}>Food</button><button className="btn ghost sm" onClick={() => go('#/world/tour~' + enc(name))}>Photo tour</button></div>
     </div>
   );
 }
@@ -143,34 +222,56 @@ const TOPICS = {
   mountains: { name: 'World Mountain Explorer', q: (p) => p ? `mountains of ${p}` : 'highest mountains in the world', ask: 'Country (optional)' },
   festivals: { name: 'Festivals', q: (p) => p ? `festivals in ${p}` : 'famous festivals of the world', ask: 'Country (optional)' },
 };
+const TOPIC_EM = { landmarks: '🏛️', wonders: '✨', food: '🍜', culture: '🎎', streets: '🛣️', airports: '✈️', railways: '🚆', oceans: '🌊', mountains: '🏔️', festivals: '🎉' };
 function Topic({ kind, place }) {
   const T = TOPICS[kind] || TOPICS.landmarks;
   const [p, setP] = useState(place || ''); const [applied, setApplied] = useState(place || '');
-  const st = useData(wikiSearchUrl(T.q(applied)));
+  const st = useData(wikiSearchUrl(T.q(applied), 12, 640));
   const items = wikiList(st.data);
   return (
     <div className="stack"><Head title={T.name} back="#/world" />
       {T.ask && <form className="row gap" onSubmit={(e) => { e.preventDefault(); setApplied(p.trim()); }}><input className="input grow" placeholder={T.ask} value={p} onChange={(e) => setP(e.target.value)} aria-label="Place" /><button className="btn primary">Go</button></form>}
       <Status st={st} empty={st.data && !items.length ? <Empty title="Nothing found" text="Try a different place name." /> : null} />
-      {items.map((it) => <article key={it.pageid} className="card pad stack">{it.thumbnail && <img src={it.thumbnail.source} alt="" loading="lazy" style={{ width: '100%', borderRadius: 12, maxHeight: 220, objectFit: 'cover' }} />}<div className="row gap"><b className="grow">{it.title}</b><SaveBtn item={{ key: 'w-' + it.pageid, type: T.name, title: it.title, url: wikiLink(it.title) }} /></div><small>{it.extract}</small><a className="btn ghost sm" href={wikiLink(it.title)} target="_blank" rel="noopener noreferrer">Read on Wikipedia ↗</a></article>)}
-      <Src list="Wikipedia (search results can include related articles)" />
+      {items.map((it, n) => <article key={it.pageid} className="card wt-art"><Pic src={it.thumbnail?.source} alt={it.title} grad={n} emoji={TOPIC_EM[kind] || '🖼️'} className="art"><div className="wt-cap"><b>{it.title}</b></div></Pic><div className="pad stack"><small>{it.extract}</small><div className="row gap"><a className="btn ghost sm" href={wikiLink(it.title)} target="_blank" rel="noopener noreferrer">Read on Wikipedia ↗</a><span className="grow" /><SaveBtn item={{ key: 'w-' + it.pageid, type: T.name, title: it.title, url: wikiLink(it.title) }} /></div></div></article>)}
+      <Src list="Wikipedia (search results can include related articles; photos belong to their authors)" />
     </div>
   );
 }
 
 // ---------- Virtual world tour: a guided slideshow of Wikipedia articles with photos (not 360°) ----------
-function Tour() {
-  const [place, setPlace] = useState(''); const [applied, setApplied] = useState(''); const [i, setI] = useState(0);
-  const st = useData(applied ? wikiSearchUrl(`tourist attractions in ${applied}`, 15) : '');
+const TOUR_IDEAS = [['Egypt', '🇪🇬'], ['Japan', '🇯🇵'], ['Italy', '🇮🇹'], ['Bangladesh', '🇧🇩'], ['Peru', '🇵🇪'], ['Turkey', '🇹🇷'], ['Greece', '🇬🇷'], ['Iceland', '🇮🇸']];
+function Tour({ initial }) {
+  const [place, setPlace] = useState(initial || ''); const [applied, setApplied] = useState(initial || ''); const [i, setI] = useState(0); const [auto, setAuto] = useState(false);
+  const st = useData(applied ? wikiSearchUrl(`tourist attractions in ${applied}`, 15, 800) : '');
   const items = wikiList(st.data).filter((x) => x.thumbnail);
-  const cur = items[i];
+  const cur = items[i]; const n = items.length;
+  const start = (v) => { const t = v.trim(); setPlace(t); setApplied(t); setI(0); setAuto(false); };
+  const touch = useRef(0);
+  const prev = () => setI((x) => Math.max(0, x - 1));
+  const next = () => setI((x) => Math.min(n - 1, x + 1));
+  useEffect(() => { if (!auto || n < 2) return undefined; const t = setInterval(() => setI((x) => (x + 1 < n ? x + 1 : 0)), 6000); return () => clearInterval(t); }, [auto, n]);
+  useEffect(() => { const nx = items[i + 1]; if (nx) { const im = new Image(); im.src = nx.thumbnail.source; } }, [i, n]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="stack"><Head title="Virtual World Tour" back="#/world" />
-      <p className="muted pad">Take a guided tour of a country or city, stop by stop, with photos and facts. This is a photo tour, not 360° street view.</p>
-      <form className="row gap" onSubmit={(e) => { e.preventDefault(); setApplied(place.trim()); setI(0); }}><input className="input grow" placeholder="Where to? For example Egypt" value={place} onChange={(e) => setPlace(e.target.value)} aria-label="Tour place" /><button className="btn primary" disabled={place.trim().length < 2}>Start tour</button></form>
+      {!cur && <p className="muted pad">Take a guided tour of a country or city, stop by stop, with photos and facts. This is a photo tour, not 360° street view.</p>}
+      <form className="row gap" onSubmit={(e) => { e.preventDefault(); start(place); }}><input className="input grow" placeholder="Where to? For example Egypt" value={place} onChange={(e) => setPlace(e.target.value)} aria-label="Tour place" /><button className="btn primary" disabled={place.trim().length < 2}>Start tour</button></form>
+      {!applied && <><h4 className="wt-h">Or pick a destination</h4><div className="wt-ideas">{TOUR_IDEAS.map(([t, f]) => <button key={t} className="wt-idea" onClick={() => start(t)}><span aria-hidden="true">{f}</span>{t}</button>)}</div></>}
+      {applied && st.loading && <div className="wt-tour wt-skel" aria-hidden="true" />}
       <Status st={st} empty={applied && st.data && !items.length ? <Empty title="No tour found" text="Try a bigger place name." /> : null} />
-      {cur && <article className="card pad stack"><small className="muted">Stop {i + 1} of {items.length}</small><img src={cur.thumbnail.source} alt={cur.title} style={{ width: '100%', borderRadius: 12 }} /><h3>{cur.title}</h3><p>{cur.extract}</p><div className="row gap"><button className="btn ghost" disabled={i === 0} onClick={() => setI(i - 1)}>← Previous</button><span className="grow" /><button className="btn primary" disabled={i >= items.length - 1} onClick={() => setI(i + 1)}>Next →</button></div><a href={wikiLink(cur.title)} target="_blank" rel="noopener noreferrer" className="btn ghost sm">Read more ↗</a></article>}
-      <Src list="Wikipedia" />
+      {cur && <>
+        <article className="wt-tour" onTouchStart={(e) => { touch.current = e.touches[0].clientX; }} onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touch.current; if (dx > 55) prev(); else if (dx < -55) next(); }}>
+          <div className="wt-seg">{items.map((x, k) => <span key={x.pageid} className={k < i ? 'done' : k === i ? 'cur' : ''} />)}</div>
+          <Pic key={cur.pageid} src={cur.thumbnail.source} alt={cur.title} className="fill" emoji="🧭" />
+          <div className="wt-shade" />
+          <button className="wt-nav l" aria-label="Previous stop" disabled={i === 0} onClick={prev}>‹</button>
+          <button className="wt-nav r" aria-label="Next stop" disabled={i >= n - 1} onClick={next}>›</button>
+          <div className="wt-tour-t"><small>Stop {i + 1} of {n}</small><h3>{cur.title}</h3></div>
+        </article>
+        <section className="card pad stack"><p>{cur.extract}</p>
+          <div className="row gap"><button className="btn ghost" disabled={i === 0} onClick={prev}>← Previous</button><button className="btn ghost sm" onClick={() => setAuto(!auto)} aria-pressed={auto}>{auto ? '⏸ Pause' : '▶ Auto-play'}</button><span className="grow" /><button className="btn primary" disabled={i >= n - 1} onClick={next}>Next →</button></div>
+          <div className="row gap"><a href={wikiLink(cur.title)} target="_blank" rel="noopener noreferrer" className="btn ghost sm">Read more ↗</a><span className="grow" /><SaveBtn item={{ key: 'w-' + cur.pageid, type: 'Tour stop', title: cur.title, url: wikiLink(cur.title) }} /></div></section>
+      </>}
+      <Src list="Wikipedia — photos belong to their authors; open “Read more” to see the credit" />
     </div>
   );
 }
@@ -317,24 +418,64 @@ function Saved() {
 }
 
 // ---------- Home ----------
+// [route, name, about, icon, Wikipedia article whose photo decorates the tile]
 const MODS = [
-  ['explorer', 'World Explorer', 'All countries with facts, maps and weather', '🌍'], ['city', 'City Explorer', 'Search any city', '🏙️'], ['topic~landmarks', 'Landmarks', 'Famous places', '🏛️'], ['tour', 'Virtual World Tour', 'Guided photo tour', '🧭'],
-  ['topic~wonders', 'World Wonders', 'Wonders of the world', '✨'], ['topic~food', 'World Food', 'Dishes and cuisines', '🍜'], ['topic~culture', 'Culture Guide', 'Traditions and customs', '🎎'], ['map', 'World Map', 'Pan and zoom the world', '🗺️'],
-  ['trips', 'Travel Planner', 'Itinerary, budget, documents', '📅'], ['journal', 'Travel Journal', 'Memories and story map', '📖'], ['topic~streets', 'Streets', 'Famous streets', '🛣️'], ['topic~airports', 'Airports', 'Airports of the world', '✈️'],
-  ['topic~railways', 'Railways', 'Train lines and journeys', '🚆'], ['topic~oceans', 'Oceans', 'Seas and oceans', '🌊'], ['topic~mountains', 'Mountains', 'Peaks and ranges', '🏔️'], ['calendar', 'Festival Calendar', 'Holidays by country', '🎉'],
-  ['trips', 'Travel Budget', 'Budget and expenses inside a trip', '💰'], ['docs', 'Travel Documents', 'Checklist, no invented rules', '🛂'], ['weather', 'Travel Weather', 'Forecast or last year’s weather', '⛅'], ['journal', 'Story Map', 'Your memories on a map', '📍'],
-  ['trips', 'Travel Companion', 'One place for your trip', '🧳'], ['nearby', 'Local Discovery', 'Places near a city', '🔎'], ['saved', 'Saved', 'Your saved destinations', '⭐'],
+  ['explorer', 'World Explorer', 'All countries with facts, maps and weather', '🌍', 'Earth'], ['city', 'City Explorer', 'Search any city', '🏙️', 'Burj Khalifa'], ['topic~landmarks', 'Landmarks', 'Famous places', '🏛️', 'Colosseum'], ['tour', 'Virtual World Tour', 'Guided photo tour', '🧭', 'Machu Picchu'],
+  ['topic~wonders', 'World Wonders', 'Wonders of the world', '✨', 'Great Pyramid of Giza'], ['topic~food', 'World Food', 'Dishes and cuisines', '🍜', 'Sushi'], ['topic~culture', 'Culture Guide', 'Traditions and customs', '🎎', 'Holi'], ['map', 'World Map', 'Pan and zoom the world', '🗺️', 'Globe'],
+  ['trips', 'Travel Planner', 'Itinerary, budget, documents', '📅', 'Santorini'], ['journal', 'Travel Journal', 'Memories and story map', '📖', 'Lake Bled'], ['topic~streets', 'Streets', 'Famous streets', '🛣️', 'Champs-Élysées'], ['topic~airports', 'Airports', 'Airports of the world', '✈️', 'Airport'],
+  ['topic~railways', 'Railways', 'Train lines and journeys', '🚆', 'Glacier Express'], ['topic~oceans', 'Oceans', 'Seas and oceans', '🌊', 'Great Barrier Reef'], ['topic~mountains', 'Mountains', 'Peaks and ranges', '🏔️', 'Mount Everest'], ['calendar', 'Festival Calendar', 'Holidays by country', '🎉', 'Diwali'],
+  ['trips', 'Travel Budget', 'Budget and expenses inside a trip', '💰', 'Bali'], ['docs', 'Travel Documents', 'Checklist, no invented rules', '🛂', 'Passport'], ['weather', 'Travel Weather', 'Forecast or last year’s weather', '⛅', 'Rainbow'], ['journal', 'Story Map', 'Your memories on a map', '📍', 'Petra'],
+  ['trips', 'Travel Companion', 'One place for your trip', '🧳', 'Backpacking (travel)'], ['nearby', 'Local Discovery', 'Places near a city', '🔎', 'Hagia Sophia'], ['saved', 'Saved', 'Your saved destinations', '⭐', 'Cappadocia'],
 ];
+// the same 23 modules, shown in four groups (numbers are positions in MODS)
+const GROUPS = [['Discover the world', [0, 1, 2, 3, 4, 5, 6, 7]], ['Nature & journeys', [10, 11, 12, 13, 14]], ['Plan your trip', [8, 16, 20, 17, 18, 15, 21]], ['Your memories', [9, 19, 22]]];
+// [photo article, country, ISO code, landmark label] — each opens that country's page
+const DEST = [
+  ['Machu Picchu', 'Peru', 'PE', 'Machu Picchu'], ['Mount Fuji', 'Japan', 'JP', 'Mount Fuji'], ['Great Pyramid of Giza', 'Egypt', 'EG', 'Pyramids of Giza'], ['Eiffel Tower', 'France', 'FR', 'Eiffel Tower'],
+  ['Santorini', 'Greece', 'GR', 'Santorini'], ['Taj Mahal', 'India', 'IN', 'Taj Mahal'], ['Cox\'s Bazar', 'Bangladesh', 'BD', 'Cox’s Bazar'], ['Petra', 'Jordan', 'JO', 'Petra'],
+  ['Hagia Sophia', 'Turkey', 'TR', 'Hagia Sophia'], ['Matterhorn', 'Switzerland', 'CH', 'Matterhorn'], ['Colosseum', 'Italy', 'IT', 'Colosseum'], ['Great Wall of China', 'China', 'CN', 'Great Wall'],
+  ['Sydney Opera House', 'Australia', 'AU', 'Sydney Opera House'], ['Angkor Wat', 'Cambodia', 'KH', 'Angkor Wat'],
+];
+const DEST_TITLES = DEST.map((d) => d[0]);
+const MOD_TITLES = [...new Set([...DEST_TITLES, ...MODS.map((m) => m[4])])];
+const reduced = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+
+function Hero({ pics }) {
+  const withPic = DEST.filter((d) => pics[d[0]]); const list = withPic.length ? withPic : DEST;
+  const [i, setI] = useState(0);
+  const k = i % list.length; const d = list[k];
+  useEffect(() => { if (list.length < 2 || reduced()) return undefined; const t = setInterval(() => { if (!document.hidden) setI((x) => x + 1); }, 5500); return () => clearInterval(t); }, [list.length]);
+  useEffect(() => { const nx = list[(k + 1) % list.length]; if (nx && pics[nx[0]]) { const im = new Image(); im.src = pics[nx[0]]; } }, [k, list.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <section className="wt-hero" aria-label="Featured destinations">
+      <Pic key={d[0]} src={pics[d[0]]} alt={d[3]} className="fill" emoji="🌍" />
+      <div className="wt-shade" />
+      <span className="wt-badge">🌍 World Tour</span>
+      <div className="wt-hero-b">
+        <h2>Explore the world</h2>
+        <button className="wt-pill" onClick={() => go('#/world/country~' + d[2])}>{flagEmoji(d[2])} {d[3]} · {d[1]} →</button>
+        <div className="wt-dots">{list.slice(0, 8).map((x, j) => <button key={x[0]} aria-label={'Show ' + x[3]} className={j === k % 8 ? 'on' : ''} onClick={() => setI(j)} />)}</div>
+      </div>
+    </section>
+  );
+}
 function WorldMap() {
   const [q, setQ] = useState(''); const [pt, setPt] = useState({ lat: 20, lon: 10, span: 60 });
   const find = async (e) => { e.preventDefault(); try { const j = await getJson(geoUrl(q.trim())); const r = j.results?.[0]; if (!r) return toast('Place not found'); setPt({ lat: r.latitude, lon: r.longitude, span: 0.8 }); } catch (x) { toast(x.message); } };
   return <div className="stack"><Head title="World Map Explorer" back="#/world" /><form className="row gap" onSubmit={find}><input className="input grow" placeholder="Search a place on the map" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Place" /><button className="btn primary" disabled={q.trim().length < 2}>Go</button></form><Map_ lat={pt.lat} lon={pt.lon} span={pt.span} /></div>;
 }
 function Home() {
+  const big = useThumbs(DEST_TITLES, 960); const small = useThumbs(MOD_TITLES, 480);
+  const [q, setQ] = useState('');
   return (
     <div className="stack"><Head title="World Tour" />
-      <section className="card pad"><h3>Explore the world with FYNZA</h3><p className="muted">Countries, cities, landmarks, food, culture, maps, weather, holidays and a full trip planner. Facts come live from Wikipedia, REST Countries, Open-Meteo, Nager.Date and OpenStreetMap, with the source shown. You need internet.</p></section>
-      <div className="hub-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>{MODS.map(([to, name, about, em], i) => <button key={i} className="card pad" style={{ textAlign: 'left' }} onClick={() => go('#/world/' + to)}><div style={{ fontSize: 26 }}>{em}</div><b>{name}</b><small className="muted" style={{ display: 'block' }}>{about}</small></button>)}</div>
+      <Hero pics={big} />
+      <form className="row gap" onSubmit={(e) => { e.preventDefault(); if (q.trim().length > 1) go('#/world/place~' + enc(q.trim())); }}><input className="input grow" placeholder="Where to? Type a city or place" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search a place" /><button className="btn primary" disabled={q.trim().length < 2}>Go</button></form>
+      <section className="stack"><h4 className="wt-h">Popular destinations</h4>
+        <div className="wt-rail">{DEST.map((d, i) => <button key={d[0]} className="wt-dest" onClick={() => go('#/world/country~' + d[2])}><Pic src={small[d[0]]} alt={d[3]} grad={i} emoji={flagEmoji(d[2])}><div className="wt-cap"><b>{flagEmoji(d[2])} {d[1]}</b><small>{d[3]}</small></div></Pic></button>)}</div></section>
+      {GROUPS.map(([title, idx]) => <section key={title} className="stack"><h4 className="wt-h">{title}</h4>
+        <div className="wt-grid">{idx.map((n) => { const [to, name, about, em, ph] = MODS[n]; return <button key={n} className="wt-tile" onClick={() => go('#/world/' + to)}><Pic src={small[ph]} grad={n} emoji={em}><span className="wt-tile-em" aria-hidden="true">{em}</span><span className="wt-cap"><b>{name}</b><small>{about}</small></span></Pic></button>; })}</div></section>)}
+      <section className="card pad"><p className="muted">Countries, cities, landmarks, food, culture, maps, weather, holidays and a full trip planner. Facts and photos come live from Wikipedia, REST Countries, Open-Meteo, Nager.Date and OpenStreetMap, with the source shown. You need internet. Photos belong to their authors.</p></section>
       <small className="muted pad">Not available: live transport schedules, ticket prices, visa rules and 360° street views. FYNZA does not invent them.</small>
     </div>
   );
@@ -350,7 +491,7 @@ export function World({ arg }) {
     case 'city': return <CitySearch />;
     case 'place': return <Place name={dec(a)} />;
     case 'topic': return <Topic kind={a} place={dec(b)} key={a + b} />;
-    case 'tour': return <Tour />;
+    case 'tour': return <Tour initial={dec(a)} key={a} />;
     case 'weather': return <WeatherPlanner initial={dec(a)} key={a} />;
     case 'nearby': return <Nearby name={dec(a)} key={a} />;
     case 'calendar': return <Calendar />;

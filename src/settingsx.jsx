@@ -14,6 +14,7 @@ import { ConnectSheet } from './auth.jsx';
 import { isOnline, rest, patchMyProfile, changePassword, listAccounts } from './supabase.js';
 import { IoDownload, IoTrash, IoPeople, IoSettings, IoNotifications, IoMoon, IoVolumeMute, IoGlobe } from 'react-icons/io5';
 import { PRO_CATS, setPro } from './profileApi.js';
+import { StoragePanel, clearAppCache } from './storage.jsx';
 
 const Row = ({ icon: I, color = '#0757F5', title, hint, to, onClick, right }) => (
   <button className="set-row" onClick={onClick || (() => go(to))}>
@@ -148,7 +149,7 @@ export function Settings({ cat }) {
   const R = (icon, title, hint, sh, color) => <Row icon={icon} color={color} title={title} hint={hint} onClick={() => setSheet(sh)} />;
   const pro = online && !!user.pro;
   const clearCache = async () => {
-    try { Object.keys(localStorage).filter((k) => /^(fz_resume|fynza_recent_searches|fz_feat_use)$/.test(k)).forEach((k) => localStorage.removeItem(k)); if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } toast('Saved video positions, recent searches and cached files were cleared. Your account and posts are not affected.'); } catch (e) { toast('Could not clear the cache.'); }
+    try { await clearAppCache(); toast('Saved video positions, recent searches, World Tour photos and cached files were cleared. Your account and posts are not affected.'); } catch (e) { toast('Could not clear the cache.'); }
   };
   const CATS = [
     ['account', 'Accounts Center', 'Personal details, password, sessions, account', IoPerson, '#1F4FE0'],
@@ -157,6 +158,7 @@ export function Settings({ cat }) {
     ['notifications', 'Notifications', 'What alerts you get, quiet hours', IoNotifications, '#F59E0B'],
     ['content', 'Content preferences', 'Feed, hidden and muted content, saved', IoList, '#7C3AED'],
     ['access', 'Accessibility', 'Text size and motion', IoEye, '#0891B2'],
+    ['storage', 'Storage', 'Space used, clear cached files, videos on Wi-Fi only', IoServer, '#0891B2'],
     ['app', 'App preferences', 'Theme, data saver, cache, updates', IoSettings, '#475569'],
     ['support', 'Help and support', 'Help center, report a problem, policies', IoHelpCircle, '#475569'],
   ];
@@ -191,6 +193,7 @@ export function Settings({ cat }) {
     { t: 'Dark mode', w: 'dark mode theme night appearance', cat: 'app', sheet: 'display' },
     { t: 'Data saver', w: 'data saver usage mobile data video', cat: 'app', sheet: 'display' },
     { t: 'Clear cache', w: 'cache clear storage space', cat: 'app', sheet: 'cache' },
+    { t: 'Storage', w: 'storage space used free memory videos wifi wi-fi mobile data downloads cache', cat: 'storage' },
     { t: 'Help center', w: 'help support question', cat: 'support' },
     { t: 'Report a problem', w: 'report problem bug issue', cat: 'support' },
   ].filter((x) => x.on !== false);
@@ -248,6 +251,7 @@ export function Settings({ cat }) {
         <Group title="Your content"><Row icon={IoList} color="#475569" title="Saved" to="#/saved" /><Row icon={IoTime} color="#475569" title="Activity log" to="#/activity" />{online && <Row icon={IoImages} color="#475569" title="Story archive" to="#/archive" />}</Group>
       </>);
       case 'access': return (<Group title="Make FYNZA easier to use">{R(IoEye, 'Text size and motion', 'Text size ' + (st.textScale || 1) + 'x' + (st.reduceMotion ? ', reduced motion on' : ''), 'a11y', '#0891B2')}</Group>);
+      case 'storage': return <StoragePanel online={online} />;
       case 'app': return (<>
         <Group title="Appearance and data">{R(IoMoon, 'Dark mode and data saver', (st.darkMode ? 'Dark' : 'Light') + (ds ? ', data saver on' : ''), 'display', '#475569')}{R(IoServer, 'Clear cache', 'Free space used by saved files', 'cache', '#475569')}</Group>
         <Group title="App">

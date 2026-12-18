@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { colorFor, getVideoUrl, setErrorHandler } from './store.js';
+import { holdVideos } from './netpref.js';
 
 // ---------- routing (hash based, works on any static host) ----------
 const subscribe = (cb) => { window.addEventListener('hashchange', cb); return () => window.removeEventListener('hashchange', cb); };
@@ -60,7 +61,7 @@ function PlayerVideo({ src, className, controls, resumeKey, ...rest }) {
 export function Video({ vkey, url: direct, className, controls = true, ...rest }) {
   const [url, setUrl] = useState(direct || '');
   useEffect(() => { if (direct || !vkey) return undefined; let alive = true, u = ''; getVideoUrl(vkey).then((x) => { u = x; if (alive) setUrl(x); }); return () => { alive = false; if (u) URL.revokeObjectURL(u); }; }, [vkey]); // eslint-disable-line
-  let saver = false; try { saver = localStorage.getItem('fz_datasaver') === '1'; } catch (e) { /* ignore */ }
+  const saver = holdVideos(); // data saver, or "Wi-Fi only" while on mobile data
   const key = vkey || (direct || '').split('?')[0];
   if (direct) return <PlayerVideo src={direct} className={className} controls={controls} resumeKey={key} preload={saver ? 'none' : 'metadata'} {...rest} />;
   if (!url) return <div className={'video-loading ' + (className || '')}>Loading video…</div>;
