@@ -2,8 +2,7 @@ import { t, getLang, LANGS } from './i18n.js';
 import { useEffect, useRef, useState } from 'react';
 import {
   IoPerson, IoShieldCheckmark, IoLockClosed, IoBriefcase, IoStatsChart, IoStar, IoTime, IoEye, IoBan, IoList, IoCash, IoHelpCircle, IoLogOut, IoChevronForward,
-  IoCheckmarkCircle, IoImages, IoServer, IoKey, IoCard, IoFlag,
-} from 'react-icons/io5';
+  IoCheckmarkCircle, IoImages, IoServer, IoKey, IoCard, IoFlag, IoPlayCircle } from 'react-icons/io5';
 import { useLatestApk } from './update.jsx';
 import { useStore, me, mySettings, updateSettings, setHiddenWords, blockUser, unblockUser, logout, clearDemo, toggleMute, toggleRestrict, addAccount, switchAccount } from './store.js';
 import { Avatar, Sheet, toast, go, Toggle } from './ui.jsx';
@@ -15,6 +14,7 @@ import { isOnline, rest, patchMyProfile, changePassword, listAccounts } from './
 import { IoDownload, IoTrash, IoPeople, IoSettings, IoNotifications, IoMoon, IoVolumeMute, IoGlobe } from 'react-icons/io5';
 import { PRO_CATS, setPro } from './profileApi.js';
 import { StoragePanel, clearAppCache } from './storage.jsx';
+import { playIntro, introAlways, setIntroAlways } from './intro.jsx';
 
 const Row = ({ icon: I, color = '#0757F5', title, hint, to, onClick, right }) => (
   <button className="set-row" onClick={onClick || (() => go(to))}>
@@ -143,6 +143,7 @@ export function Settings({ cat }) {
   const muted = (st.mutedUsers || []).map((id) => s.users[id]).filter(Boolean);
   const restricted = (st.restricted || []).map((id) => s.users[id]).filter(Boolean);
   const [q, setQ] = useState('');
+  const [introOn, setIntroOn] = useState(() => introAlways());
   const [ds, setDs] = useState(() => { try { return localStorage.getItem('fz_datasaver') === '1'; } catch (e) { return false; } });
   const wrapRef = useRef(null);
   const fid = 'FZ-' + String(user.id).replace(/[^a-z0-9]/gi, '').slice(-8).toUpperCase();
@@ -254,6 +255,10 @@ export function Settings({ cat }) {
       case 'storage': return <StoragePanel online={online} />;
       case 'app': return (<>
         <Group title="Appearance and data">{R(IoMoon, 'Dark mode and data saver', (st.darkMode ? 'Dark' : 'Light') + (ds ? ', data saver on' : ''), 'display', '#475569')}{R(IoServer, 'Clear cache', 'Free space used by saved files', 'cache', '#475569')}</Group>
+        <Group title="Opening video">
+          <Row icon={IoPlayCircle} color="#7C3AED" title="Watch the opening video" hint="The FYNZA intro, about 10 seconds" onClick={() => playIntro()} right={<span />} />
+          <Toggle on={introOn} onChange={(v) => { setIntroOn(v); setIntroAlways(v); toast(v ? 'The opening video will play every time you open FYNZA.' : 'The opening video will not play again by itself.'); }} label="Play it every time I open FYNZA" hint="Off by default. You can always skip it." />
+        </Group>
         <Group title="App">
           <Row icon={IoGlobe} color="#0757F5" title={t('Language')} hint={(LANGS.find((x) => x[0] === getLang()) || [])[1] + (st.lang ? '' : ' (automatic)')} onClick={() => setSheet('lang')} />
           <Row icon={IoCheckmarkCircle} color="#475569" title="About FYNZA" hint={'Version: ' + process.env.FYNZA_VER} onClick={() => toast('FYNZA ' + process.env.FYNZA_VER)} right={<span />} />

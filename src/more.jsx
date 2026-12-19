@@ -373,7 +373,7 @@ export function MenuPage() {
   return (
     <div className="stack mn-top">
       <a className="card mn-prof" href={'#/profile/' + user.id}><Avatar user={user} size={52} /><div className="grow"><b>{user.name}</b><small className="muted" style={{ display: 'block' }}>View your profile</small></div><IoChevronForward className="chev" /></a>
-      <a className="card mn-prof" href="#/explore"><span className="m-ic" style={{ background: 'linear-gradient(145deg,#0B5BD3bb,#0B5BD3)' }}><IoCompass size={20} color="#fff" /></span><span className="grow"><b>Explore FYNZA</b><small className="muted" style={{ display: 'block' }}>Guided tour of every feature</small></span><IoChevronForward color="#8A99B8" /></a>
+      <a className="card mn-prof" href="#/explore"><span className="m-ic" style={{ background: 'linear-gradient(145deg,#0B5BD3bb,#0B5BD3)' }}><IoCompass size={20} color="#fff" /></span><span className="grow"><b>Fynza Features Explore</b><small className="muted" style={{ display: 'block' }}>Guided tour of every feature, with demo videos</small></span><IoChevronForward color="#8A99B8" /></a>
       <a className="card mn-prof" href="#/features" onClick={() => resetHubState()}><span className="m-ic" style={{ background: 'linear-gradient(145deg,#7C3AEDbb,#7C3AED)' }}><IoSparkles size={20} color="#fff" /></span><b className="grow">{t('All features')}</b><IoChevronForward color="#8A99B8" /></a>
       <div className="mn-grid">
         {tiles.map(([l, h, I, c, n]) => <a key={l} className="mn-tile" href={h}><span className="m-ic" style={{ background: 'linear-gradient(145deg,' + c + 'bb,' + c + ')' }}><I size={20} color="#fff" /></span><span>{t(l)}</span>{n > 0 && <i className="badge">{n}</i>}</a>)}
@@ -537,7 +537,7 @@ export function Help() {
     ['How do I see my profile visitors?', 'Menu → Who viewed my profile. It has history, total visits and privacy controls.'],
     ['How do I report or block someone?', 'From the ⋯ menu on their profile or post.'],
   ];
-  return (<div className="stack"><Head title="Help & Support" /><HelpAsk /><button className="btn ghost" onClick={openTour}>Take the quick tour again</button><section className="card pad">{q.map(([a, b]) => <div key={a} className="faq"><b>{a}</b><p className="muted">{b}</p></div>)}</section></div>);
+  return (<div className="stack"><Head title="Help & Support" /><HelpAsk /><button className="btn ghost" onClick={openTour}>Open Fynza Features Explore</button><section className="card pad">{q.map(([a, b]) => <div key={a} className="faq"><b>{a}</b><p className="muted">{b}</p></div>)}</section></div>);
 }
 
 // ---------- Search ----------

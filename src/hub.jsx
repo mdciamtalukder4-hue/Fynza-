@@ -44,7 +44,7 @@ export const FEATURES = [
   { id: 'skills', name: 'Skill exchange', cat: 'edu', icon: IoPeople, color: '#0891B2', to: '#/community/skill', cloud: true, about: 'Offer a skill you can teach or ask for one you want to learn.' },
   { id: 'life', name: 'My life tools', cat: 'work', icon: IoCreate, color: '#EA7B1E', to: '#/life', about: 'Journal, planner, goals and habits, recipes, family circle, resume, decision guide, mind map, drawing and AI business helpers.' },
   { id: 'tools', name: 'Smart tools', cat: 'work', icon: IoHardwareChip, color: '#475569', to: '#/tools', about: 'Calculator, unit converter, password tool, world clock, QR scanner, notes and calendar.' },
-  { id: 'explore', name: 'Explore FYNZA', cat: 'social', icon: IoCompass, color: '#0B5BD3', to: '#/explore', about: 'A guided tour that lights up the real buttons on the real screens and explains each one.' },
+  { id: 'explore', name: 'Fynza Features Explore', cat: 'social', icon: IoCompass, color: '#0B5BD3', to: '#/explore', about: 'A guided tour that lights up the real buttons on the real screens, explains what each one does and how to use it, with short demo videos.' },
   { id: 'universe', name: 'Feature Universe', cat: 'ai', icon: IoRocket, color: '#6D3AE0', to: '#/universe', about: 'See every feature with its real status: Available, In development, Planned or Unavailable.' },
   { id: 'requests', name: 'Feature requests', cat: 'ai', icon: IoCreate, color: '#EA7B1E', to: '#/community/request', cloud: true, about: 'Suggest features and vote “I want this too”.' },
   { id: 'rooms', name: 'Study rooms', cat: 'edu', icon: IoPeopleCircle, color: '#0B5BD3', to: '#/rooms', cloud: true, about: 'Study together: see who is focusing and chat in a room.' },
@@ -254,14 +254,14 @@ export function HelpAsk() {
   );
 }
 
-// ---------- Explore FYNZA: a spotlight tour on the real screens (see spotlight.jsx) ----------
+// ---------- Fynza Features Explore: a spotlight tour on the real screens (see spotlight.jsx) ----------
 function ExploreCard() {
   const s = useStore(); const st = mySettings(s);
   const done = !!(st.exploreDone && typeof st.exploreDone === 'object' && st.exploreDone.tour);
   return (
-    <button className="card pad ex-card" onClick={() => startSpotlight()} aria-label="Start Explore FYNZA, the guided tour">
+    <button className="card pad ex-card" onClick={() => startSpotlight()} aria-label="Start Fynza Features Explore, the guided tour">
       <span className="set-ic" style={{ background: '#0B5BD3' }}><IoCompass size={22} color="#fff" /></span>
-      <span className="set-tx"><b>Explore FYNZA</b><small>{done ? 'You finished the tour. Tap to see it again.' : 'A guided tour that lights up the real buttons and explains each one.'}</small></span>
+      <span className="set-tx"><b>Fynza Features Explore</b><small>{done ? 'You finished the tour. Tap to see it again.' : 'A guided tour with demo videos: what each feature does and how to use it.'}</small></span>
       <IoChevronForward color="#8A99B8" />
     </button>
   );
@@ -272,39 +272,8 @@ export function Explore() {
   return <div className="stack"><p className="muted center" style={{ marginTop: 40 }}>Starting the tour…</p></div>;
 }
 
-// ---------- Optional first-time tour (skippable, can be opened again from Help) ----------
-const TOUR = [
-  ['Welcome to FYNZA', 'Post, chat, learn and work together in one app. This short tour takes less than a minute. You can skip it.', IoHome, '#2563EB'],
-  ['Find any feature', 'Open Menu → All features, or search in the Search page. Pin your favorites with the star and they appear on your Dashboard.', IoSearch, '#7C3AED'],
-  ['You control your privacy', 'Settings → Privacy Check walks you through who can see and contact you, in five short steps.', IoShieldCheckmark, '#16A34A'],
-  ['Study and work', 'Workspace is for classes and companies: tasks, quizzes, meetings and announcements. The Study timer helps you focus.', IoBriefcase, '#0F766E'],
-  ['AI Assistant', 'Ask for writing help, translations, study help or where to find a setting. You choose what to use. It never posts for you.', IoSparkles, '#7C3AED'],
-];
-export const openTour = () => window.dispatchEvent(new Event('fz-tour'));
-export function Tour({ Sheet }) {
-  const [i, setI] = useState(-1);
-  useEffect(() => {
-    let seen = true; try { seen = localStorage.getItem('fz_tour') === '1'; } catch (e) { seen = true; }
-    if (!seen) setI(0);
-    const h = () => setI(0); window.addEventListener('fz-tour', h); return () => window.removeEventListener('fz-tour', h);
-  }, []);
-  const close = () => { try { localStorage.setItem('fz_tour', '1'); } catch (e) { /* ignore */ } setI(-1); };
-  if (i < 0) return null;
-  const [t, d, I, c] = TOUR[i];
-  return (
-    <Sheet title={t} onClose={close}>
-      <div style={{ textAlign: 'center', padding: '8px 4px' }}>
-        <span className="set-ic" style={{ background: c, width: 64, height: 64, borderRadius: 20, display: 'inline-grid', placeItems: 'center' }}><I size={32} color="#fff" /></span>
-        <p style={{ margin: '14px 0' }}>{d}</p>
-        <div className="muted" style={{ marginBottom: 10 }}>{i + 1} of {TOUR.length}</div>
-        <div className="row gap" style={{ justifyContent: 'center' }}>
-          <button className="btn ghost" onClick={close}>Skip</button>
-          {i < TOUR.length - 1 ? <button className="btn primary" onClick={() => setI(i + 1)}>Next</button> : <button className="btn primary" onClick={() => { close(); go('#/explore'); }}>Explore FYNZA</button>}
-        </div>
-      </div>
-    </Sheet>
-  );
-}
+// the old welcome slides were replaced by Fynza Features Explore (spotlight.jsx), which starts by itself the first time
+export const openTour = () => window.dispatchEvent(new Event('fz-spotlight'));
 
 // ---------- Command Center (#/command): type what you want, tap to go ----------
 export function CommandCenter() {

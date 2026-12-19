@@ -6,7 +6,7 @@ import { World } from './world.jsx';
 import { Learn } from './learn.jsx';
 import { Life } from './life.jsx';
 import { Tools, Universe } from './tools.jsx';
-import { Dashboard, FeatureHub, Explore, CommandCenter, trackRoute, Tour } from './hub.jsx';
+import { Dashboard, FeatureHub, Explore, CommandCenter, trackRoute } from './hub.jsx';
 import { SpotlightTour } from './spotlight.jsx';
 import { PrivacyCenter, PrivacyCheck } from './privacy.jsx';
 import { StudyTimer } from './study.jsx';
@@ -214,7 +214,6 @@ export default function App() {
 
   return (
     <div className={'shell' + (full ? ' shell-full' : '') + (active === 'reels' ? ' on-reels' : '')}>
-      {user && <Tour Sheet={Sheet} />}
       {user && <SpotlightTour />}
       {plus && <div className="plus-backdrop" onClick={() => setPlus(false)}><div className="plus-menu" onClick={(e) => e.stopPropagation()}>
         {[['Post', 'post'], ['Photo', 'photo'], ['Video', 'video'], ['Story', 'story'], ...(user.cloud ? [['Poll', 'poll'], ['Schedule post', 'schedule']] : []), ['Reel', 'reel']].map(([l, k]) => <button key={k} onClick={() => { setPlus(false); if (k === 'reel') return go('#/reels'); if (path === 'feed' || path === '') window.dispatchEvent(new CustomEvent('fynza-create', { detail: k })); else { window.__fzCreate = k; go('#/feed'); } }}>{l}</button>)}

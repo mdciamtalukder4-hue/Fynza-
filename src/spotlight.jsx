@@ -1,16 +1,17 @@
-// "Explore FYNZA": a spotlight tour on the REAL screens. The screen goes dark, a hole is cut around the real button, and a card explains it.
+// "Fynza Features Explore": a spotlight tour on the REAL screens. The screen goes dark, a hole is cut around the real button, and a card explains it.
 // It moves between the real pages by itself. Nothing is clicked for the user; Next / Back / Skip are the only controls.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore, me, mySettings, updateSettings } from './store.js';
 
 const KEY = 'fz_explore_step'; // last step id seen on this phone
+const AUTO = 'fz_explore_auto'; // the tour already started by itself once on this phone
 const q = (sel) => () => document.querySelector(sel);
 const byText = (sel, re) => () => [...document.querySelectorAll(sel)].find((e) => re.test((e.textContent || '').trim()));
 
 // One entry per step. find() returns the real element to light up (null/undefined -> the card is shown without a hole).
 // optional: skipped automatically when that element is not on the screen (for example "your first post" on an empty feed).
 export const stepsFor = (user) => [
-  { id: 'welcome', route: '#/feed', title: 'Welcome to FYNZA', text: 'This tour lights up the real buttons on the real screens and tells you what each one does. Tap Next to go on, or Skip any time. Nothing is changed while you tour.' },
+  { id: 'welcome', route: '#/feed', title: 'Fynza Features Explore', text: 'Welcome to FYNZA! This tour lights up the real buttons on the real screens and tells you what each one does. Tap Next to go on, or Skip any time. Nothing is changed while you tour.' },
   { id: 'create', route: '#/feed', find: q('.top-actions .top-btn[aria-label="Create"]'), title: 'Create (+)', text: 'Tap + to write a post, add a photo or a video, share a story, make a poll or open Reels.' },
   { id: 'search', route: '#/feed', find: q('.top-actions a[aria-label="Search"]'), title: 'Search', text: 'Find people, posts, groups and pages. You can also search for any FYNZA feature by name.' },
   { id: 'messages', route: '#/feed', find: q('.top-actions a[aria-label="Message"]'), title: 'Messages', text: 'Private chats and group chats: text, photos, voice messages, folders and disappearing messages.' },
@@ -31,7 +32,7 @@ export const stepsFor = (user) => [
   { id: 's-settings', route: '#/settings', find: byText('.set-row', /Security/i), optional: true, title: 'Password & security', text: 'Change your password, see where you are logged in, and read how the e-mail login code protects your account.' },
   { id: 's-privacy', route: '#/settings', find: byText('.set-row', /Privacy/i), optional: true, title: 'Privacy', text: 'Choose who can see your profile, who can message you, and who can find you.' },
   { id: 's-storage', route: '#/settings', find: byText('.set-row', /^Storage/i), optional: true, title: 'Storage', text: 'See how much space FYNZA uses on this phone, clear saved pictures and videos, and choose to load videos on Wi-Fi only.' },
-  { id: 'done', route: '#/feed', title: 'You are ready', text: 'That is the whole app. You can run this tour again any time from Menu \u2192 Explore FYNZA.', last: true },
+  { id: 'done', route: '#/feed', title: 'You are ready', text: 'That is the whole app. You can run this tour again any time from Menu \u2192 Fynza Features Explore.', last: true },
 ];
 
 const gotoRoute = (hash) => { if (location.hash === hash) return; try { location.replace(location.pathname + location.search + hash); } catch (e) { location.hash = hash; } };
@@ -45,6 +46,7 @@ export function SpotlightTour() {
   const [lost, setLost] = useState(false);
   const [resume, setResume] = useState(null); // number when asking "continue where you stopped?"
   const dir = useRef(1); const expected = useRef('');
+  const stRef = useRef(st); stRef.current = st; // latest settings (they can arrive after login)
   const cardRef = useRef(null); const [ch, setCh] = useState(210);
   useLayoutEffect(() => { const h = cardRef.current ? cardRef.current.offsetHeight : 0; if (h && Math.abs(h - ch) > 1) setCh(h); });
   const vh = () => window.innerHeight; const vw = () => window.innerWidth;
@@ -68,6 +70,23 @@ export function SpotlightTour() {
     };
     window.addEventListener('fz-spotlight', h); return () => window.removeEventListener('fz-spotlight', h);
   }, []);
+
+  // the first time someone is inside the app, the tour starts by itself (once per phone, unless the account already finished it)
+  useEffect(() => {
+    if (!user) return undefined;
+    let dead = false; let t = 0;
+    const tryStart = (n) => {
+      if (dead) return;
+      const ed = stRef.current.exploreDone; const finished = !!(ed && typeof ed === 'object' && ed.tour);
+      let auto = true; try { auto = localStorage.getItem(AUTO) === '1'; } catch (e) { /* storage blocked: do not nag */ }
+      if (finished || auto) return;
+      if (document.querySelector('.intro-root') && n < 40) { t = setTimeout(() => tryStart(n + 1), 500); return; } // wait for the opening video
+      try { localStorage.setItem(AUTO, '1'); } catch (e) { /* ignore */ }
+      dir.current = 1; setResume(null); setI(0);
+    };
+    t = setTimeout(() => tryStart(0), 1600);
+    return () => { dead = true; clearTimeout(t); };
+  }, [user?.id]); // eslint-disable-line
 
   // leaving the tour with the phone's Back button (a change we did not make) ends it quietly
   useEffect(() => {
