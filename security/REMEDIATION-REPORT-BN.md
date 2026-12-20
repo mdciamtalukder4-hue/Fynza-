@@ -270,3 +270,19 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 **AI Guardian:** শব্দ-তালিকা/নিয়মভিত্তিক স্কোরার (আসল AI নয়); শুধু অ্যাডমিনকে সুপারিশ করে। ভুল বানান, অন্য ভাষা ও ছবি ধরে না। সিদ্ধান্ত অ্যাডমিনের। Gemini-ভিত্তিক আপগ্রেড চাইলে আপনার secret লাগবে এবং এখান থেকে টেস্ট করা যাবে না।
 
 **Supabase "Leaked password protection":** শুধু **Pro প্ল্যান বা উপরে** (Supabase docs)। Dashboard → Authentication → Sign In / Providers → Email-এর ভিতরে "Prevent use of leaked passwords"; Free প্ল্যানে অপশন নাও দেখা যেতে পারে। docs-এ ক্লিকের ধাপ লেখা নেই, তাই মেনুর নাম আমি নিশ্চিত নই।
+
+
+## ১৬. ২০২৬-১২-১৯/২০ রাউন্ড: Reels কালো পর্দা, "Fynza Features Explore", intro ভিডিও, কোম্পানির ছবি
+
+| কাজ | কী করা হয়েছে | যাচাই | Status |
+|---|---|---|---|
+| **Reels: শুধু গান, পর্দা কালো** | আসল কারণ: ডিসেম্বর ১২-র "Video speed / PiP / resume" কমিটে প্রতিটা `<video>` একটা `.vwrap` মোড়কে ঢুকেছিল। Reel-এর ভিডিও `position:absolute; inset:0; 100%` দিয়ে সাজানো, কিন্তু মোড়কটা ০×০ হয়ে যাওয়ায় ভিডিও ০×০ জায়গায় চলত (শব্দ আসত, ছবি নয়)। ফিক্স: `.rl .vwrap` ও `.pv2-reel .vwrap` এখন পুরো reel জুড়ে (CSS)। আগের "কঠোর করা" টেস্ট শুধু প্লে-অবস্থা দেখত, বক্সের মাপ নয়—তাই ধরা পড়েনি। | Playwright মাপ: আগে ভিডিও ০×০, এখন ৩৯০×৭৩৬; স্ক্রিনশটে ছবি দেখা যায় | Fixed but Not Tested (আসল ফোনে) |
+| Explore-এর কালো স্টাইল | ভুল বোঝা: মালিক কালো চাননি। আগের নেভি/সাদা স্টাইলে ফেরানো হয়েছে | স্ক্রিনশট | Verified Fixed (মক) |
+| নাম "Fynza Features Explore" | Menu কার্ড, All features, Help বাটন, ট্যুরের নাম সব বদল; পুরনো আলাদা "Welcome" শিট বাদ | মক টেস্ট | Fixed but Not Tested (ফোনে) |
+| অ্যাপে ঢুকেই প্রথমে | লগইনের পর প্রথমবার ট্যুর নিজে থেকে শুরু (প্রতি ফোনে একবার; অ্যাকাউন্টে শেষ করা থাকলে নয়; intro ভিডিও চললে তার শেষে) | মক টেস্ট: প্রথমবার শুরু, Skip-এর পর আর জোর করে না | Fixed but Not Tested (ফোনে) |
+| ট্যুর = সব ফিচার (৪২ ধাপ, অনলাইন অ্যাকাউন্টে আরও) | অংশ ১: বেসিক (২১ ধাপ)। অংশ ২: All features-এর প্রতিটা ফিচার—"কী করে / কীসের জন্য / **How:** কীভাবে" (`src/guide.js`, আসল পেজের লেবেল থেকে লেখা), আসল বাটন হাইলাইট। "Skip part ›" লিংক ও প্রগ্রেস বার | মক টেস্ট: ৪২ ধাপ শেষ পর্যন্ত | Fixed but Not Tested (ফোনে) |
+| ডেমো ভিডিও (৭টি) | `public/guide/`: post, story, search, hub, group, privacy, timer — আসল অ্যাপ-স্ক্রিন Playwright দিয়ে রেকর্ড (নমুনা ডেটা, ট্যাপের হলুদ বৃত্তসহ)। কার্ডে ছোট ভিডিও, ট্যাপে বড়; লোড না হলে নিজে লুকায়। **World Tour/Messages/Reels-এর ভিডিও নেই** (অফলাইন স্যান্ডবক্সে আসল ডেটা নেই, নকল ছবি বানাইনি) | মক টেস্ট (webm বদলি) | Fixed but Not Tested (ফোনে/H.264) |
+| Intro ভিডিও (GTA-র শুরুর মতো) | `public/intro.mp4`: ১৪.৫ সেকেন্ড, কোম্পানির ছবির ওপর ক্যামেরা → লোগো → FYNZA → "A Global Technology Company" → Connect. Share. Belong. → WELCOME TO FYNZA। প্রথমবার চলে, Skip আছে, নরম ফেড-আউট, Settings → App preferences-এ "Watch the opening video" ও "প্রতিবার চালাও" সুইচ। শব্দ নেই (অটোপ্লে নিয়ম) | মক টেস্ট (webm বদলি) | Fixed but Not Tested (ফোনে) |
+| About FYNZA পেজ (`#/about`) | Settings → About FYNZA এখন কোম্পানির ছবি, নাম, ট্যাগলাইন, ভার্সন; দুটো শর্টকাট বাটন | মক টেস্ট | Fixed but Not Tested |
+
+**না-যাচাই:** আসল ফোনে ভিডিও চলা (Capacitor asset থেকে H.264 mp4, রেঞ্জ রিকোয়েস্ট); Playwright-এর Chromium-এ H.264 নেই বলে টেস্টে একই ভিডিওর webm কপি চালানো হয়েছে।

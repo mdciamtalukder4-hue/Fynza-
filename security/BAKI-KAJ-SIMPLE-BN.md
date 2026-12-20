@@ -1,7 +1,7 @@
-# বাকি কাজ (সহজ তালিকা) — ২০২৬-১২-১৮
+# বাকি কাজ (সহজ তালিকা) — ২০২৬-১২-২০
 
 ## আপনার করণীয়
-1. নতুন APK ফোনে ইনস্টল করে সব দেখুন (বিশেষ করে Reels-এর ভিডিও পরিষ্কার কি না, World Tour-এর ছবি, Storage পেজ)। কিছু ভাঙা দেখলে স্ক্রিনশট পাঠান।
+1. নতুন APK ফোনে ইনস্টল করে সব দেখুন (বিশেষ করে Reels-এর ছবি, শুরুর intro ভিডিও, প্রথমবার "Fynza Features Explore" নিজে থেকে চালু হওয়া, ডেমো ভিডিও, Settings → About FYNZA; আগের লেখা: Reels-এর ভিডিও পরিষ্কার কি না, World Tour-এর ছবি, Storage পেজ)। কিছু ভাঙা দেখলে স্ক্রিনশট পাঠান।
 2. Supabase ড্যাশবোর্ডে ইমেইল কোডের জন্য: Authentication → Email Templates → "Magic Link" ও "Confirm signup"-এ `{{ .Token }}` বসান।
 3. Supabase-এ নিজের ইমেইল সার্ভার (SMTP) সেট করুন (Gmail App Password শুধু ড্যাশবোর্ডে বসাবেন, চ্যাটে নয়)।
 4. Supabase Authentication-এ Phone provider / SMS hook বন্ধ করুন।

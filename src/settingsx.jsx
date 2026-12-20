@@ -256,12 +256,12 @@ export function Settings({ cat }) {
       case 'app': return (<>
         <Group title="Appearance and data">{R(IoMoon, 'Dark mode and data saver', (st.darkMode ? 'Dark' : 'Light') + (ds ? ', data saver on' : ''), 'display', '#475569')}{R(IoServer, 'Clear cache', 'Free space used by saved files', 'cache', '#475569')}</Group>
         <Group title="Opening video">
-          <Row icon={IoPlayCircle} color="#7C3AED" title="Watch the opening video" hint="The FYNZA intro, about 10 seconds" onClick={() => playIntro()} right={<span />} />
+          <Row icon={IoPlayCircle} color="#7C3AED" title="Watch the opening video" hint="The FYNZA intro, about 15 seconds" onClick={() => playIntro()} right={<span />} />
           <Toggle on={introOn} onChange={(v) => { setIntroOn(v); setIntroAlways(v); toast(v ? 'The opening video will play every time you open FYNZA.' : 'The opening video will not play again by itself.'); }} label="Play it every time I open FYNZA" hint="Off by default. You can always skip it." />
         </Group>
         <Group title="App">
           <Row icon={IoGlobe} color="#0757F5" title={t('Language')} hint={(LANGS.find((x) => x[0] === getLang()) || [])[1] + (st.lang ? '' : ' (automatic)')} onClick={() => setSheet('lang')} />
-          <Row icon={IoCheckmarkCircle} color="#475569" title="About FYNZA" hint={'Version: ' + process.env.FYNZA_VER} onClick={() => toast('FYNZA ' + process.env.FYNZA_VER)} right={<span />} />
+          <Row icon={IoCheckmarkCircle} color="#475569" title="About FYNZA" hint={'Company, version ' + process.env.FYNZA_VER} to="#/about" />
           {apk && <Row icon={IoCheckmarkCircle} color="#1F4FE0" title={'Android app: latest ' + (apk.ver ? 'v' + apk.ver : 'build ' + apk.n)} hint={'Tap to download (' + apk.mb + ' MB)'} onClick={() => window.open(apk.url, '_blank')} right={<span />} />}
           {s.demoOn && <button className="btn ghost" onClick={() => { clearDemo(); toast('Demo data removed.'); }}>Remove demo people &amp; posts</button>}
         </Group>

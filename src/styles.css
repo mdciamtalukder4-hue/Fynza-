@@ -1116,6 +1116,34 @@ html.dark .why-line{background:var(--tint)}
 @media (prefers-reduced-motion:reduce){.stg-bar i{transition:none}}
 
 /* ---------- opening video ---------- */
-.intro-root{position:fixed;inset:0;z-index:5000;background:#02061c;display:flex;align-items:center;justify-content:center}
-.intro-video{width:100%;height:100%;object-fit:cover;background:#02061c}
+.intro-root{position:fixed;inset:0;z-index:5000;background:#01030f;display:flex;align-items:center;justify-content:center;transition:opacity .3s ease}
+.intro-root.out{opacity:0;pointer-events:none}
+.intro-video{width:100%;height:100%;object-fit:cover;background:#01030f}
+@media (min-aspect-ratio:3/4){.intro-video{object-fit:contain}}
 .intro-skip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;border-radius:20px;min-height:40px;padding:0 18px;font-weight:700;font-size:14px}
+
+/* About FYNZA (company picture) */
+.co-card{overflow:hidden}
+.co-pic{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#0a1a5c}
+.co-body{padding:16px 16px 18px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.co-logo{width:44px;height:44px;margin-top:-34px;border-radius:12px;background:#fff;padding:5px;box-shadow:0 4px 14px rgba(20,40,120,.25)}
+.co-body h2{margin:2px 0 0;font-size:22px;letter-spacing:.12em}
+.co-tag{margin:0;font-weight:600;color:var(--blue,#0757F5)}
+.co-body p{margin:0}
+
+/* Fynza Features Explore: part 2 (every feature), progress bar, demo clips */
+.sp-chap{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue,#0757F5);margin-bottom:2px}
+.sp-how{margin:6px 0 0;font-size:13.5px;line-height:1.4}
+.sp-how b{color:var(--blue,#0757F5)}
+.sp-bar{flex:1;height:4px;border-radius:4px;background:var(--line,#dbe4ff);overflow:hidden;display:block}
+.sp-bar i{display:block;height:100%;background:var(--blue,#0757F5);border-radius:4px;transition:width .25s ease}
+.sp-body.has-clip{display:flex;gap:12px;align-items:flex-start}
+.sp-body.has-clip .sp-txt{flex:1;min-width:0}
+.sp-clip{flex:0 0 112px;width:112px;padding:0;border:0;background:none;text-align:center}
+.sp-clip video{display:block;width:112px;height:242px;object-fit:cover;border-radius:14px;background:#0a1a5c;box-shadow:0 0 0 1px rgba(80,110,255,.35),0 6px 16px rgba(10,30,120,.25)}
+.sp-clip small{display:block;margin-top:4px;font-size:10.5px;line-height:1.25;color:var(--muted,#5b6b99)}
+.sp-part{min-height:38px;padding:0 12px;font-size:13px}
+.sp-foot{display:flex;align-items:center;gap:10px}
+.sp-big{position:fixed;inset:0;z-index:5100;background:rgba(2,6,28,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+.sp-big video{max-width:100%;max-height:calc(100% - 80px);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.sp-link{border:0;background:none;color:var(--blue,#0757F5);font-weight:700;font-size:13px;padding:6px 2px;min-height:32px;white-space:nowrap}
