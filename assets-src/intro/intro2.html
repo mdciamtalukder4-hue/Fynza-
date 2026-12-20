@@ -1,0 +1,140 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=360,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:360px;height:780px;overflow:hidden;background:#01030f;font-family:'Poppins','DM Sans',system-ui,sans-serif;color:#fff}
+#stage{position:absolute;left:0;top:0;width:360px;height:780px;overflow:hidden;background:#01030f}
+#photo{position:absolute;left:0;top:0;width:1386px;height:780px;transform-origin:0 0;will-change:transform,filter;image-rendering:auto}
+#grade{position:absolute;inset:0;pointer-events:none}
+#tint{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,rgba(20,60,200,.55),rgba(3,10,60,.92) 75%);opacity:0}
+#vig{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,3,18,.62),rgba(0,3,18,0) 26%,rgba(0,3,18,0) 58%,rgba(0,3,18,.82)),radial-gradient(ellipse at 50% 50%,transparent 52%,rgba(0,2,14,.55) 100%)}
+.bar{position:absolute;left:0;right:0;background:#000;height:0;z-index:6}
+#bt{top:0}#bb{bottom:0}
+#leak{position:absolute;left:-60%;top:0;width:60%;height:100%;background:linear-gradient(100deg,transparent,rgba(120,150,255,.0) 20%,rgba(150,170,255,.55) 50%,rgba(220,130,255,.0) 80%,transparent);filter:blur(18px);mix-blend-mode:screen;opacity:0}
+#parts{position:absolute;left:0;top:0;width:360px;height:780px;mix-blend-mode:screen}
+#flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 36%,#fff,rgba(150,190,255,.8) 28%,rgba(80,120,255,0) 66%);opacity:0;mix-blend-mode:screen}
+#ring,#ring2{position:absolute;left:50%;top:0;width:130px;height:130px;margin-left:-65px;border-radius:50%;border:1.5px solid rgba(190,170,255,.9);opacity:0}
+#logo{position:absolute;left:50%;top:0;width:150px;height:150px;margin-left:-75px;opacity:0;will-change:transform,filter}
+#streak{position:absolute;left:0;width:360px;height:3px;top:0;background:linear-gradient(90deg,transparent,rgba(170,190,255,.0) 10%,rgba(190,210,255,.95) 50%,rgba(170,190,255,0) 90%,transparent);filter:blur(1.2px);opacity:0;mix-blend-mode:screen}
+#wm{position:absolute;left:0;width:360px;top:0;text-align:center;font-weight:600;font-size:46px;white-space:nowrap;opacity:0;padding-left:.0em;will-change:transform,letter-spacing,filter;text-shadow:0 0 24px rgba(120,140,255,.55)}
+#rule{position:absolute;left:50%;top:0;height:1.5px;width:0;margin-left:0;background:linear-gradient(90deg,transparent,#9fb6ff,transparent);opacity:0}
+#tg{position:absolute;left:0;width:360px;top:0;text-align:center;font-weight:500;font-size:11px;letter-spacing:.3em;color:#bcd0ff;opacity:0;white-space:nowrap;padding-left:.3em}
+#card{position:absolute;left:12px;top:0;width:336px;height:189px;border-radius:16px;overflow:hidden;opacity:0;box-shadow:0 18px 50px rgba(0,0,0,.6),0 0 0 1px rgba(190,200,255,.22),0 0 40px rgba(90,110,255,.28);transform-origin:50% 50%}
+#card img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;will-change:transform}
+#cardshine{position:absolute;top:0;bottom:0;width:90px;left:-120px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-18deg);filter:blur(4px)}
+.w3{position:absolute;left:0;width:360px;text-align:center;top:0;font-weight:600;font-size:19px;letter-spacing:.04em;display:flex;justify-content:center;gap:10px;color:#e4ecff}
+.w3 span{opacity:0;display:inline-block;will-change:transform}
+#wel{position:absolute;left:0;width:360px;top:0;text-align:center;opacity:0}
+#wel b{display:block;font-weight:700;font-size:13px;letter-spacing:.5em;color:#9fb6ff;padding-left:.5em;margin-bottom:6px}
+#wel h1{font-weight:700;font-size:36px;letter-spacing:.14em;padding-left:.14em;line-height:1.1;background:linear-gradient(100deg,#fff 0%,#fff 38%,#ffc8ff 50%,#fff 62%,#fff 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+#wel p{margin-top:12px;font-size:13px;font-weight:400;color:#b9c9f6;letter-spacing:.06em}
+#end{position:absolute;inset:0;background:#01030f;opacity:0;z-index:9}
+</style></head><body>
+<div id="stage">
+ <img id="photo" src="company.jpg" alt="">
+ <div id="tint"></div>
+ <div id="vig"></div>
+ <div id="leak"></div>
+ <canvas id="parts"></canvas>
+ <div id="flash"></div>
+ <div id="ring"></div><div id="ring2"></div>
+ <div id="streak"></div>
+ <img id="logo" src="logo-f-color.png" alt="">
+ <div id="wm">FYNZA</div>
+ <div id="rule"></div>
+ <div id="tg">A GLOBAL TECHNOLOGY COMPANY</div>
+ <div id="card"><img id="cimg" src="company.jpg" alt=""><div id="cardshine"></div></div>
+ <div class="w3" id="w3"><span>Connect.</span><span>Share.</span><span>Belong.</span></div>
+ <div id="wel"><b>WELCOME TO</b><h1>FYNZA</h1><p>Let’s explore everything together</p></div>
+ <div class="bar" id="bt"></div><div class="bar" id="bb"></div>
+ <div id="end"></div>
+</div>
+<script>
+const W=360,H=780,IW=1672,IH=941,S0=H/IH; // css px per image px at zoom 1
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const eo3=x=>1-Math.pow(1-x,3), eio3=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, eo5=x=>1-Math.pow(1-x,5), eio2=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const lerp=(a,b,x)=>a+(b-a)*x;
+const $=id=>document.getElementById(id);
+const photo=$('photo'),tint=$('tint'),vig=$('vig'),leak=$('leak'),flash=$('flash'),ring=$('ring'),ring2=$('ring2'),streak=$('streak'),logo=$('logo'),wm=$('wm'),rule=$('rule'),tg=$('tg'),card=$('card'),cimg=$('cimg'),cshine=$('cardshine'),w3=$('w3'),wel=$('wel'),endEl=$('end'),bt=$('bt'),bb=$('bb');
+// camera path over the company picture (focus as fraction of image, zoom)
+const KEYS=[[0.0,0.150,0.50,1.12],[1.5,0.205,0.47,1.12],[3.3,0.38,0.50,1.14],[5.0,0.509,0.37,1.06],[6.6,0.509,0.34,1.28]];
+function cam(t){let a=KEYS[0],b=KEYS[KEYS.length-1];for(let i=0;i<KEYS.length-1;i++){if(t>=KEYS[i][0]&&t<=KEYS[i+1][0]){a=KEYS[i];b=KEYS[i+1];break;}}
+ if(t<=KEYS[0][0])return a.slice(1);if(t>=KEYS[KEYS.length-1][0])return b.slice(1);
+ const k=eio2((t-a[0])/(b[0]-a[0]));return [lerp(a[1],b[1],k),lerp(a[2],b[2],k),lerp(a[3],b[3],k)];}
+// deterministic random
+let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646};
+const P=[];for(let i=0;i<90;i++){P.push({x:rnd()*W,y:rnd()*H,r:rnd()<.16?4+rnd()*11:.5+rnd()*1.7,sp:6+rnd()*22,ph:rnd()*6.28,tw:.6+rnd()*1.8,hue:rnd()<.5?220:rnd()<.5?270:305,big:0});P[i].big=P[i].r>3;}
+const cv=$('parts');const DPR=window.devicePixelRatio||1;cv.width=W*DPR;cv.height=H*DPR;const cx=cv.getContext('2d');
+function drawParts(t,amt){cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,W,H);if(amt<=0)return;
+ for(const p of P){const y=((p.y-p.sp*t)%H+H)%H;const x=p.x+Math.sin(t*.6+p.ph)*(p.big?10:5);
+  const tw=.55+.45*Math.sin(t*p.tw+p.ph);
+  if(p.big){const g=cx.createRadialGradient(x,y,0,x,y,p.r);g.addColorStop(0,`hsla(${p.hue},90%,75%,${.22*tw*amt})`);g.addColorStop(.7,`hsla(${p.hue},90%,65%,${.08*tw*amt})`);g.addColorStop(1,`hsla(${p.hue},90%,60%,0)`);cx.fillStyle=g;cx.beginPath();cx.arc(x,y,p.r,0,6.28);cx.fill();}
+  else{cx.fillStyle=`hsla(${p.hue},80%,88%,${.85*tw*amt})`;cx.beginPath();cx.arc(x,y,p.r,0,6.28);cx.fill();}}}
+// layout (css px)
+const LOGO_C_Y=262, WM_Y=366, TG_Y=428; // big layout centres
+function render(t){
+ // ---------- photo camera ----------
+ let [fx,fy,z]=cam(t);
+ const sc=S0*z, iw=IW*sc, ih=IH*sc;
+ let tx=W/2-fx*iw, ty=H/2-fy*ih; tx=clamp(tx,W-iw,0); ty=clamp(ty,H-ih,0);
+ // push toward blur after 5.2s
+ const dive=eio3(seg(t,5.0,6.6));
+ const blur=lerp(0,16,dive);
+ const bright=lerp(1,.38,dive)*(.9+.1*Math.sin(t*1.7)); // slow light breathing
+ const fadeIn=eo3(seg(t,0.0,1.1));
+ photo.style.transform=`translate(${tx}px,${ty}px) scale(${sc/S0})`;
+ photo.style.filter=`blur(${blur}px) brightness(${bright*fadeIn}) contrast(1.06) saturate(${lerp(1.12,.8,dive)})`;
+ // scene 5: photo becomes a calm dark backdrop
+ const back=eio3(seg(t,8.3,9.6));
+ photo.style.opacity=String(lerp(1,.22,back));
+ tint.style.opacity=String(lerp(0,.72,dive)+lerp(0,.1,back));
+ vig.style.opacity=String(lerp(1,.8,dive));
+ // cinematic letterbox reveal
+ const bar=lerp(150,0,eo5(seg(t,0.15,1.5)));bt.style.height=bar+'px';bb.style.height=bar+'px';
+ // light leak sweep
+ const lk=seg(t,0.8,3.4);leak.style.opacity=String(Math.sin(lk*Math.PI)*.55*(1-dive));leak.style.left=lerp(-60,110,eio2(lk))+'%';
+ // particles
+ drawParts(t,fadeIn*(.55+.45*dive));
+ // flash at logo hit
+ const fl=seg(t,5.75,6.5);flash.style.opacity=String(fl<=0||fl>=1?0:Math.pow(1-fl,2)*(fl<.12?fl/.12:1)*.85);
+ // ---------- logo ----------
+ const lt=seg(t,5.8,7.0), lo=eo5(lt);
+ // final dock: logo goes to the top in scene 5
+ const dock=eio3(seg(t,8.5,9.8));
+ const logoSize=lerp(150,64,dock), logoY=lerp(LOGO_C_Y,112,dock);
+ const pulse=1+.035*Math.sin(t*2.6)*(1-dock);
+ logo.style.opacity=String(lo);
+ logo.style.width=logoSize+'px';logo.style.height=logoSize+'px';logo.style.marginLeft=(-logoSize/2)+'px';
+ logo.style.top=(logoY-logoSize/2)+'px';
+ logo.style.transform=`scale(${lerp(.62,1,eo5(lt))*pulse})`;
+ logo.style.filter=`blur(${lerp(16,0,eo3(seg(t,5.8,6.5)))}px) drop-shadow(0 0 ${lerp(34,16,dock)}px rgba(190,110,255,.85)) drop-shadow(0 6px 18px rgba(0,0,0,.45))`;
+ // rings
+ const r1=seg(t,6.05,7.5), r2=seg(t,6.35,7.8);
+ ring.style.opacity=String(r1<=0?0:(1-r1)*.85);ring.style.top=(LOGO_C_Y-65)+'px';ring.style.transform=`scale(${lerp(.8,4.4,eo3(r1))})`;
+ ring2.style.opacity=String(r2<=0?0:(1-r2)*.55);ring2.style.top=(LOGO_C_Y-65)+'px';ring2.style.transform=`scale(${lerp(.8,3.4,eo3(r2))})`;
+ // horizontal light streak through the logo
+ const st=seg(t,5.95,6.9);streak.style.opacity=String(Math.sin(st*Math.PI)*.95);streak.style.top=(LOGO_C_Y-1)+'px';streak.style.transform=`scaleX(${lerp(.25,1.15,eo3(st))})`;
+ // ---------- wordmark + tagline ----------
+ const wt=seg(t,6.7,8.0), wo=eo3(wt);
+ const wmY=lerp(WM_Y,134,dock), wmSize=lerp(46,26,dock);
+ wm.style.opacity=String(wo*(1-eo3(seg(t,8.3,8.9))));wm.style.fontSize=wmSize+'px';wm.style.top=(wmY-wmSize*0.8)+'px';
+ wm.style.letterSpacing=lerp(1.05,.3,eo5(wt))*(1-dock*.35)+'em';wm.style.paddingLeft=wm.style.letterSpacing;
+ wm.style.filter=`blur(${lerp(10,0,eo3(wt))}px)`;
+ const rt=seg(t,7.3,8.3);rule.style.opacity=String(eo3(rt));rule.style.width=(lerp(0,210,eo5(rt))*(1-dock))+'px';rule.style.marginLeft=(-lerp(0,105,eo5(rt))*(1-dock))+'px';rule.style.top=(WM_Y+34)+'px';
+ const tt=seg(t,7.6,8.6);const tgOut=1-dock;
+ tg.style.opacity=String(eo3(tt)*tgOut);tg.style.top=(TG_Y+lerp(14,0,eo3(tt)))+'px';
+ // ---------- scene 5 ----------
+ const ct=seg(t,9.0,10.3), ce=eo5(ct);
+ card.style.opacity=String(clamp(ct*2.2));card.style.top=(lerp(260,206,ce))+'px';
+ card.style.transform=`scale(${lerp(.86,1,ce)})`;card.style.clipPath=`inset(${lerp(50,0,ce)}% ${lerp(8,0,ce)}% ${lerp(50,0,ce)}% ${lerp(8,0,ce)}% round 16px)`;
+ cimg.style.transform=`scale(${lerp(1.18,1.04,eio2(seg(t,9.0,12.4)))}) translateX(${lerp(-14,10,eio2(seg(t,9.0,12.4)))}px)`;
+ const sh=seg(t,10.1,11.2);cshine.style.left=lerp(-120,420,eio2(sh))+'px';cshine.style.opacity=String(sh>0&&sh<1?1:0);
+ const words=w3.children;w3.style.top='446px';
+ for(let i=0;i<3;i++){const k=eo5(seg(t,10.2+i*.32,10.9+i*.32));words[i].style.opacity=String(k);words[i].style.transform=`translateY(${lerp(14,0,k)}px)`;}
+ const wl=eo3(seg(t,11.6,12.6));wel.style.opacity=String(wl);wel.style.top=lerp(534,526,wl)+'px';
+ wel.querySelector('h1').style.backgroundPosition=lerp(100,0,eio2(seg(t,12.0,13.6)))+'% 0';
+ // end fade handled by caller length; slight fade to the app's dark navy at the very end
+ endEl.style.opacity=String(eio2(seg(t,14.0,14.5)));
+}
+window.render=render;
+</script></body></html>

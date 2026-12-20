@@ -30,6 +30,7 @@ Never put secrets (API keys, passwords) in chat or in the repo. Never claim a fe
 - Reels black screen root cause: `.vwrap` wrapper (added 2026-12-12) made the absolute reel video 0x0; fixed in styles.css (`.rl .vwrap`, `.pv2-reel .vwrap`). Check by BOX SIZE, not just playback state.
 - "Fynza Features Explore" (`spotlight.jsx`): auto-starts once per phone after login (`fz_explore_auto`), basics + every feature (`guide.js` HOW table: use / how / btn), `CLIPS` map -> `public/guide/*.mp4`, Skip part, enlarge clip. Old welcome `Tour` removed (`openTour` kept as an alias).
 - Intro (`intro.jsx`, `public/intro.mp4`, ~14.5 s, rendered frame by frame from `/tmp/wt/intro2/intro2.html` with Playwright + ffmpeg, silent), keys `fz_intro` / `fz_intro_always`. About page `company.jsx` + `public/company.webp` (owner's company picture).
+- Intro now has a soft synthesized sound (assets-src/intro/make_sound.py, AAC in the mp4). Player tries sound first, falls back to silent + "Tap for sound"; Settings toggle `fz_intro_mute`. Intro seen-key is `fz_intro2` (bump when the video changes); the Explore tour auto-starts once per phone per `TOUR_V` (spotlight.jsx) right after the intro, even for accounts that finished an older tour.
 - Playwright Chromium has no H.264: tests route /intro.mp4 and /guide/*.mp4 to webm copies.
 
 ## Build / test quickly

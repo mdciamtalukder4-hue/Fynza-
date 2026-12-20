@@ -6,7 +6,7 @@ import { HOW } from './guide.js';
 import { CATS, available } from './hub.jsx';
 
 const KEY = 'fz_explore_step'; // last step id seen on this phone
-const AUTO = 'fz_explore_auto'; // the tour already started by itself once on this phone
+const AUTO = 'fz_explore_auto'; const TOUR_V = '2'; // the tour already started by itself once on this phone (bump TOUR_V when the tour grows, so everyone sees the new one once)
 const q = (sel) => () => document.querySelector(sel);
 const byText = (sel, re) => () => [...document.querySelectorAll(sel)].find((e) => re.test((e.textContent || '').trim()));
 
@@ -95,20 +95,20 @@ export function SpotlightTour() {
     window.addEventListener('fz-spotlight', h); return () => window.removeEventListener('fz-spotlight', h);
   }, []);
 
-  // the first time someone is inside the app, the tour starts by itself (once per phone, unless the account already finished it)
+  // Right after the opening video (or the first time someone is inside the app) the tour starts by itself: once per phone for each tour version.
+  // It does not matter if this account finished an older, shorter tour. Skip / Finish / the menu card still work as before.
   useEffect(() => {
     if (!user) return undefined;
     let dead = false; let t = 0;
     const tryStart = (n) => {
       if (dead) return;
-      const ed = stRef.current.exploreDone; const finished = !!(ed && typeof ed === 'object' && ed.tour);
-      let auto = true; try { auto = localStorage.getItem(AUTO) === '1'; } catch (e) { /* storage blocked: do not nag */ }
-      if (finished || auto) return;
-      if (document.querySelector('.intro-root') && n < 40) { t = setTimeout(() => tryStart(n + 1), 500); return; } // wait for the opening video
-      try { localStorage.setItem(AUTO, '1'); } catch (e) { /* ignore */ }
+      let seen = false; try { seen = localStorage.getItem(AUTO) === TOUR_V; } catch (e) { seen = true; /* storage blocked: do not nag */ }
+      if (seen) return;
+      if (document.querySelector('.intro-root') && n < 80) { t = setTimeout(() => tryStart(n + 1), 400); return; } // wait for the opening video
+      try { localStorage.setItem(AUTO, TOUR_V); } catch (e) { /* ignore */ }
       dir.current = 1; setResume(null); setI(0);
     };
-    t = setTimeout(() => tryStart(0), 1600);
+    t = setTimeout(() => tryStart(0), 900);
     return () => { dead = true; clearTimeout(t); };
   }, [user?.id]); // eslint-disable-line
 

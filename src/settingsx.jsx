@@ -14,7 +14,7 @@ import { isOnline, rest, patchMyProfile, changePassword, listAccounts } from './
 import { IoDownload, IoTrash, IoPeople, IoSettings, IoNotifications, IoMoon, IoVolumeMute, IoGlobe } from 'react-icons/io5';
 import { PRO_CATS, setPro } from './profileApi.js';
 import { StoragePanel, clearAppCache } from './storage.jsx';
-import { playIntro, introAlways, setIntroAlways } from './intro.jsx';
+import { playIntro, introAlways, setIntroAlways, introMuted, setIntroMuted } from './intro.jsx';
 
 const Row = ({ icon: I, color = '#0757F5', title, hint, to, onClick, right }) => (
   <button className="set-row" onClick={onClick || (() => go(to))}>
@@ -144,6 +144,7 @@ export function Settings({ cat }) {
   const restricted = (st.restricted || []).map((id) => s.users[id]).filter(Boolean);
   const [q, setQ] = useState('');
   const [introOn, setIntroOn] = useState(() => introAlways());
+  const [introQuiet, setIntroQuiet] = useState(() => introMuted());
   const [ds, setDs] = useState(() => { try { return localStorage.getItem('fz_datasaver') === '1'; } catch (e) { return false; } });
   const wrapRef = useRef(null);
   const fid = 'FZ-' + String(user.id).replace(/[^a-z0-9]/gi, '').slice(-8).toUpperCase();
@@ -258,6 +259,7 @@ export function Settings({ cat }) {
         <Group title="Opening video">
           <Row icon={IoPlayCircle} color="#7C3AED" title="Watch the opening video" hint="The FYNZA intro, about 15 seconds" onClick={() => playIntro()} right={<span />} />
           <Toggle on={introOn} onChange={(v) => { setIntroOn(v); setIntroAlways(v); toast(v ? 'The opening video will play every time you open FYNZA.' : 'The opening video will not play again by itself.'); }} label="Play it every time I open FYNZA" hint="Off by default. You can always skip it." />
+          <Toggle on={!introQuiet} onChange={(v) => { setIntroQuiet(!v); setIntroMuted(!v); toast(v ? 'The opening video will play its soft sound.' : 'The opening video will play without sound.'); }} label="Sound in the opening video" hint="A soft FYNZA melody. If your phone does not allow sound by itself, tap Tap for sound." />
         </Group>
         <Group title="App">
           <Row icon={IoGlobe} color="#0757F5" title={t('Language')} hint={(LANGS.find((x) => x[0] === getLang()) || [])[1] + (st.lang ? '' : ' (automatic)')} onClick={() => setSheet('lang')} />
