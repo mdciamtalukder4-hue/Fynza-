@@ -20,6 +20,7 @@ import { trackReelView } from './views.js';
 import { RxIcon } from './reactionIcons.jsx';
 import { ConnectSheet } from './auth.jsx';
 import { isOnline } from './supabase.js';
+import { useOwnerState } from './ownerApi.js';
 import { holdVideos } from './netpref.js';
 import { smartSearch } from './extrasApi.js';
 
@@ -332,6 +333,7 @@ export function MenuPage() {
   const s = useStore();
   const user = me(s);
   const st = mySettings(s);
+  const ownerSt = useOwnerState(user);
   const [open, setOpen] = useState({ set: true, help: true });
   const reqs = s.requests.filter((r) => r.to === user.id).length;
   const tiles = [
@@ -358,6 +360,7 @@ export function MenuPage() {
     ['Privacy Checkup', '#/privacy-checkup', IoShieldCheckmark, '#16A34A'],
     ['Verified, Ads & Creators', '#/earn', IoShieldCheckmark, '#1D4ED8'],
     ...(user.cloud && ['admin', 'moderator', 'support'].includes(user.role) ? [['Admin dashboard', '#/admin', IoShieldCheckmark, '#7C3AED']] : []),
+    ...(ownerSt === 'owner' || ownerSt === 'can_claim' ? [['Owner Command (AI team)', '#/owner', IoSparkles, '#0F766E']] : []),
   ];
   const invite = async () => {
     const url = 'https://fynza-os.vercel.app';

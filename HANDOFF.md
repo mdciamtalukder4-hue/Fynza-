@@ -33,5 +33,12 @@ Never put secrets (API keys, passwords) in chat or in the repo. Never claim a fe
 - Intro now has a soft synthesized sound (assets-src/intro/make_sound.py, AAC in the mp4). Player tries sound first, falls back to silent + "Tap for sound"; Settings toggle `fz_intro_mute`. Intro seen-key is `fz_intro2` (bump when the video changes); the Explore tour auto-starts once per phone per `TOUR_V` (spotlight.jsx) right after the intro, even for accounts that finished an older tour.
 - Playwright Chromium has no H.264: tests route /intro.mp4 and /guide/*.mp4 to webm copies.
 
+## Round 2026-12-21 (Owner Command: private AI expert team)
+- DB v65 (+v65b) and edge function `command-ai` v1 are LIVE (files + rollback in `security/applied-2026-12-21/`). Access = claimed owner (`command_owner`, single row) AND `is_admin_session()`, enforced by RLS (`command_is_owner()`); the app only hides the menu entry. First admin session to tap "Make this account the owner" claims it; `command_release()` gives it up (data stays).
+- Frontend: `src/owner.jsx` (route `#/owner`, NOT `#/command` - that is the existing feature-search page), `src/ownerApi.js` (`useOwnerState` caches 'owner'/'can_claim'/'none' per session; only admin cloud accounts ever ask the server), Menu entry in `more.jsx`, CSS `.oc-*` at the end of styles.css. Not in FEATURES/Explore on purpose.
+- AI key: Supabase secret `GEMINI_API_KEY` (shared with ai-chat). Without it the UI shows "AI key missing" and still saves instructions.
+- Tests: `/tmp/vt/owner.cjs` (mock server, 40 checks). Not verified: real Gemini, real phone.
+- Experts only write drafts; the UI says so. Cards show only REAL recorded task counts.
+
 ## Build / test quickly
 `cd <repo> && npm i && node build.mjs` then serve `dist/` with any static server. Playwright is used for screenshots.
