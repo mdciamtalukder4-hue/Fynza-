@@ -1206,3 +1206,11 @@ html.dark .why-line{background:var(--tint)}
 .oc-ans b,.oc-you b,.oc-msg b,.oc-claim p b{display:inline!important;margin:0!important}
 .sheet-body .btn.grow{white-space:nowrap;padding:0 12px}
 .oc .stack>small.muted,.oc .stack>.muted{margin:0}
+.oc-duty{margin:8px 0 0;font-size:13.5px}.oc-duty summary{cursor:pointer;color:var(--blue);font-weight:700;min-height:28px;display:flex;align-items:center}
+.oc-duty ul,.oc-ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:3px;color:var(--ink)}
+.oc-chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:42%}
+.oc-st.plan{background:#EDE9FE;color:#5B21B6}.oc-st.fix{background:#FEE2E2;color:#991B1B}
+.oc-rev{border-left:4px solid var(--line);padding-left:10px;display:flex;flex-direction:column;gap:4px}.oc-rev.pass{border-color:#16A34A}.oc-rev.fix{border-color:#DC2626}
+.oc-cap{display:flex;flex-direction:column;gap:6px;border-left:5px solid #16A34A}.oc-cap.warn{border-left-color:#F59E0B}
+.oc-issue{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;font-size:14px;color:var(--ink)}
+.oc-issue.bad .oc-evd{background:#DC2626}.oc-issue.warn .oc-evd{background:#F59E0B}

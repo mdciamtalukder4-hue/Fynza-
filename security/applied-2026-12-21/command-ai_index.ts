@@ -15,6 +15,7 @@ const BASE = 'You are an AI adviser in the private FYNZA Command Center. You adv
   'Keep answers practical and short (about 150 words) unless asked for detail. If the question is outside your role, say which other expert fits better.';
 
 const ROLES: Record<string, string> = {
+  captain: 'ROLE: Team Captain and quality checker. You do NOT do the experts\' work; you CHECK it. Look for: an answer that does not match the instruction, invented numbers/sources/laws/prices, claims that something was posted, sent, tested or changed (experts cannot act), promises like "secure" or "guaranteed", missing steps for a phone-only beginner, and contradictions. Be specific and short. Say plainly when you cannot verify a fact.',
   chief: 'ROLE: Chief of Staff. You see a compact list of the REAL tasks recorded for every expert (given below when available). Prioritise, point out what is stuck, suggest the next 3 actions, and write short status reports. Use only the numbers you are given.',
   assistant: 'ROLE: Personal Assistant. Plan the owner\'s day, write message/email drafts, make checklists and reminders (you cannot set real reminders; give the text).',
   product: 'ROLE: Product & Roadmap Expert. Help decide what to build next for FYNZA: user value, effort, risk, order. Give a ranked list with one-line reasons.',
@@ -103,18 +104,28 @@ async function gemini(key: string, system: string, contents: any[]): Promise<{ t
 
 const clip = (s: unknown, n: number) => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ').slice(0, n);
 
-async function teamSummary(tok: string): Promise<string> {
-  const ex = await db(tok, 'command_experts?select=id,name,status&order=sort.asc,created_at.asc');
-  const tk = await db(tok, 'command_tasks?select=expert_id,title,status,created_at&order=created_at.desc&limit=120');
-  if (!ex.ok || !tk.ok) return '';
-  const lines: string[] = [];
+async function teamSummary(tok: string): Promise<{ text: string; flags: number }> {
+  const ex = await db(tok, 'command_experts?select=id,name,status,duties&order=sort.asc,created_at.asc');
+  const tk = await db(tok, 'command_tasks?select=expert_id,title,status,created_at,verdict&order=created_at.desc&limit=400');
+  if (!ex.ok || !tk.ok) return { text: '', flags: 0 };
+  const lines: string[] = []; let flags = 0;
   for (const e of ex.j || []) {
     const mine = (tk.j || []).filter((t: any) => t.expert_id === e.id);
-    const c = (s: string) => mine.filter((t: any) => t.status === s).length;
-    const last = mine.find((t: any) => t.status === 'open' || t.status === 'ready');
-    lines.push(`- ${e.name} (${e.status}): open ${c('open')}, ready ${c('ready')}, done ${c('done')}, cancelled ${c('cancelled')}${last ? '; latest pending: ' + clip(last.title, 90) : ''}`);
+    const c = (st: string) => mine.filter((t: any) => t.status === st).length;
+    const pend = mine.filter((t: any) => t.status === 'open' || t.status === 'ready');
+    const last = pend[0];
+    const oldest = pend.reduce((m: number, t: any) => Math.max(m, (Date.now() - new Date(t.created_at).getTime()) / 864e5), 0);
+    const fix = mine.filter((t: any) => t.verdict === 'fix' && t.status !== 'done' && t.status !== 'cancelled').length;
+    const pr: string[] = [];
+    if (!String(e.duties || '').trim()) pr.push('no duties written');
+    if (e.status === 'active' && !mine.length) pr.push('no tasks on record');
+    if (oldest > 2) pr.push('oldest pending task is ' + Math.floor(oldest) + ' days old');
+    if (fix) pr.push(fix + ' answer(s) the Captain marked FIX');
+    if (e.status === 'paused' && pend.length) pr.push('paused but has pending tasks');
+    flags += pr.length;
+    lines.push(`- ${e.name} (${e.status}): open ${c('open')}, ready ${c('ready')}, done ${c('done')}, cancelled ${c('cancelled')}${last ? '; latest pending: ' + clip(last.title, 90) : ''}${pr.length ? '; PROBLEMS: ' + pr.join(', ') : '; no problems found by the rules'}`);
   }
-  return 'REAL recorded tasks per expert (only these numbers are true):\n' + lines.join('\n');
+  return { text: 'REAL recorded tasks per expert (only these numbers are true):\n' + lines.join('\n'), flags };
 }
 
 Deno.serve(async (req: Request) => {
@@ -132,7 +143,7 @@ Deno.serve(async (req: Request) => {
   if (mode === 'status') return json({ ok: true, ai: !!key });
   if (!key) return json({ error: 'The AI key is not added yet. Add GEMINI_API_KEY in Supabase → Edge Functions → Secrets.', code: 'not_configured' }, 503);
 
-  if (!['report', 'task', 'chat'].includes(mode)) return json({ error: 'Unknown request.' }, 400);
+  if (!['report', 'task', 'chat', 'review', 'team_review'].includes(mode)) return json({ error: 'Unknown request.' }, 400);
   const q = await db(tok, 'rpc/command_take_quota', { method: 'POST', body: { p_limit: 80 } });
   if (!q.ok || q.j !== true) return json({ error: 'Daily limit reached (80 AI answers). Try again tomorrow.', code: 'limit' }, 429);
 
@@ -140,24 +151,55 @@ Deno.serve(async (req: Request) => {
   if (mode === 'report') {
     const days = Math.max(1, Math.min(90, Number(body.days) || 7));
     const since = new Date(Date.now() - days * 864e5).toISOString();
-    const sum = await teamSummary(tok);
+    const sum = (await teamSummary(tok)).text.text;
     const dec = await db(tok, 'command_decisions?select=title,decided_on&created_at=gte.' + encodeURIComponent(since) + '&order=created_at.desc&limit=30');
     const decs = (dec.j || []).map((d: any) => `- ${d.decided_on}: ${clip(d.title, 100)}`).join('\n') || '(none)';
     const r = await gemini(key, BASE + ' ' + ROLES.chief, [{ role: 'user', parts: [{ text: `Write a short status report for the last ${days} days for the owner. Use ONLY the facts below; do not invent progress. Sections: 1) Where we are 2) What is stuck 3) Next 3 actions.\n\n${sum}\n\nDecisions recorded in this period:\n${decs}` }] }]);
     return r.text ? json({ text: r.text }) : json({ error: r.error, code: r.code }, r.code === 'busy' ? 429 : 502);
   }
 
+  // ---------- Captain: check one answer ----------
+  if (mode === 'review') {
+    const tid = String(body?.task_id || '');
+    if (!/^[0-9a-f-]{36}$/i.test(tid)) return json({ error: 'Task missing.' }, 400);
+    const tk = await db(tok, 'command_tasks?id=eq.' + tid + '&select=id,title,result,expert_id');
+    const task = tk.j?.[0];
+    if (!task) return json({ error: 'Task not found.' }, 404);
+    if (!String(task.result || '').trim()) return json({ error: 'This task has no answer to check yet.' }, 400);
+    const ex = await db(tok, 'command_experts?id=eq.' + task.expert_id + '&select=name,role,duties');
+    const e = ex.j?.[0] || {};
+    const r = await gemini(key, BASE + ' ' + ROLES.captain, [{ role: 'user', parts: [{ text: `Check this work.\nExpert: ${clip(e.name, 60)} (${clip(e.role, 160)})\nExpert's duties: ${clip(e.duties, 600).replace(/\n/g, '; ')}\n\nOwner's instruction:\n${clip(task.title, 1500)}\n\nExpert's answer:\n${clip(task.result, 9000)}\n\nReply in EXACTLY this format:\nVERDICT: PASS or FIX\nNOTES: 2 to 5 short bullet points. For FIX say exactly what is wrong and how to correct it. For PASS say what you checked and what you could not verify.` }] }]);
+    if (!r.text) return json({ error: r.error, code: r.code }, r.code === 'busy' ? 429 : 502);
+    const m = /VERDICT:\s*(PASS|FIX)/i.exec(r.text);
+    const verdict = m ? m[1].toLowerCase() : null;
+    const notes = clip(r.text.replace(/VERDICT:\s*(PASS|FIX)\s*/i, '').replace(/^\s*NOTES:\s*/i, '').trim(), 3900);
+    const up = await db(tok, 'command_tasks?id=eq.' + tid, { method: 'PATCH', body: { review: notes, verdict, reviewed_at: new Date().toISOString() }, prefer: 'return=minimal' });
+    if (!up.ok) return json({ error: 'The check could not be saved.' }, 500);
+    return json({ verdict, notes });
+  }
+
+  // ---------- Captain: whole-team review ----------
+  if (mode === 'team_review') {
+    const s2 = await teamSummary(tok);
+    if (!s2.text) return json({ error: 'Could not read the team data.' }, 500);
+    const r = await gemini(key, BASE + ' ' + ROLES.captain, [{ role: 'user', parts: [{ text: `Review how the whole team is working. Use ONLY the real facts below; do not invent progress. Write: 1) Overall verdict in one line 2) Experts that need attention and why 3) The next 3 actions for the owner.\n\n${s2.text}\n\nProblems found by fixed rules: ${s2.flags}` }] }]);
+    if (!r.text) return json({ error: r.error, code: r.code }, r.code === 'busy' ? 429 : 502);
+    await db(tok, 'command_reviews', { method: 'POST', body: { summary: clip(r.text, 19000), flags: s2.flags }, prefer: 'return=minimal' });
+    return json({ text: r.text, flags: s2.flags });
+  }
+
   // ---------- task / chat need an expert ----------
   const eid = String(body?.expert_id || '');
   if (!/^[0-9a-f-]{36}$/i.test(eid)) return json({ error: 'Pick an expert first.' }, 400);
-  const ex = await db(tok, 'command_experts?id=eq.' + eid + '&select=id,key,name,role,notes,status');
+  const ex = await db(tok, 'command_experts?id=eq.' + eid + '&select=id,key,name,role,notes,duties,status');
   const expert = ex.j?.[0];
   if (!expert) return json({ error: 'Expert not found.' }, 404);
   if (expert.status === 'paused') return json({ error: expert.name + ' is paused. Switch it to Active first.', code: 'paused' }, 409);
   const roleText = (expert.key && ROLES[expert.key]) || ('ROLE: ' + clip(expert.name, 60) + '. ' + clip(expert.role, 160));
   const notes = expert.notes ? ' The owner added these standing notes for you: ' + clip(expert.notes, 1500) : '';
-  const extra = expert.key === 'chief' ? '\n\n' + (await teamSummary(tok)) : '';
-  const system = BASE + ' ' + roleText + ' You are "' + clip(expert.name, 60) + '".' + notes + extra;
+  const duties = expert.duties ? ' Your standing duties (stay inside them): ' + clip(expert.duties, 1500).replace(/\n/g, '; ') + '.' : '';
+  const extra = expert.key === 'chief' ? '\n\n' + (await teamSummary(tok)).text : '';
+  const system = BASE + ' ' + roleText + ' You are "' + clip(expert.name, 60) + '".' + duties + notes + extra;
 
   if (mode === 'task') {
     const tid = String(body?.task_id || '');

@@ -30,12 +30,13 @@ export const forgetOwnerState = (id) => { try { sessionStorage.removeItem(KEY(id
 export const rememberOwnerState = remember;
 
 export async function loadAll() {
-  const [experts, tasks, decisions] = await Promise.all([
+  const [experts, tasks, decisions, reviews] = await Promise.all([
     rest('command_experts?select=*&order=sort.asc,created_at.asc'),
     rest('command_tasks?select=*&order=created_at.desc&limit=500'),
     rest('command_decisions?select=*&order=created_at.desc&limit=200'),
+    rest('command_reviews?select=*&order=created_at.desc&limit=10'),
   ]);
-  return { experts: experts || [], tasks: tasks || [], decisions: decisions || [] };
+  return { experts: experts || [], tasks: tasks || [], decisions: decisions || [], reviews: reviews || [] };
 }
 const one = (r) => (Array.isArray(r) ? r[0] : r);
 export const createTask = (expert_id, title) => rest('command_tasks', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { expert_id, title } }).then(one);
@@ -49,3 +50,5 @@ export const saveExpert = (id, f) => (id
 export const deleteExpert = (id) => rest('command_experts?id=eq.' + id, { method: 'DELETE' });
 export const loadMessages = (expert_id) => rest('command_messages?expert_id=eq.' + expert_id + '&select=id,role,content,created_at&order=created_at.desc&limit=40').then((r) => (r || []).reverse());
 export const clearMessages = (expert_id) => rest('command_messages?expert_id=eq.' + expert_id, { method: 'DELETE' });
+export const reviewTask = (task_id) => ownerAi({ mode: 'review', task_id });
+export const teamReview = () => ownerAi({ mode: 'team_review' });

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IoPeople, IoList, IoStatsChart, IoTime, IoSettings, IoSparkles, IoSend, IoShieldCheckmark } from 'react-icons/io5';
+import { IoPeople, IoList, IoStatsChart, IoTime, IoSettings, IoSparkles, IoSend, IoShieldCheckmark, IoEye } from 'react-icons/io5';
 import { useStore, me } from './store.js';
 import { Sheet, toast, Empty, go } from './ui.jsx';
 import { Head } from './more.jsx';
 import {
   useOwnerState, ownerClaim, ownerRelease, seedDefault, ownerAi, loadAll, createTask, patchTask, deleteTask, addDecision, deleteDecision,
-  saveExpert, deleteExpert, loadMessages, clearMessages, rememberOwnerState, forgetOwnerState,
+  saveExpert, deleteExpert, loadMessages, clearMessages, rememberOwnerState, forgetOwnerState, reviewTask, teamReview,
 } from './ownerApi.js';
 
 // Owner Command: a private team of AI advisers for the FYNZA owner. The advisers only write plans and drafts.
@@ -86,11 +86,11 @@ function Board({ user }) {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { ownerAi({ mode: 'status' }).then((r) => setAi(r && r.ai ? 'ready' : 'nokey')).catch(() => setAi('down')); }, []);
   const AIPILL = { checking: ['Checking AI…', ''], ready: ['AI ready', 'ok'], nokey: ['AI key missing', 'warn'], down: ['AI not reachable', 'bad'] }[ai];
-  const TABS = [['team', 'Team', IoPeople], ['tasks', 'Tasks', IoList], ['decisions', 'Decisions', IoShieldCheckmark], ['reports', 'Reports', IoStatsChart], ['activity', 'Activity', IoTime], ['settings', 'Settings', IoSettings]];
+  const TABS = [['team', 'Team', IoPeople], ['captain', 'Captain', IoEye], ['tasks', 'Tasks', IoList], ['decisions', 'Decisions', IoShieldCheckmark], ['reports', 'Reports', IoStatsChart], ['activity', 'Activity', IoTime], ['settings', 'Settings', IoSettings]];
   const close = () => setSheet(null);
   if (!data) return <div className="stack"><Head title="Owner Command" />{err ? <><p className="form-err pad">{err}</p><button className="btn ghost" onClick={load}>Try again</button></> : <p className="muted pad">Loading your team…</p>}</div>;
-  const { experts, tasks, decisions } = data;
-  const common = { experts, tasks, decisions, days, reload: load, ai, setSheet };
+  const { experts, tasks, decisions, reviews } = data;
+  const common = { experts, tasks, decisions, reviews, days, reload: load, ai, setSheet };
   return (
     <div className="stack oc">
       <Head title="Owner Command" />
@@ -102,6 +102,7 @@ function Board({ user }) {
       <div className="oc-tabs" role="tablist">{TABS.map(([k, l, I]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><I size={16} />{l}</button>)}</div>
       {err && <p className="form-err">{err}</p>}
       {tab === 'team' && <TeamTab {...common} setDays={setDays} goTasks={(eid) => { setFilter({ expert: eid, status: '' }); setTab('tasks'); }} />}
+      {tab === 'captain' && <CaptainTab {...common} goTask={(f) => { setFilter(f); setTab('tasks'); }} />}
       {tab === 'tasks' && <TasksTab {...common} filter={filter} setFilter={setFilter} />}
       {tab === 'decisions' && <DecisionsTab {...common} />}
       {tab === 'reports' && <ReportsTab {...common} setDays={setDays} />}
@@ -136,6 +137,7 @@ function TeamTab({ experts, tasks, days, setDays, setSheet, goTasks }) {
               <div className="grow"><b className="oc-name">{e.name}</b><small className="muted oc-role">{e.role || 'Custom expert'}</small></div>
               <span className={'oc-dot ' + e.status}>{e.status === 'active' ? 'Active' : 'Paused'}</span>
             </div>
+            {e.duties && <details className="oc-duty"><summary>Their work ({e.duties.split('\n').filter(Boolean).length} duties)</summary><ul>{e.duties.split('\n').filter(Boolean).map((d, i) => <li key={i}>{d}</li>)}</ul></details>}
             <p className="oc-cur"><small className="muted">Current task</small><span>{cur ? cur.title : 'No pending task on record'}</span></p>
             <div className="oc-prog"><div className="row"><small className="muted grow">Recorded tasks completed</small><small><b>{st.pct === null ? 'No work on record' : st.pct + '%'}</b></small></div>
               {st.pct !== null && <div className="oc-bar" role="progressbar" aria-valuenow={st.pct} aria-valuemin="0" aria-valuemax="100"><i style={{ width: st.pct + '%' }} /></div>}
@@ -239,6 +241,7 @@ function DetailsSheet({ expert, tasks, days, onClose, reload, setSheet }) {
   return (
     <Sheet title={expert.name} onClose={onClose}>
       <p>{expert.role || 'Custom expert'}</p>
+      {expert.duties && <><small className="muted">Their work</small><ul className="oc-ul">{expert.duties.split('\n').filter(Boolean).map((d, i) => <li key={i}>{d}</li>)}</ul></>}
       {expert.notes && <><small className="muted">Your standing notes for this expert</small><div className="oc-you">{expert.notes}</div></>}
       <div className="oc-sum"><div><b>{all.total}</b><small>All tasks</small></div><div><b>{all.done}</b><small>Done</small></div><div><b>{all.open + all.ready}</b><small>Pending</small></div><div><b>{st.pct === null ? '—' : st.pct + '%'}</b><small>{(RANGES.find((r) => r[0] === days) || RANGES[0])[1]}</small></div></div>
       {mine.length > 0 && <><small className="muted">Latest tasks</small>{mine.map((t) => <div key={t.id} className="oc-mini"><span className="grow">{t.title}</span><em className={'oc-st ' + t.status}>{STATUS[t.status]}</em></div>)}</>}
@@ -251,12 +254,69 @@ function DetailsSheet({ expert, tasks, days, onClose, reload, setSheet }) {
   );
 }
 
+// ---------------- Captain ----------------
+// Real checks computed from your records (no AI), plus optional AI review of answers. The Captain can miss mistakes and cannot verify real-world facts.
+export function captainChecks(experts, tasks, now = Date.now()) {
+  const byId = Object.fromEntries(experts.map((e) => [e.id, e])); const out = [];
+  const days = (x) => (now - T(x)) / 864e5;
+  experts.forEach((e) => {
+    const mine = tasks.filter((t) => t.expert_id === e.id); const pend = mine.filter((t) => t.status === 'open' || t.status === 'ready');
+    if (!String(e.duties || '').trim()) out.push({ level: 'warn', text: e.name + ' has no duties written.', expert: e.id });
+    if (e.status === 'active' && !mine.length) out.push({ level: 'warn', text: e.name + ' has no tasks on record.', expert: e.id });
+    if (e.status === 'paused' && pend.length) out.push({ level: 'warn', text: e.name + ' is paused but has ' + pend.length + ' pending task(s).', expert: e.id });
+  });
+  tasks.forEach((t) => {
+    const e = byId[t.expert_id]; const n = e ? e.name : 'Expert'; const d = days(t.created_at);
+    if (t.status === 'open' && t.error) out.push({ level: 'bad', text: n + ': AI error on “' + t.title.slice(0, 60) + '” — ' + t.error, expert: t.expert_id, task: t.id });
+    else if (t.status === 'open' && d > 2) out.push({ level: 'warn', text: n + ': waiting ' + Math.floor(d) + ' days with no answer — “' + t.title.slice(0, 60) + '”', expert: t.expert_id, task: t.id });
+    if (t.status === 'ready' && d > 2) out.push({ level: 'warn', text: n + ': answer ready for ' + Math.floor(d) + ' days, not reviewed — “' + t.title.slice(0, 60) + '”', expert: t.expert_id, task: t.id });
+    if (t.verdict === 'fix' && (t.status === 'open' || t.status === 'ready')) out.push({ level: 'bad', text: n + ': the Captain marked FIX — “' + t.title.slice(0, 60) + '”', expert: t.expert_id, task: t.id });
+  });
+  const rank = (x) => (x.level === 'bad' ? 0 : x.task ? 1 : 2); // errors first, then stuck tasks, then expert-level notes
+  return out.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i).map((o) => o.x);
+}
+
+function CaptainTab({ experts, tasks, reviews, reload, setSheet, goTask }) {
+  const issues = useMemo(() => captainChecks(experts, tasks), [experts, tasks]);
+  const unchecked = tasks.filter((t) => t.result && t.result.trim() && !t.reviewed_at && t.status !== 'cancelled');
+  const captain = experts.find((e) => e.key === 'captain');
+  const [busy, setBusy] = useState(''); const [err, setErr] = useState(''); const [open, setOpen] = useState(0); const [more, setMore] = useState(false);
+  const batch = async () => {
+    setBusy('batch'); setErr(''); let n = 0;
+    for (const t of unchecked.slice(0, 5)) { try { await reviewTask(t.id); n++; } catch (e) { setErr(e.message || 'The Captain could not check.'); break; } }
+    setBusy(''); if (n) toast(n + ' answer(s) checked.'); reload();
+  };
+  const full = async () => { setBusy('full'); setErr(''); try { await teamReview(); toast('Team review saved.'); setOpen(0); } catch (e) { setErr(e.message || 'The Captain could not write the review.'); } setBusy(''); reload(); };
+  const shown = more ? issues : issues.slice(0, 8);
+  return (
+    <>
+      <section className={'card pad oc-cap ' + (issues.length ? 'warn' : 'ok')}>
+        <b>{issues.length ? issues.length + ' thing(s) need attention' : 'No problems found by the rules'}</b>
+        <small className="muted">The Captain checks your real records: duties, waiting tasks, AI errors and answers nobody reviewed. The AI check below can miss mistakes and cannot prove that facts are true or that something works. You decide.</small>
+      </section>
+      {shown.map((x, i) => <button key={i} className={'oc-issue ' + x.level} onClick={() => goTask({ expert: x.expert, status: '' })}><span className="oc-evd" /><span className="grow">{x.text}</span></button>)}
+      {issues.length > 8 && <button className="btn ghost sm" onClick={() => setMore(!more)}>{more ? 'Show less' : 'Show all ' + issues.length}</button>}
+      <section className="card pad stack">
+        <b>AI checks</b>
+        <button className="btn primary" disabled={!!busy || !unchecked.length} onClick={batch}>{busy === 'batch' ? 'Checking…' : unchecked.length ? 'Check ' + Math.min(5, unchecked.length) + ' unchecked answer(s)' : 'All answers are checked'}</button>
+        <button className="btn ghost" disabled={!!busy} onClick={full}><IoSparkles size={16} /> {busy === 'full' ? 'Writing…' : 'Ask the Captain for a full team review'}</button>
+        {err && <p className="form-err">{err}</p>}
+        {captain && <div className="row gap"><button className="btn ghost sm grow" onClick={() => setSheet({ kind: 'give', expert: captain })}>Give the Captain an instruction</button><button className="btn ghost sm grow" onClick={() => setSheet({ kind: 'chat', expert: captain })}>Chat</button></div>}
+      </section>
+      {!reviews.length && <Empty title="No team review yet" text="Tap “Ask the Captain for a full team review” to get one." />}
+      {reviews.slice(0, 3).map((r, i) => <section key={r.id} className="card pad stack"><button className="oc-trow" onClick={() => setOpen(open === i + 1 ? 0 : i + 1)} aria-expanded={open === i + 1}><span className="grow"><small className="muted">Team review · {ago(r.created_at)}</small><span className="oc-ttl">{r.flags} problem(s) found by the rules</span></span></button>{open === i + 1 && <><Rich text={r.summary} /><button className="btn ghost sm" onClick={() => copy(r.summary)}>Copy</button></>}</section>)}
+    </>
+  );
+}
+
 // ---------------- Tasks ----------------
 function TasksTab({ experts, tasks, filter, setFilter, reload, setSheet }) {
+  const [chk, setChk] = useState('');
   const byId = useMemo(() => Object.fromEntries(experts.map((e) => [e.id, e])), [experts]);
   const list = tasks.filter((t) => (!filter.expert || t.expert_id === filter.expert) && (!filter.status || t.status === filter.status));
   const [open, setOpen] = useState(null);
   const act = async (fn, msg) => { try { await fn(); if (msg) toast(msg); reload(); } catch (e) { toast(e.message || 'Failed.'); } };
+  const check = async (t) => { setChk(t.id); try { const r = await reviewTask(t.id); toast(r.verdict === 'pass' ? 'Captain: looks OK.' : r.verdict === 'fix' ? 'Captain: needs a fix.' : 'Captain wrote notes.'); } catch (e) { toast(e.message || 'The Captain could not check it.'); } setChk(''); reload(); };
   return (
     <>
       <section className="card pad stack">
@@ -273,17 +333,19 @@ function TasksTab({ experts, tasks, filter, setFilter, reload, setSheet }) {
           <section key={t.id} className="card pad oc-task">
             <button className="oc-trow" onClick={() => setOpen(o ? null : t.id)} aria-expanded={o}>
               <span className="grow"><small className="muted">{e ? e.name : 'Expert'} · {ago(t.created_at)}</small><span className="oc-ttl">{t.title}</span></span>
-              <em className={'oc-st ' + t.status}>{STATUS[t.status]}</em>
+              <span className="oc-chips"><em className={'oc-st ' + t.status}>{STATUS[t.status]}</em>{t.source === 'plan' && <em className="oc-st plan">Planned</em>}{t.verdict === 'pass' && <em className="oc-st done">Captain OK</em>}{t.verdict === 'fix' && <em className="oc-st fix">Needs fix</em>}</span>
             </button>
             {o && <div className="stack">
               {t.error && t.status === 'open' && <p className="form-err">{t.error}</p>}
               {t.result ? <Rich text={t.result} /> : <p className="muted">No answer yet.</p>}
+              {t.review && <div className={'oc-rev ' + (t.verdict || '')}><small className="muted">Captain's check{t.reviewed_at ? ' · ' + ago(t.reviewed_at) : ''}</small><Rich text={t.review} /></div>}
               <div className="row gap wrap">
                 {e && t.status === 'open' && <button className="btn primary sm" onClick={() => setSheet({ kind: 'give', expert: e, task: t })}>Get answer</button>}
                 {t.status === 'ready' && <button className="btn primary sm" onClick={() => act(() => patchTask(t.id, { status: 'done', done_at: new Date().toISOString() }), 'Marked as done.')}>Mark done</button>}
                 {t.status === 'done' && <button className="btn ghost sm" onClick={() => act(() => patchTask(t.id, { status: t.result ? 'ready' : 'open', done_at: null }), 'Reopened.')}>Reopen</button>}
                 {(t.status === 'open' || t.status === 'ready') && <button className="btn ghost sm" onClick={() => act(() => patchTask(t.id, { status: 'cancelled' }), 'Cancelled.')}>Cancel</button>}
                 {t.status === 'cancelled' && <button className="btn ghost sm" onClick={() => act(() => patchTask(t.id, { status: t.result ? 'ready' : 'open' }), 'Reopened.')}>Reopen</button>}
+                {t.result && <button className="btn ghost sm" disabled={chk === t.id} onClick={() => check(t)}>{chk === t.id ? 'Checking…' : t.reviewed_at ? 'Check again' : 'Captain check'}</button>}
                 {t.result && <button className="btn ghost sm" onClick={() => copy(t.result)}>Copy</button>}
                 {t.result && <button className="btn ghost sm" onClick={() => act(() => addDecision(t.title.slice(0, 200), t.result.slice(0, 2000)), 'Saved to Decisions.')}>Save as decision</button>}
                 <button className="btn ghost sm danger-txt" onClick={() => act(() => deleteTask(t.id), 'Deleted.')}>Delete</button>
@@ -394,17 +456,18 @@ function SettingsTab({ experts, user, ai, setSheet, reload }) {
 }
 
 function EditSheet({ expert, onClose, reload }) {
-  const [f, setF] = useState({ name: expert ? expert.name : '', role: expert ? expert.role : '', notes: expert ? expert.notes : '' });
+  const [f, setF] = useState({ name: expert ? expert.name : '', role: expert ? expert.role : '', duties: expert ? expert.duties || '' : '', notes: expert ? expert.notes : '' });
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [sure, setSure] = useState(false);
   const save = async () => {
     if (!f.name.trim() || busy) return; setBusy(true); setErr('');
-    try { await saveExpert(expert && expert.id, { name: f.name.trim(), role: f.role.trim(), notes: f.notes.trim() }); toast('Saved.'); reload(); onClose(); } catch (e) { setErr(e.message || 'Could not save.'); setBusy(false); }
+    try { await saveExpert(expert && expert.id, { name: f.name.trim(), role: f.role.trim(), duties: f.duties.trim(), notes: f.notes.trim() }); toast('Saved.'); reload(); onClose(); } catch (e) { setErr(e.message || 'Could not save.'); setBusy(false); }
   };
   const del = async () => { if (!sure) { setSure(true); return; } try { await deleteExpert(expert.id); toast('Expert deleted.'); reload(); onClose(); } catch (e) { setErr(e.message); } };
   return (
     <Sheet title={expert ? 'Edit expert' : 'Add expert'} onClose={onClose}>
       <label htmlFor="oc-n">Name</label><input id="oc-n" className="input" maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       <label htmlFor="oc-r">What this expert is for</label><input id="oc-r" className="input" maxLength={160} placeholder="Example: Helps me write replies to users" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} />
+      <label htmlFor="oc-d">Their work (one duty per line)</label><textarea id="oc-d" className="input" rows={4} maxLength={2000} placeholder={'Example:\nWrite replies to user problems\nKeep the FAQ up to date'} value={f.duties} onChange={(e) => setF({ ...f, duties: e.target.value })} />
       <label htmlFor="oc-t">Standing notes (the expert always follows these)</label><textarea id="oc-t" className="input" rows={4} maxLength={1500} placeholder="Example: Keep answers under 100 words." value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
       {err && <p className="form-err">{err}</p>}
       <button className="btn primary big" disabled={!f.name.trim() || busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
