@@ -22,7 +22,7 @@ import { useStore, me, refreshAll, notifShown, mySettings, inQuiet } from './sto
 import { useHash, go, Avatar, Wordmark, LogoMark, Toaster, useBackClose, closeTopOverlay, toast, Sheet } from './ui.jsx';
 import { Welcome, Login, Register, Forgot, ResetPassword } from './auth.jsx';
 import { SecurityPage, VerifyPage, AdsPage, CreatorPage, MoneyHub, ReportLayer } from './monet.jsx';
-import { Feed, SideRail, PostPage } from './feed.jsx';
+import { Feed, SideRail, PostPage, StoryPage } from './feed.jsx';
 import { PrivacyCheckup } from './specials.jsx';
 import { Profile } from './profile.jsx';
 import { Messenger, Chat, CallLayer } from './messenger.jsx';
@@ -189,6 +189,7 @@ export default function App() {
     case 'activity': page = <ActivityLog />; break;
     case 'assistant': page = <Assistant />; break;
     case 'post': page = <PostPage id={arg} />; break;
+    case 'story': page = <StoryPage id={arg} />; break;
     case 'privacy-checkup': page = <PrivacyCheck />; break;
     case 'pages': page = <Pages />; break;
     case 'group': page = <GroupPage id={arg} />; break;

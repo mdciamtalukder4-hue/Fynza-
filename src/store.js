@@ -170,6 +170,14 @@ export function refreshFeed() {
 }
 export const loadMoreFeed = () => { feedLimit += 30; return refreshFeed(); };
 export const openPostOnline = (id) => { if (state.posts.some((p) => p.id === id) || !state.users[state.me]?.cloud) return Promise.resolve(); extraIds.add(id); return refreshFeed(); };
+export async function openStoryOnline(id) {
+  if (!state.users[state.me]?.cloud) return false;
+  if (state.stories.some((x) => x.id === id)) return true;
+  const r = await cloud.loadStoryById(id);
+  if (!r) return false;
+  set((s) => { const users = { ...s.users }; if (r.profile) users[r.profile.id] = cloud.toUser(r.profile, users[r.profile.id]); s.users = users; s.stories = [r.story, ...s.stories.filter((x) => x.id !== r.story.id)]; });
+  return true;
+}
 export async function ensureUsers(ids) {
   if (!state.users[state.me]?.cloud) return;
   const miss = [...new Set(ids)].filter((i) => i && !state.users[i]);

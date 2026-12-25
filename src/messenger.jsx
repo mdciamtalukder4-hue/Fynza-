@@ -1,3 +1,4 @@
+import { MsgText } from './sharelinks.jsx';
 import { confirmSendLinks } from './linksafe.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -284,7 +285,7 @@ export function Chat({ id }) {
                       {kind === 'video' && m.url && <video src={m.url} controls playsInline preload="metadata" onClick={(e) => e.stopPropagation()} />}
                       {kind === 'voice' && <VoicePlayer url={m.url} duration={m.duration} mine={mine} />}
                       {kind === 'file' && <a className="filecard" href={m.url} target="_blank" rel="noreferrer" download={m.fileName} onClick={(e) => e.stopPropagation()}><IoDocumentText size={26} /><span className="clip">{m.fileName || 'File'}</span></a>}
-                      {(kind === 'text' || ((kind === 'image' || kind === 'video') && m.text)) && m.text && <p>{m.text}</p>}
+                      {(kind === 'text' || ((kind === 'image' || kind === 'video') && m.text)) && m.text && <MsgText text={m.text} />}
                     </div>
                   )}
                   {Object.keys(counts).length > 0 && !m.deleted && <div className={'rx-row' + (mine ? ' mine' : '')}>{Object.entries(counts).map(([e, k]) => <button key={e} className={m.rx[user.id] === e ? 'me' : ''} onClick={() => reactToMessage(id, m.id, e)}>{e}{k > 1 && <b>{k}</b>}</button>)}</div>}

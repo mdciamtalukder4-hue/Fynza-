@@ -188,6 +188,7 @@ export async function saveSettings(meId, patch, allPrefs) {
 export const newestProfiles = (meId) => rest(`profiles?select=*&id=neq.${meId}&order=created_at.desc&limit=30`);
 
 // ---------- Phase 6: stories and reels ----------
+const mapStory = (x, sUrls) => ({ repliesOff: !!x.replies_off, id: x.id, author: x.author_id, text: x.body, img: x.media_url && !isVideoPath(x.media_url) ? sUrls[x.media_url] || '' : '', video: x.media_url && isVideoPath(x.media_url) ? sUrls[x.media_url] || '' : '', bg: x.bg, time: T(x.created_at), cloud: true, mediaPath: x.media_url, audioUrl: x.audio_url ? sUrls[x.audio_url] || '' : (/^https:\/\//.test(x.music_url || '') ? x.music_url : ''), audioPath: x.audio_url || '', music: x.music_title || '', musicCredit: x.music_credit || '', musicArt: /^https:\/\//.test(x.music_art || '') ? x.music_art : '', poll: x.poll && Array.isArray(x.poll.options) ? x.poll : null, question: x.question || '', audience: x.audience || 'all' });
 export async function loadMedia() {
   const [stories, reels] = await Promise.all([
     rest('stories?select=*&order=created_at.desc&limit=60'),
@@ -211,7 +212,7 @@ export async function loadMedia() {
   const shn = {}; rsh.forEach((x) => { shn[x.reel_id] = (shn[x.reel_id] || 0) + 1; });
   return {
     profiles,
-    stories: stories.map((x) => ({ repliesOff: !!x.replies_off, id: x.id, author: x.author_id, text: x.body, img: x.media_url && !isVideoPath(x.media_url) ? sUrls[x.media_url] || '' : '', video: x.media_url && isVideoPath(x.media_url) ? sUrls[x.media_url] || '' : '', bg: x.bg, time: T(x.created_at), cloud: true, mediaPath: x.media_url, audioUrl: x.audio_url ? sUrls[x.audio_url] || '' : (/^https:\/\//.test(x.music_url || '') ? x.music_url : ''), audioPath: x.audio_url || '', music: x.music_title || '', musicCredit: x.music_credit || '', musicArt: /^https:\/\//.test(x.music_art || '') ? x.music_art : '', poll: x.poll && Array.isArray(x.poll.options) ? x.poll : null, question: x.question || '', audience: x.audience || 'all' })),
+    stories: stories.map((x) => mapStory(x, sUrls)),
     reels: reels.map((x) => ({ id: x.id, author: x.author_id, videoUrl: rUrls[x.video_url] || '', videoPath: x.video_url, caption: x.caption, time: T(x.created_at), reactions: rxm[x.id] || {}, likes: Object.keys(rxm[x.id] || {}), comments: cm[x.id] || [], shares: shn[x.id] || 0, cloud: true })),
   };
 }
@@ -460,3 +461,16 @@ export const commLeave = (id) => rpcP('comm_leave', { p_id: id });
 export const commAccept = (id, entry) => rpcP('comm_accept', { p_id: id, p_entry: entry });
 export const commSetStatus = (id, status, responsible) => rpcP('comm_set_status', { p_id: id, p_status: status, p_responsible: responsible || null });
 export const commDelete = (id) => rpcP('comm_delete', { p_id: id });
+
+// One story by id (for story links). Row-level security decides who may read it, so a link never gives access by itself.
+export async function loadStoryById(id) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) return null;
+  const rows = await rest('stories?select=*&id=eq.' + id);
+  if (!rows.length) return null;
+  const x = rows[0];
+  const [urls, profs] = await Promise.all([
+    signUrls('stories', [x.media_url, x.audio_url].filter(Boolean)).catch(() => ({})),
+    rest('profiles?select=*&id=eq.' + x.author_id),
+  ]);
+  return { story: mapStory(x, urls), profile: profs[0] || null };
+}

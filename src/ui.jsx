@@ -72,6 +72,10 @@ export function Video({ vkey, url: direct, className, controls = true, ...rest }
 
 /** Phone Back button closes the open sheet/viewer instead of leaving the app. */
 const overlayStack = [];
+// When an overlay is closed by code (X button, tap outside) it removes its own history entry with history.back().
+// That back-step must not be mistaken for the phone Back button by the overlay underneath (for example the story viewer under its menu).
+const ignoreTokens = []; let ignoreThisPop = false;
+if (typeof window !== 'undefined') window.addEventListener('popstate', () => { const now = Date.now(); while (ignoreTokens.length && ignoreTokens[0] < now) ignoreTokens.shift(); ignoreThisPop = ignoreTokens.length > 0; if (ignoreThisPop) ignoreTokens.shift(); });
 export const closeTopOverlay = () => { if (!overlayStack.length) return false; try { history.back(); } catch (e) { return false; } return true; };
 export function useBackClose(onClose, enabled = true) {
   const cb = useRef(onClose); cb.current = onClose;
@@ -80,13 +84,13 @@ export function useBackClose(onClose, enabled = true) {
     const id = Math.random().toString(36).slice(2); const h0 = location.hash;
     try { history.pushState({ fzOverlay: id }, '', location.href); } catch (e) { return undefined; }
     let popped = false; overlayStack.push(id);
-    const onPop = () => { if (popped || overlayStack[overlayStack.length - 1] !== id) return; popped = true; overlayStack.pop(); cb.current && cb.current(); };
+    const onPop = () => { if (ignoreThisPop || popped || overlayStack[overlayStack.length - 1] !== id) return; popped = true; overlayStack.pop(); cb.current && cb.current(); };
     window.addEventListener('popstate', onPop);
     return () => {
       window.removeEventListener('popstate', onPop);
       const ix = overlayStack.lastIndexOf(id); if (ix >= 0) overlayStack.splice(ix, 1);
       // closed with the X button: remove the extra history entry, but only if nothing else was opened meanwhile
-      if (!popped && history.state && history.state.fzOverlay === id && location.hash === h0) { try { history.back(); } catch (e) { /* ignore */ } }
+      if (!popped && history.state && history.state.fzOverlay === id && location.hash === h0) { try { ignoreTokens.push(Date.now() + 1500); history.back(); } catch (e) { /* ignore */ } }
     };
   }, [enabled]);
 }

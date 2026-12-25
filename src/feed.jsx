@@ -7,8 +7,9 @@ import {
   useStore, me, uid, timeAgo, addPost, addPostOnline, refreshFeed, sameWorld, deletePost, react, addComment, sharePost, toggleSave, addStory, addStoryOnline, deleteStory, liveStories,
   areFriends, getState, isBlocked, compressImage, saveVideo, sendRequest, toggleFollow, acceptRequest, declineRequest, requestBetween, report, blockUser, mySettings, saveError, updateSettings, hiddenWordsOf, hitsHidden, hidePostForMe, trendingTags,
   fullTime, loadMoreFeed, openPostOnline, ensureUsers, deleteComment, toggleCommentLike, publishNow, openChatOnline, openChat, sendMessage,
-  isMuted,
+  isMuted, openStoryOnline,
 } from './store.js';
+import { postLink, storyLink } from './sharelinks.jsx';
 import { askReport, SponsoredSlot } from './monet.jsx';
 import { HighlightPicker } from './profile.jsx';
 import { Avatar, Scene, Video, Sheet, toast, Empty, go, Badge, useHash, LocalNote, ShareWing, useBackClose } from './ui.jsx';
@@ -130,7 +131,6 @@ async function copyText(t) {
     try { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e2) { return false; }
   }
 }
-const postLink = (id) => location.href.split('#')[0] + '#/post/' + id;
 const pad2 = (n) => String(n).padStart(2, '0');
 const localInput = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 
@@ -321,6 +321,7 @@ export function StoryView({ list, start, onClose }) {
   const [roff, setRoff] = useState({});
   const [hl, setHl] = useState(null);
   const [dots, setDots] = useState(false);
+  const [send, setSend] = useState(false);
   const st = list[i];
   const sidRef = useRef(); sidRef.current = st?.id;
   const online = !!me(s)?.cloud;
@@ -382,6 +383,8 @@ export function StoryView({ list, start, onClose }) {
       {dots && <Sheet title="Story" onClose={() => { setDots(false); paused.current = false; }}>
         {st.author === s.me ? <>
           <button className="menu-item danger" onClick={() => { deleteStory(st.id); setDots(false); onClose(); toast('Story deleted.'); }}>Delete</button>
+          {st.cloud && <button className="menu-item" onClick={() => { setDots(false); setTimeout(() => setSend(true), 150); }}>Send story link</button>}
+          {st.cloud && <button className="menu-item" onClick={async () => { setDots(false); paused.current = false; toast((await copyText(storyLink(st.id))) ? 'Story link copied. Only people who can see the story (for 24 hours) can open it.' : storyLink(st.id)); }}>Copy story link</button>}
           <button className="menu-item" onClick={() => { setDots(false); onClose(); go('#/archive'); }}>Story archive (stories are kept here after 24 hours)</button>
           {st.img && <a className="menu-item" href={st.img} download={'fynza-story-' + st.id + '.jpg'} onClick={() => setDots(false)}>Save photo</a>}
           {st.video && <a className="menu-item" href={st.video} download={'fynza-story-' + st.id + '.mp4'} onClick={() => setDots(false)}>Save video</a>}
@@ -390,9 +393,11 @@ export function StoryView({ list, start, onClose }) {
           {st.cloud && <button className="menu-item" onClick={async () => { setDots(false); const off = !(roff[st.id] ?? st.repliesOff); try { await setStoryReplies(st.id, off); setRoff({ ...roff, [st.id]: off }); toast(off ? 'Replies and reactions turned off.' : 'Replies and reactions turned on.'); } catch (e) { toast('Could not change: ' + e.message); } }}>{(roff[st.id] ?? st.repliesOff) ? 'Turn on replies and reactions' : 'Turn off replies and reactions'}</button>}
           <button className="menu-item" onClick={() => { setDots(false); onClose(); go('#/settings/privacy'); }}>Go to story settings</button>
         </> : <>
+          {st.cloud && online && (st.audience || 'all') === 'all' && <button className="menu-item" onClick={() => { setDots(false); setTimeout(() => setSend(true), 150); }}>Send to a friend</button>}
           <button className="menu-item" onClick={() => { setDots(false); paused.current = false; askReport('user', st.author); }}>Report story</button>
         </>}
       </Sheet>}
+      {send && <StorySend story={st} onClose={() => { setSend(false); paused.current = false; }} />}
     </div>
   );
 }
@@ -789,6 +794,60 @@ function ShareSheet({ post, onClose }) {
       <button className="menu-item" onClick={() => setPick(true)}><ShareWing /> Send in a message</button>
       <button className="menu-item" onClick={async () => { toast((await copyText(link)) ? 'Link copied.' : link); onClose(); }}><IoLinkOutline /> Copy link</button>
     </Sheet>
+  );
+}
+
+// ---------- Send a story link to a friend, and the story link page (#/story/<id>) ----------
+function StorySend({ story, onClose }) {
+  const s = useStore();
+  const user = me(s);
+  const [busy, setBusy] = useState(false);
+  const friends = s.friends.filter(([x, y]) => x === user.id || y === user.id).map(([x, y]) => s.users[x === user.id ? y : x]).filter((u) => u && sameWorld(s, u) && !isBlocked(s, user.id, u.id));
+  const sendTo = async (u) => {
+    if (busy) return; setBusy(true);
+    try {
+      const r = await openChatOnline(u.id); if (r.error) { setBusy(false); return toast(r.error); }
+      await sendMessage(r.id, 'Story from ' + (s.users[story.author]?.name || 'a friend') + ': ' + storyLink(story.id));
+      onClose(); toast('Sent to ' + u.name.split(' ')[0] + '.');
+    } catch (e) { toast('Could not send: ' + e.message); }
+    setBusy(false);
+  };
+  return (
+    <Sheet title="Send story to a friend" onClose={onClose}>
+      <p className="muted">They get a link. It opens only for people who are allowed to see this story, and only for 24 hours after it was posted.</p>
+      {friends.length === 0 && <p className="muted">Add a friend first to send stories in messages.</p>}
+      {friends.map((u) => <button key={u.id} className="menu-item person-btn" disabled={busy} onClick={() => sendTo(u)}><Avatar user={u} size={34} /> {u.name}</button>)}
+    </Sheet>
+  );
+}
+
+export function StoryPage({ id }) {
+  const s = useStore();
+  const user = me(s);
+  const [state, setState] = useState('load');
+  const [story, setStory] = useState(null);
+  useEffect(() => {
+    let on = true; setState('load'); setStory(null);
+    (async () => {
+      if (!user?.cloud) return on && setState('local');
+      try {
+        const ok = await openStoryOnline(id);
+        if (!on) return;
+        const found = getState().stories.find((x) => x.id === id);
+        if (ok && found) { setStory(found); setState('ok'); } else setState('gone');
+      } catch (e) { if (on) setState('err'); }
+    })();
+    return () => { on = false; };
+  }, [id, user?.cloud]);
+  if (state === 'ok' && story) return <StoryView list={[story]} start={0} onClose={() => go('#/feed')} />;
+  return (
+    <div className="stack">
+      <a className="btn ghost sm" href="#/feed" style={{ alignSelf: 'flex-start' }}>← Back to feed</a>
+      {state === 'load' ? <div className="muted pad">Loading…</div>
+        : state === 'local' ? <Empty title="Online account needed" text="Story links work with an online FYNZA account." />
+        : state === 'err' ? <Empty title="Could not load" text="Check your internet connection and try again." />
+        : <Empty title="Story not available" text="Stories disappear after 24 hours, and only the people allowed to see a story can open it. It may have expired, been deleted, or you may not have permission." />}
+    </div>
   );
 }
 
