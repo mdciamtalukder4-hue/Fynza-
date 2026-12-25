@@ -186,8 +186,8 @@ const GUIDES = {
 };
 const ROADMAP = [
   ['In development', 'Language translation of every screen', 'Menu, Settings titles and Feature Hub are translated; most other screens are English only.'],
-  ['Planned', 'Online Courses', 'Needs real course content. FYNZA will not show fake courses.'], ['Planned', 'Global Book Club', 'Not built.'], ['Planned', 'Interactive Science Lab', 'Not built.'],
-  ['Planned', 'Interactive World Timeline', 'Not built.'], ['Planned', 'Global Expert Directory', 'Needs a way to verify experts.'], ['Planned', 'Presentation Studio', 'Not built.'], ['Planned', 'Infographic Studio', 'Not built.'],
+  ['Planned', 'Online Courses', 'Needs real course content. FYNZA will not show fake courses.'], ['Planned', 'Global Book Club', 'Not built.'],
+  ['Planned', 'Global Expert Directory', 'Needs a way to verify experts.'],
   ['Planned', 'Collaborative Boards', 'Not built.'], ['Planned', 'File Organizer', 'Not built.'], ['Planned', 'Mini Apps Platform / Plugin Kit / Developer Sandbox', 'Not built.'], ['Planned', 'AI Model Comparison and AI Agents', 'Not built.'],
   ['Planned', 'Digital Twin and Simulation Lab', 'Not built.'], ['Planned', 'Natural-language feature search with AI', 'Feature search by words exists; AI search does not.'],
   ['Unavailable', 'Video meetings and video calls for groups', 'Needs a real video service that FYNZA has not connected.'], ['Unavailable', 'Group voice rooms and live audio', 'Needs a real audio service that FYNZA has not connected.'],

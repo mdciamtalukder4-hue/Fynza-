@@ -68,7 +68,7 @@ const ITEMS = [
   ['AI Study Tutor', 'Step-by-step explanations', '#/assistant', true], ['Learning Paths', 'Beginner to advanced plans', '#/learn/paths', true], ['Research Center', 'Real papers via OpenAlex', '#/learn/research', true],
   ['Public Q&A', 'Ask and answer questions', '#/community/help', true], ['Skill Exchange', 'Teach and learn skills', '#/community/skill', true], ['Debate Arena', 'Respectful For/Against debates', '#/community/debate', true],
   ['Study Rooms', 'Focus together, chat', '#/rooms', true], ['Study Timer', 'Focus and break timer', '#/study', true], ['School Workspace', 'Classes, assignments, quizzes, attendance', '#/work', true],
-  ['Online Courses', 'Not built. FYNZA will not fake courses.', '', false], ['Interactive World Timeline', 'Planned', '', false], ['Global Book Club', 'Planned', '', false], ['Interactive Science Lab', 'Planned', '', false], ['Expert Directory', 'Planned: needs verified experts', '', false],
+  ['Online Courses', 'Not built. FYNZA will not fake courses.', '', false], ['Interactive World Timeline', 'Well-known events, search and check', '#/lab/timeline', true], ['Global Book Club', 'Planned', '', false], ['Interactive Science Lab', 'Six real experiments', '#/lab/science', true], ['Presentation Studio', 'Slides, present, save as PDF', '#/lab/slides', true], ['Infographic Studio', 'Your numbers as a picture', '#/lab/infographic', true], ['Expert Directory', 'Planned: needs verified experts', '', false],
 ];
 export function Learn({ arg }) {
   if (arg === 'research') return <Research />;

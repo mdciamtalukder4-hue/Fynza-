@@ -23,6 +23,7 @@ import { useHash, go, Avatar, Wordmark, LogoMark, Toaster, useBackClose, closeTo
 import { Welcome, Login, Register, Forgot, ResetPassword } from './auth.jsx';
 import { SecurityPage, VerifyPage, AdsPage, CreatorPage, MoneyHub, ReportLayer } from './monet.jsx';
 import { Feed, SideRail, PostPage, StoryPage } from './feed.jsx';
+import { Labs } from './labs.jsx';
 import { PrivacyCheckup } from './specials.jsx';
 import { Profile } from './profile.jsx';
 import { Messenger, Chat, CallLayer } from './messenger.jsx';
@@ -87,6 +88,7 @@ export default function App() {
   const s = useStore();
   const hash = useHash();
   const [, path = '', arg = ''] = hash.replace(/\?.*$/, '').split('/');
+  const argRest = hash.replace(/\?.*$/, '').split('/').slice(2).join('/');
   const user = me(s);
   useEffect(() => { if (user) trackRoute(hash.replace(/\?.*$/, '')); }, [hash]); // eslint-disable-line
   const dark = !!(user && mySettings(s).darkMode);
@@ -172,6 +174,7 @@ export default function App() {
     case 'timeline': page = <Timeline />; break;
     case 'world': page = <World arg={arg} />; break;
     case 'learn': page = <Learn arg={arg} />; break;
+    case 'lab': page = <Labs arg={argRest} />; break;
     case 'life': page = <Life arg={arg} />; break;
     case 'tools': page = <Tools arg={arg} />; break;
     case 'universe': page = <Universe />; break;
