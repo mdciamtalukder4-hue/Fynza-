@@ -3,6 +3,7 @@ import { useStore, me } from './store.js';
 import { Empty, toast, go } from './ui.jsx';
 import * as api from './cloud.js';
 import { rest, callFunction } from './supabase.js';
+import { HubDetail, HUB_KINDS } from './hubs2.jsx';
 
 const Head = ({ title }) => <div className="page-head"><button className="icon-btn" aria-label="Back" onClick={() => window.history.back()}>←</button><h1>{title}</h1><div /></div>;
 
@@ -77,6 +78,7 @@ export function CommunityItem({ id }) {
   if (err) return <div className="stack"><Head title="Community" /><Empty title="Not available" text={err} /></div>;
   if (!d) return <div className="stack"><Head title="Community" /><small className="muted pad">Loading…</small></div>;
   const it = d.item; const kind = it.kind; const mine = it.mine; const open = it.status === 'open';
+  if (HUB_KINDS.includes(kind)) return <HubDetail d={d} id={id} load={load} />;
   const votes = d.votes || {}; const total = Object.values(votes).reduce((a, b) => a + Number(b), 0);
   const options = kind === 'decision' ? (it.meta?.options || []) : [];
   const link = it.meta?.link && safeLink(it.meta.link);
@@ -160,7 +162,7 @@ export function CommunityItem({ id }) {
 
 
 // ---------- Group workspace: tasks, decisions, shared notes, meetings (members only) ----------
-const WS = { gtask: ['Tasks', 'Task title', 'Details (optional)'], decision: ['Decisions', 'The decision to make', 'Why it matters (optional)'], gnote: ['Notes', 'Note title', 'Start writing'], gmeeting: ['Meetings', 'Meeting title and date', 'Agenda: what will you talk about?'] };
+const WS = { gtask: ['Tasks', 'Task title', 'Details (optional)'], decision: ['Decisions', 'The decision to make', 'Why it matters (optional)'], gnote: ['Notes', 'Note title', 'Start writing'], gmeeting: ['Meetings', 'Meeting title and date', 'Agenda: what will you talk about?'], board: ['Boards', 'Board name', 'What is this board for? (optional)'] };
 export function GroupWorkspace({ groupId }) {
   const [kind, setKind] = useState('gtask'); const [list, setList] = useState(null); const [err, setErr] = useState(''); const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(''); const [body, setBody] = useState(''); const [opts, setOpts] = useState(['', '']); const [busy, setBusy] = useState(false);

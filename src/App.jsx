@@ -1,6 +1,7 @@
 import { t, pickLang, setLang, LANGS } from './i18n.js';
 import { StudyRooms, StudyRoom } from './rooms.jsx';
 import { Community, CommunityItem } from './community.jsx';
+import { Hub } from './hubs2.jsx';
 import { Interests, Timeline } from './social2.jsx';
 import { World } from './world.jsx';
 import { Learn } from './learn.jsx';
@@ -180,6 +181,7 @@ export default function App() {
     case 'universe': page = <Universe />; break;
     case 'room': page = <StudyRoom id={arg} />; break;
     case 'community': page = arg ? (['help','decision','project','portfolio','collab','debate','skill','request'].includes(arg) ? <Community key={arg} tab={arg} /> : <CommunityItem key={arg} id={arg} />) : <Community />; break;
+    case 'hub': page = <Hub key={arg} arg={arg} />; break;
     case 'work': page = <Work id={arg} />; break;
     case 'admin': page = <Admin />; break;
     case 'market': page = <MarketGate />; break;

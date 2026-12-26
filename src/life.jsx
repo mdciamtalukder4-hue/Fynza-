@@ -197,7 +197,7 @@ export function Life({ arg }) {
   if (arg === 'mind') return <MindMap />; if (arg === 'art') return <Art />; if (AI_TOOLS[arg]) return <AiTool k={arg} key={arg} />;
   return (
     <div className="stack"><div className="page-head"><button className="icon-btn" aria-label="Back" onClick={() => window.history.back()}>←</button><h1>My Life Tools</h1><div /></div>
-      <Note>Personal, family, business and creator tools. Your data is saved with your account settings. Not built yet: shared company documents beyond Work, Presentation Studio, Infographic Studio, collaborative boards.</Note>
+      <Note>Personal, family, business and creator tools. Your data is saved with your account settings. Not built yet: shared company documents beyond Work, File Organizer.</Note>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>{MODS.map(([to, n, a, em]) => <button key={to} className="card pad" style={{ textAlign: 'left' }} onClick={() => go(to === 'timeline' ? '#/timeline' : to === 'focus' ? '#/study' : '#/life/' + to)}><div style={{ fontSize: 26 }}>{em}</div><b>{n}</b><small className="muted" style={{ display: 'block' }}>{a}</small></button>)}</div>
     </div>
   );

@@ -461,6 +461,11 @@ export const commLeave = (id) => rpcP('comm_leave', { p_id: id });
 export const commAccept = (id, entry) => rpcP('comm_accept', { p_id: id, p_entry: entry });
 export const commSetStatus = (id, status, responsible) => rpcP('comm_set_status', { p_id: id, p_status: status, p_responsible: responsible || null });
 export const commDelete = (id) => rpcP('comm_delete', { p_id: id });
+// v68: courses, book clubs, boards, expert listings
+export const commSearch = (kind, q) => rpcP('comm_search', { p_kind: kind, p_q: q });
+export const commUpdate = (id, title, body, meta) => rpcP('comm_update', { p_id: id, p_title: title, p_body: body || '', p_meta: meta || {} });
+export const commCardMove = (entry, col) => rpcP('comm_card_move', { p_entry: entry, p_col: col });
+export const commEntryDelete = (entry) => rpcP('comm_entry_delete', { p_entry: entry });
 
 // One story by id (for story links). Row-level security decides who may read it, so a link never gives access by itself.
 export async function loadStoryById(id) {
