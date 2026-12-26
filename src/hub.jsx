@@ -8,6 +8,7 @@ import { useStore, me, mySettings, updateSettings } from './store.js';
 import { Avatar, go, Empty, toast } from './ui.jsx';
 import { Head } from './more.jsx';
 import { startSpotlight } from './spotlight.jsx';
+import { callFunction } from './supabase.js';
 
 // ---------- Feature directory: every entry opens a page that really exists ----------
 export const CAT_ICON = { social: [IoPeople, '#1F5FE0'], edu: [IoSchool, '#0B5BD3'], work: [IoBriefcase, '#EA7B1E'], ai: [IoHardwareChip, '#6D3AE0'], media: [IoVideocam, '#E8195A'], events: [IoCalendar, '#16A34A'], groups: [IoPeopleCircle, '#5B3FD0'], safe: [IoSettingsSharp, '#1E2A4A'], fav: [IoStar, '#F5A300'], rec: [IoTime, '#0757F5'] };
@@ -284,10 +285,21 @@ export function Explore() {
 export const openTour = () => window.dispatchEvent(new Event('fz-spotlight'));
 
 // ---------- Command Center (#/command): type what you want, tap to go ----------
+// Ask the AI to pick features from FYNZA's own list. It can only choose ids that really exist; nothing is opened or changed by it.
+async function aiPickFeatures(q, list) {
+  const catalog = list.map((f) => f.id + ' | ' + f.name + ' | ' + (f.about || '')).join('\n').slice(0, 9500);
+  const prompt = 'You are the feature finder of the FYNZA app. Features (id | name | what it does):\n' + catalog + '\n\nThe user wants to: "' + q.slice(0, 200).replace(/"/g, "'") + '"\nReply with ONLY a JSON array of up to 5 feature ids from the list above that fit best, most relevant first. Use only ids from the list. If nothing fits, reply [].';
+  const r = await callFunction('ai-chat', { provider: 'gemini', mode: 'general', messages: [{ role: 'user', content: prompt }] });
+  const m = /\[[\s\S]*?\]/.exec(String(r.text || '')); if (!m) return [];
+  let ids; try { ids = JSON.parse(m[0]); } catch (e) { return []; }
+  if (!Array.isArray(ids)) return [];
+  return [...new Set(ids.filter((x) => typeof x === 'string'))].map((id) => list.find((f) => f.id === id)).filter(Boolean).slice(0, 5);
+}
+
 export function CommandCenter() {
   const s = useStore(); const user = me(s);
   const list = useMemo(() => available(user), [user?.cloud, user?.role]); // eslint-disable-line
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(''); const [ai, setAi] = useState(null); const [aiBusy, setAiBusy] = useState(false);
   const actions = [['Create a post', () => { window.__fzCreate = 'post'; go('#/feed'); }], ['Create a story', () => { window.__fzCreate = 'story'; go('#/feed'); }], ['Open my profile', () => go('#/profile/' + user.id)], ['Run Privacy Check', () => go('#/privacy-checkup')], ['Change settings', () => go('#/settings')], ['Ask the help assistant', () => go('#/help')]];
   const t = q.trim().toLowerCase();
   const acts = t ? actions.filter(([l]) => l.toLowerCase().includes(t)) : actions;
@@ -295,9 +307,13 @@ export function CommandCenter() {
   return (
     <div className="stack">
       <Head title="Command Center" />
-      <label className="hub-search"><IoSearch /><input autoFocus type="search" placeholder="What do you want to do?" aria-label="Command" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      <label className="hub-search"><IoSearch /><input autoFocus type="search" placeholder="What do you want to do?" aria-label="Command" value={q} onChange={(e) => { setQ(e.target.value); setAi(null); }} /></label>
       <section className="card pad"><h4 className="hub-h">Actions</h4>{acts.length ? acts.map(([l, fn]) => <button key={l} className="set-row" onClick={fn}><span className="set-tx"><b>{l}</b></span><span className="hub-cat-go">›</span></button>) : <small className="muted">No action matches.</small>}</section>
       {t && <section className="card pad"><h4 className="hub-h">Features</h4>{feats.length ? feats.map((f) => <Tile key={f.id} f={f} st={mySettings(s)} />) : <small className="muted">No feature matches. Try the help assistant.</small>}</section>}
+      {t && user?.cloud && <section className="card pad stack"><h4 className="hub-h">Not sure? Ask AI</h4>
+        <small className="muted">The AI reads FYNZA's own feature list and your sentence. It does not see your account or open anything.</small>
+        <button className="btn ghost" disabled={aiBusy || t.length < 3} onClick={async () => { setAiBusy(true); setAi(null); try { setAi(await aiPickFeatures(q.trim(), list)); } catch (e) { toast(e.message || 'The AI is not available right now.'); } setAiBusy(false); }}>{aiBusy ? 'Thinking…' : 'Find with AI'}</button>
+        {ai && (ai.length ? <>{ai.map((f) => <Tile key={f.id} f={f} st={mySettings(s)} />)}<small className="muted">Suggested by AI from FYNZA's feature list. It can be wrong, so check before you rely on it.</small></> : <small className="muted">The AI could not find a matching feature. Try other words.</small>)}</section>}
       {t && matchHelp(q).length > 0 && <section className="card pad"><h4 className="hub-h">Help</h4>{matchHelp(q).slice(0, 3).map((h) => <div key={h[0]}><b>{h[0]}</b><p className="muted">{h[2]}</p></div>)}</section>}
     </div>
   );
