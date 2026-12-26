@@ -65,9 +65,9 @@ function PasswordBox() {
   };
   return (
     <section className="card pad"><b>Change password</b>
-      <input className="input" type="password" autoComplete="new-password" placeholder="New password" value={a} onChange={(e) => setA(e.target.value)} />
+      <input className="input" type="password" autoComplete="new-password" aria-label="New password" placeholder="New password" value={a} onChange={(e) => setA(e.target.value)} />
       {bad.length > 0 && <small className="muted">Needs: {bad.join(', ')}</small>}
-      <input className="input" type="password" autoComplete="new-password" placeholder="Re-enter" value={b} onChange={(e) => setB(e.target.value)} />
+      <input className="input" type="password" autoComplete="new-password" aria-label="Re-enter new password" placeholder="Re-enter" value={b} onChange={(e) => setB(e.target.value)} />
       <button className="btn" disabled={busy || !a || bad.length > 0} onClick={save}>Save password</button>
     </section>
   );

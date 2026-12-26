@@ -1238,3 +1238,6 @@ details.card summary{cursor:pointer}
 /* dark mode for the lab chips (labs.jsx) */
 html.dark .lab-chip{background:var(--tint);border-color:var(--line)}html.dark .lab-chip.on{background:var(--blue);color:#fff}
 html.dark .lab-out>div{background:var(--card);border-color:var(--line)}html.dark .lab-canvas{background:var(--tint);border-color:var(--line)}
+/* accessibility: tap targets of at least 24px (WCAG 2.2 AA) without changing how things look */
+.row>.link-btn,.p-stats .link-btn{min-height:24px;display:inline-flex;align-items:center}
+.wt-dots button{position:relative}.wt-dots button::after{content:'';position:absolute;inset:-9px -2px}

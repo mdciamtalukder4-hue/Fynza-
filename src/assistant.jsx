@@ -70,7 +70,7 @@ export function Assistant() {
         <div ref={end} />
       </section>
       <form className="ai-input card pad" onSubmit={send}>
-        <textarea className="input" rows={2} maxLength={4000} placeholder={ph} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea className="input" aria-label="Your message" rows={2} maxLength={4000} placeholder={ph} value={text} onChange={(e) => setText(e.target.value)} />
         <div className="row gap"><button className="btn primary" disabled={busy || !text.trim()}>Send</button><button type="button" className={'btn ghost' + (listening ? ' on' : '')} aria-label="Speak your message" onClick={listen}>{listening ? '🎙 Listening…' : '🎙 Voice'}</button>{msgs.length > 0 && <button type="button" className="btn ghost" onClick={newChat}>New chat</button>}</div>
       </form>
       {sheet === 'memory' && <Sheet title="AI memory" onClose={() => setSheet('')}>

@@ -80,7 +80,7 @@ export function MediaLibrary() {
       <Head title="Media library" />
       <div className="circle-chips">{[['all', 'All'], ['photos', 'Photos'], ['videos', 'Videos'], ['albums', 'Albums']].map(([k, l]) => <button key={k} className={'chip' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === 'albums' && <div className="circle-chips">{cols.map((c) => <button key={c.id} className={'chip' + (album === c.id ? ' on' : '')} onClick={() => setAlbum(c.id)}>{c.name}</button>)}{!cols.length && <small className="muted">No albums yet. Tap a picture's ＋ to create one.</small>}</div>}
-      <input className="input" type="search" placeholder="Search your media by caption" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input" type="search" aria-label="Search your media by caption" placeholder="Search your media by caption" value={q} onChange={(e) => setQ(e.target.value)} />
       {!list.length ? <Empty title="No media" text={all.length ? 'Nothing matches.' : 'Photos and videos you post will appear here.'} /> : (
         <div className="media-grid">{list.map((p) => <div className="media-tile" key={p.id}>
           <a href={'#/post/' + p.id} aria-label="Open post">{p.img ? <img src={p.img} alt={p.alt || p.text || 'Your photo'} loading="lazy" /> : <video src={p.videoUrl} preload="metadata" muted playsInline />}</a>

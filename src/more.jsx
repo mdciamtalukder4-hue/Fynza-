@@ -409,19 +409,34 @@ export function Notifications() {
   useEffect(() => { markNotifsRead(); }, []);
   const clean = (n) => { const u = s.users[n.from]; let t = n.text || ''; if (u && t.startsWith(u.name)) t = t.slice(u.name.length).trim(); return t; };
   const text = (n) => n.type === 'system' ? clean(n) : ({ like: 'reacted to your post.', comment: 'commented on your post.', share: 'shared your post.', friend_request: 'sent you a friend request.', visit: 'viewed your profile.', friend_accept: 'accepted your friend request.' }[n.type] || n.text || 'sent you a notification.');
+  // Group the same kind of notification on the same post ("Sara, Omar and 2 others reacted to your post").
+  // Friend requests, accepted requests and security alerts are never grouped.
+  const GROUPABLE = new Set(['like', 'comment', 'share', 'visit']);
+  const groups = []; const at = new Map();
+  [...list].sort((a, b) => Number(b.time) - Number(a.time)).forEach((n) => {
+    const key = GROUPABLE.has(n.type) ? n.type + '|' + (n.postId || '') : '';
+    if (key && at.has(key)) { groups[at.get(key)].items.push(n); return; }
+    groups.push({ key: key || n.id, items: [n] }); if (key) at.set(key, groups.length - 1);
+  });
+  const who = (items) => {
+    const ids = [...new Set(items.map((n) => n.from).filter(Boolean))]; const nm = ids.map((i) => s.users[i]?.name).filter(Boolean);
+    if (nm.length <= 1) return { lead: nm[0] || '', more: '', n: ids.length };
+    if (nm.length === 2) return { lead: nm[0] + ' and ' + nm[1], more: '', n: ids.length };
+    return { lead: nm[0] + ', ' + nm[1], more: ' and ' + (ids.length - 2) + (ids.length - 2 === 1 ? ' other' : ' others'), n: ids.length };
+  };
   return (
     <div className="stack">
       <Head title="Notifications" />
       <section className="card pad">
         {list.length === 0 && <p className="muted">No notifications.</p>}
         {list.length > 0 && <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn ghost sm" onClick={() => { if (window.confirm('Delete all notifications?')) clearNotifs(); }}>Clear all</button></div>}
-        {list.map((n) => { const u = s.users[n.from]; const target = n.postId ? '#/post/' + n.postId : (n.type === 'visit' || n.type === 'friend_request' || n.type === 'friend_accept') && u ? '#/profile/' + u.id : ''; return (
-          <div key={n.id} className={'person notif' + (seen.has(n.id) ? ' new' : '')}>
+        {groups.map((g) => { const n = g.items[0]; const u = s.users[n.from]; const w = who(g.items); const many = g.items.length > 1; const target = n.postId ? '#/post/' + n.postId : (n.type === 'visit' || n.type === 'friend_request' || n.type === 'friend_accept') && u && !many ? '#/profile/' + u.id : (n.type === 'visit' && many ? '#/visitors' : ''); return (
+          <div key={g.key} className={'person notif' + (g.items.some((x) => seen.has(x.id)) ? ' new' : '')}>
             {u ? <Avatar user={u} size={48} /> : <span className="g-icon"><IoShieldCheckmark size={24} color="#1F4FE0" /></span>}
-            <div className="grow" onClick={() => { if (target) go(target); }} style={target ? { cursor: 'pointer' } : undefined}><span>{u && <b className="name">{u.name} </b>}{!u && n.type === 'system' && <b>Security alert: </b>}{text(n)}</span><small className="muted">{timeAgo(n.time)}</small>
+            <div className="grow" onClick={() => { if (target) go(target); }} style={target ? { cursor: 'pointer' } : undefined}><span>{many ? <><b className="name">{w.lead}</b>{w.more} </> : (u && <b className="name">{u.name} </b>)}{!u && n.type === 'system' && <b>Security alert: </b>}{text(n)}</span><small className="muted">{timeAgo(n.time)}{many ? ' · ' + g.items.length + ' notifications' : ''}</small>
               {n.type === 'friend_request' && requestBetween(s, n.from, user.id) && <div className="row gap"><button className="btn primary sm" onClick={() => acceptRequest(n.from)}>Confirm</button><button className="btn ghost sm" onClick={() => declineRequest(n.from)}>Delete</button></div>}
             </div>
-            <button className="icon-btn" aria-label="Delete notification" onClick={() => deleteNotif(n.id)}><IoTrash size={20} /></button>
+            <button className="icon-btn" aria-label={many ? 'Delete these ' + g.items.length + ' notifications' : 'Delete notification'} onClick={() => g.items.forEach((x) => deleteNotif(x.id))}><IoTrash size={20} /></button>
           </div>); })}
       </section>
     </div>
