@@ -79,6 +79,7 @@ export function CommunityItem({ id }) {
   if (!d) return <div className="stack"><Head title="Community" /><small className="muted pad">Loading…</small></div>;
   const it = d.item; const kind = it.kind; const mine = it.mine; const open = it.status === 'open';
   if (HUB_KINDS.includes(kind)) return <HubDetail d={d} id={id} load={load} />;
+  const thread = kind === 'help' && !!it.group_id;
   const votes = d.votes || {}; const total = Object.values(votes).reduce((a, b) => a + Number(b), 0);
   const options = kind === 'decision' ? (it.meta?.options || []) : [];
   const link = it.meta?.link && safeLink(it.meta.link);
@@ -86,7 +87,7 @@ export function CommunityItem({ id }) {
   const members = d.entries.filter((e) => e.kind === 'join');
   return (
     <div className="stack">
-      <Head title={TABS[kind]?.name || { gtask: 'Task', gnote: 'Shared note', gmeeting: 'Meeting' }[kind] || 'Item'} />
+      <Head title={thread ? 'Thread' : TABS[kind]?.name || { gtask: 'Task', gnote: 'Shared note', gmeeting: 'Meeting' }[kind] || 'Item'} />
       <section className="card pad stack">
         <h3>{it.title}</h3>
         <small className="muted">{STATUS[it.status]} · by {it.author_name || it.author_username} · {when(it.created_at)}{it.visibility === 'private' ? ' · Private' : ''}</small>
@@ -134,15 +135,15 @@ export function CommunityItem({ id }) {
           <button className="btn primary" disabled={busy || total === 0} onClick={() => run(async () => { let rid = null; const u = resp.trim().replace(/^@/, ''); if (u) { const p = await rest('profiles?select=id&username=eq.' + encodeURIComponent(u.toLowerCase())); if (!p?.[0]) throw new Error('No user @' + u); rid = p[0].id; } await api.commSetStatus(id, 'passed', rid); }, 'Decision recorded')}>Close vote and record result</button></div>}
       </section>}
 
-      {(kind === 'help' || kind === 'skill') && <section className="card pad stack"><h4 className="hub-h">{kind === 'skill' ? 'Replies' : 'Answers'} ({answers.length})</h4>
-        {answers.length === 0 && <small className="muted">No answers yet.</small>}
+      {(kind === 'help' || kind === 'skill') && <section className="card pad stack"><h4 className="hub-h">{kind === 'skill' || thread ? 'Replies' : 'Answers'} ({answers.length})</h4>
+        {answers.length === 0 && <small className="muted">{thread ? 'No replies yet.' : 'No answers yet.'}</small>}
         {answers.map((a) => <div key={a.id} className="card pad"><p style={{ whiteSpace: 'pre-wrap' }}>{a.body}</p><small className="muted">{a.accepted ? '✓ Best answer · ' : ''}{a.author_name || a.author_username} · {when(a.created_at)}</small>
-          {mine && open && kind === 'help' && <div><button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commAccept(id, a.id), 'Marked solved')}>Accept this answer</button></div>}</div>)}
-        {open && <form className="stack" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.commAdd(id, 'answer', text); setText(''); }, 'Answer posted'); }}>
-          <textarea className="input" rows={3} maxLength={2000} placeholder="Write your answer" value={text} onChange={(e) => setText(e.target.value)} aria-label="Your answer" />
-          <button className="btn primary" disabled={busy || text.trim().length < 2}>Post answer</button></form>}
-        {mine && open && <button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commSetStatus(id, 'closed'), 'Closed')}>Close without an answer</button>}
-        <small className="muted">Please do not trust health, legal or money answers from strangers as certain facts.</small>
+          {mine && open && kind === 'help' && !thread && <div><button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commAccept(id, a.id), 'Marked solved')}>Accept this answer</button></div>}</div>)}
+        {open && <form className="stack" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.commAdd(id, 'answer', text); setText(''); }, thread ? 'Reply posted' : 'Answer posted'); }}>
+          <textarea className="input" rows={3} maxLength={2000} placeholder={thread ? 'Write a reply' : 'Write your answer'} value={text} onChange={(e) => setText(e.target.value)} aria-label={thread ? 'Your reply' : 'Your answer'} />
+          <button className="btn primary" disabled={busy || text.trim().length < 2}>{thread ? 'Post reply' : 'Post answer'}</button></form>}
+        {mine && open && <button className="btn ghost sm" disabled={busy} onClick={() => run(() => api.commSetStatus(id, 'closed'), 'Closed')}>{thread ? 'Close thread' : 'Close without an answer'}</button>}
+        {!thread && <small className="muted">Please do not trust health, legal or money answers from strangers as certain facts.</small>}
       </section>}
 
       {(kind === 'project' || kind === 'collab') && <section className="card pad stack"><h4 className="hub-h">{kind === 'collab' ? 'Collaborators' : 'Team'} ({Number(d.members)} joined)</h4>
@@ -162,7 +163,7 @@ export function CommunityItem({ id }) {
 
 
 // ---------- Group workspace: tasks, decisions, shared notes, meetings (members only) ----------
-const WS = { gtask: ['Tasks', 'Task title', 'Details (optional)'], decision: ['Decisions', 'The decision to make', 'Why it matters (optional)'], gnote: ['Notes', 'Note title', 'Start writing'], gmeeting: ['Meetings', 'Meeting title and date', 'Agenda: what will you talk about?'], board: ['Boards', 'Board name', 'What is this board for? (optional)'] };
+const WS = { gtask: ['Tasks', 'Task title', 'Details (optional)'], decision: ['Decisions', 'The decision to make', 'Why it matters (optional)'], gnote: ['Notes', 'Note title', 'Start writing'], gmeeting: ['Meetings', 'Meeting title and date', 'Agenda: what will you talk about?'], board: ['Boards', 'Board name', 'What is this board for? (optional)'], help: ['Threads', 'Topic to discuss', 'Start the discussion'] };
 export function GroupWorkspace({ groupId }) {
   const [kind, setKind] = useState('gtask'); const [list, setList] = useState(null); const [err, setErr] = useState(''); const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(''); const [body, setBody] = useState(''); const [opts, setOpts] = useState(['', '']); const [busy, setBusy] = useState(false);
