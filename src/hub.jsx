@@ -285,15 +285,30 @@ export function Explore() {
 export const openTour = () => window.dispatchEvent(new Event('fz-spotlight'));
 
 // ---------- Command Center (#/command): type what you want, tap to go ----------
-// Ask the AI to pick features from FYNZA's own list. It can only choose ids that really exist; nothing is opened or changed by it.
+// Ask the AI to pick features from FYNZA's own list, and (only if the person asks for it) to propose a change to one of a few safe settings.
+// The AI can only choose ids that really exist. It never changes anything: a setting changes only when the person taps Confirm.
+const AI_SETTINGS = [
+  { id: 'darkmode', name: 'Dark mode', get: (st) => !!st.darkMode, set: (v) => updateSettings({ darkMode: v }), about: 'dark theme, night, easier on the eyes' },
+  { id: 'reducemotion', name: 'Reduce motion', get: (st) => !!st.reduceMotion, set: (v) => updateSettings({ reduceMotion: v }), about: 'fewer animations' },
+  { id: 'quiethours', name: 'Quiet hours (10 pm to 7 am)', get: (st) => !!st.quietHours?.on, set: (v) => updateSettings({ quietHours: { from: '22:00', to: '07:00', ...(mySettings().quietHours || {}), on: v } }), about: 'silence alerts at night' },
+  { id: 'activestatus', name: 'Show my active status and last seen', get: (st) => st.showLastSeen !== false, set: (v) => updateSettings({ showLastSeen: v }), about: 'let chat partners see when I am online' },
+  { id: 'readreceipts', name: 'Send read receipts (Seen)', get: (st) => st.showReadReceipts !== false, set: (v) => updateSettings({ showReadReceipts: v }), about: 'let people see that I read their message' },
+];
 async function aiPickFeatures(q, list) {
   const catalog = list.map((f) => f.id + ' | ' + f.name + ' | ' + (f.about || '')).join('\n').slice(0, 9500);
-  const prompt = 'You are the feature finder of the FYNZA app. Features (id | name | what it does):\n' + catalog + '\n\nThe user wants to: "' + q.slice(0, 200).replace(/"/g, "'") + '"\nReply with ONLY a JSON array of up to 5 feature ids from the list above that fit best, most relevant first. Use only ids from the list. If nothing fits, reply [].';
+  const sets = AI_SETTINGS.map((x) => x.id + ' | ' + x.name + ' | ' + x.about).join('\n');
+  const prompt = 'You are the feature finder of the FYNZA app. Features (id | name | what it does):\n' + catalog + '\n\nSettings you may propose (id | name | meaning):\n' + sets + '\n\nThe user wants to: "' + q.slice(0, 200).replace(/"/g, "'") + '"\nReply with ONLY a JSON object like {"features":["id"],"settings":[{"id":"darkmode","on":true}]}. "features": up to 5 feature ids from the feature list that fit best, most relevant first. "settings": only if the user clearly asks to turn one of the listed settings on or off, use its id and on=true or on=false. Use only ids from the lists above. If nothing fits, reply {"features":[],"settings":[]}.';
   const r = await callFunction('ai-chat', { provider: 'gemini', mode: 'general', messages: [{ role: 'user', content: prompt }] });
-  const m = /\[[\s\S]*?\]/.exec(String(r.text || '')); if (!m) return [];
-  let ids; try { ids = JSON.parse(m[0]); } catch (e) { return []; }
-  if (!Array.isArray(ids)) return [];
-  return [...new Set(ids.filter((x) => typeof x === 'string'))].map((id) => list.find((f) => f.id === id)).filter(Boolean).slice(0, 5);
+  const text = String(r.text || ''); let ids = []; let sets2 = [];
+  const mo = /\{[\s\S]*\}/.exec(text); const ma = /\[[\s\S]*?\]/.exec(text);
+  try {
+    if (mo) { const o = JSON.parse(mo[0]); if (o && typeof o === 'object' && !Array.isArray(o)) { if (Array.isArray(o.features)) ids = o.features; if (Array.isArray(o.settings)) sets2 = o.settings; } }
+    else if (ma) { const a2 = JSON.parse(ma[0]); if (Array.isArray(a2)) ids = a2; }
+  } catch (e) { /* not JSON: nothing is suggested */ }
+  const features = [...new Set(ids.filter((x) => typeof x === 'string'))].map((id) => list.find((f) => f.id === id)).filter(Boolean).slice(0, 5);
+  const seen = new Set(); const settings = [];
+  for (const x of sets2) { const d = x && AI_SETTINGS.find((y) => y.id === x.id); if (d && typeof x.on === 'boolean' && !seen.has(d.id)) { seen.add(d.id); settings.push({ id: d.id, on: x.on }); } }
+  return { features, settings: settings.slice(0, 2) };
 }
 
 export function CommandCenter() {
@@ -311,9 +326,13 @@ export function CommandCenter() {
       <section className="card pad"><h4 className="hub-h">Actions</h4>{acts.length ? acts.map(([l, fn]) => <button key={l} className="set-row" onClick={fn}><span className="set-tx"><b>{l}</b></span><span className="hub-cat-go">›</span></button>) : <small className="muted">No action matches.</small>}</section>
       {t && <section className="card pad"><h4 className="hub-h">Features</h4>{feats.length ? feats.map((f) => <Tile key={f.id} f={f} st={mySettings(s)} />) : <small className="muted">No feature matches. Try the help assistant.</small>}</section>}
       {t && user?.cloud && <section className="card pad stack"><h4 className="hub-h">Not sure? Ask AI</h4>
-        <small className="muted">The AI reads FYNZA's own feature list and your sentence. It does not see your account or open anything.</small>
+        <small className="muted">The AI reads FYNZA's own feature list and your sentence. It does not see your account and cannot change anything. It can only suggest, and a setting changes only when you tap Confirm.</small>
         <button className="btn ghost" disabled={aiBusy || t.length < 3} onClick={async () => { setAiBusy(true); setAi(null); try { setAi(await aiPickFeatures(q.trim(), list)); } catch (e) { toast(e.message || 'The AI is not available right now.'); } setAiBusy(false); }}>{aiBusy ? 'Thinking…' : 'Find with AI'}</button>
-        {ai && (ai.length ? <>{ai.map((f) => <Tile key={f.id} f={f} st={mySettings(s)} />)}<small className="muted">Suggested by AI from FYNZA's feature list. It can be wrong, so check before you rely on it.</small></> : <small className="muted">The AI could not find a matching feature. Try other words.</small>)}</section>}
+        {ai && (() => { const st0 = mySettings(s); const ch = ai.settings.map((x) => ({ ...x, d: AI_SETTINGS.find((y) => y.id === x.id) })).filter((x) => x.d.get(st0) !== x.on);
+          return (ai.features.length || ch.length ? <>
+            {ai.features.map((f) => <Tile key={f.id} f={f} st={st0} />)}
+            {ch.map((x) => <div key={x.id} className="set-row" style={{ cursor: 'default' }}><span className="set-tx"><b>{x.on ? 'Turn on' : 'Turn off'}: {x.d.name}</b><small className="muted">The AI suggests this. Nothing changes until you tap Confirm.</small></span><button className="btn" onClick={() => { x.d.set(x.on); toast(x.d.name + (x.on ? ' is on.' : ' is off.')); }}>Confirm</button></div>)}
+            <small className="muted">Suggested by AI from FYNZA's own lists. It can be wrong, so check before you rely on it.</small></> : <small className="muted">{ai.settings.length ? 'That setting is already the way you asked.' : 'The AI could not find a matching feature. Try other words.'}</small>); })()}</section>}
       {t && matchHelp(q).length > 0 && <section className="card pad"><h4 className="hub-h">Help</h4>{matchHelp(q).slice(0, 3).map((h) => <div key={h[0]}><b>{h[0]}</b><p className="muted">{h[2]}</p></div>)}</section>}
     </div>
   );
