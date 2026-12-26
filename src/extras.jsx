@@ -235,6 +235,18 @@ function Spark({ data, label }) {
   return <svg viewBox={'0 0 ' + W + ' ' + H} className="spark" role="img" aria-label={label}><path d={line + ' L' + W + ' ' + H + ' L0 ' + H + ' Z'} fill="rgba(7,87,245,.12)" /><path d={line} fill="none" stroke="#0757F5" strokeWidth="2.5" strokeLinejoin="round" />{pts.map((p, i) => (data[i] > 0 ? <circle key={i} cx={p[0]} cy={p[1]} r="2.6" fill="#0757F5" /> : null))}</svg>;
 }
 
+// Weekly bars for the Growth tab. Every number comes from real activity; weeks with no data are shown as 0, never invented.
+function WeekBars({ title, note, data, labels }) {
+  const max = Math.max(1, ...data); const W = 300, H = 110, bw = W / data.length;
+  return (
+    <section className="card pad"><b>{title}</b>{note && <small className="muted" style={{ display: 'block' }}>{note}</small>}
+      <svg viewBox={'0 0 ' + W + ' ' + H} className="spark" role="img" aria-label={title + ': ' + data.map((v, i) => labels[i] + ' ' + v).join(', ')}>
+        {data.map((v, i) => { const h = Math.max(v ? 3 : 1, (v / max) * (H - 38)); return <g key={i}><rect x={i * bw + bw * 0.2} y={H - 18 - h} width={bw * 0.6} height={h} rx="3" fill={i === data.length - 1 ? '#0757F5' : 'rgba(7,87,245,.35)'} /><text x={i * bw + bw / 2} y={H - 22 - h} textAnchor="middle" fontSize="10" fill="currentColor">{v}</text><text x={i * bw + bw / 2} y={H - 4} textAnchor="middle" fontSize="9" fill="currentColor" opacity=".6">{labels[i]}</text></g>; })}
+      </svg>
+    </section>
+  );
+}
+
 // ---------- Creator dashboard: real numbers from your own posts, reels and views ----------
 export function Studio() {
   const s = useStore();
@@ -267,7 +279,7 @@ export function Studio() {
   const recent = [];
   mine.forEach((p) => (p.comments || []).forEach((c) => { if (c.author !== s.me) recent.push({ ...c, post: p.id }); }));
   recent.sort((a, b) => (b.time || 0) - (a.time || 0));
-  const tabs = [['home', 'Home'], ['insights', 'Insights'], ['content', 'Content'], ['engagement', 'Engagement'], ['money', 'Monetization']];
+  const tabs = [['home', 'Home'], ['insights', 'Insights'], ['growth', 'Growth'], ['content', 'Content'], ['engagement', 'Engagement'], ['money', 'Monetization']];
   const ViewsTile = <Tile n={views === null ? '…' : viewsCur} t="Views" a={views === null ? undefined : viewsCur} b={viewsPrev} />;
   const Engagement = (
     <>
@@ -333,6 +345,29 @@ export function Studio() {
           {followersList.slice(0, 50).map((f) => <a key={f.id} className="person" href={'#/profile/' + f.id}><Avatar user={f} size={42} /><div className="grow"><b className="name">{f.name}</b><small className="muted" style={{ display: 'block' }}>@{f.username}</small></div></a>)}
         </section>
       </>)}
+      {tab === 'growth' && (() => {
+        const WK = 7 * DAY; const wlab = (n) => Array.from({ length: n }, (_, i) => (i === n - 1 ? 'This wk' : (n - 1 - i) + 'w ago'));
+        const bucket = (times, n) => Array.from({ length: n }, (_, i) => times.filter((t) => t >= now - (n - i) * WK && t < now - (n - 1 - i) * WK + (i === n - 1 ? 1 : 0)).length);
+        const allViews = [...(views || []).map((v) => v.t), ...rviews.map((v) => v.t)];
+        const vW = bucket(allViews, 4); const visW = bucket(visits.map((v) => v.time), 4); const postW = bucket(mine.map((p) => p.time), 8);
+        const engW = Array.from({ length: 8 }, (_, i) => mine.filter((p) => p.time >= now - (8 - i) * WK && p.time < now - (7 - i) * WK + (i === 7 ? 1 : 0)).reduce((n, p) => n + rx(p) + cm(p), 0));
+        const active = postW.filter((n) => n > 0).length; const avg = cur.length ? Math.round((viewsCur / cur.length) * 10) / 10 : null;
+        return (<>
+          <section className="card pad"><b>Your growth</b><small className="muted" style={{ display: 'block' }}>Week by week, from your real activity. Nothing is estimated.</small>
+            <div className="studio-grid">
+              <Tile n={active + ' of 8'} t="Weeks you posted" />
+              <Tile n={avg === null ? '—' : avg} t="Views per post (30 days)" />
+              <Tile n={followersList.length} t="Followers now" />
+              <Tile n={friendsList.length} t="Friends now" />
+            </div>
+            <p className="muted">FYNZA does not keep a history of follower or friend counts yet, so no follower growth line is drawn. Only counts with a real date are charted below.</p>
+          </section>
+          <WeekBars title="Views per week" note={views === null && u?.cloud ? 'Loading…' : 'Posts and reels. Each person counts once per item. FYNZA keeps the last 30 days of view data.'} data={vW} labels={wlab(4)} />
+          <WeekBars title="Profile visits per week" note="People who opened your profile, as far as visit history is kept." data={visW} labels={wlab(4)} />
+          <WeekBars title="Posts shared per week" note="Last 8 weeks" data={postW} labels={wlab(8)} />
+          <WeekBars title="Reactions and comments on posts shared that week" note="Counted on the posts you shared in each week, including reactions and comments that came later." data={engW} labels={wlab(8)} />
+        </>);
+      })()}
       {tab === 'content' && <BestTime posts={mine.filter((p) => !p.sched)} rx={rx} cm={cm} />}
       {tab === 'content' && <Calendar posts={mine.filter((p) => p.sched)} />}
       {tab === 'content' && (
