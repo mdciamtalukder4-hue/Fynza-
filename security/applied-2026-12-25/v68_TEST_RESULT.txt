@@ -1,0 +1,12 @@
+v68 test result (2026-12-26) — two rolled-back runs against the real database (nothing from the tests stayed).
+Run 1 (v68 + test in one transaction, before applying): 70 checks. All "want" values matched, except the checks that call comm_add(... 'join') with only 2 arguments —
+ that was a mistake in the TEST (the function needs the body argument, the app always sends it). Fixed in the test and re-run.
+Run 2 (after applying, join calls fixed): every line matched its expectation:
+ course: enrol, mark lesson done / undone (toggle), unknown lesson refused, own course cannot be joined, learners are private (owner sees only counts per lesson),
+         lessons only by owner, 30-lesson cap, only the LAST lesson can be removed and its progress marks go with it, list count = lessons
+ book club: talk/plan only after joining (host always), only the host edits (next meeting), blocked person cannot open it
+ board: 2-5 columns (default To do/Doing/Done), only members add/move cards, column range checked, empty card refused, closed board refused,
+        private board invisible to others, 200-card cap, group boards: any group member works without joining, ex-member loses access
+ expert: https-only link, field required, one listing per person, no self-endorsement, one endorsement per person, search treats % as text, 2+ letters, blocked people hidden
+ permissions: anonymous visitors cannot call any new function; helper functions are not callable from the app
+Note: in lines 09/10 of run 2 the printed my_done is one step behind (a read-only function is evaluated before the toggle inside the same statement) — the toggle itself works (line 14: both marks counted).
