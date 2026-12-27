@@ -192,7 +192,7 @@ const ROADMAP = [
   ['In development', 'Language translation of every screen', 'Menu, Settings titles and Feature Hub are translated; most other screens are English only.'],
   ['Planned', 'Verified experts and course certificates', 'Not built. The Expert Directory and Courses are made by members and are NOT checked by FYNZA.'],
   ['Planned', 'File Organizer', 'Not built.'], ['Planned', 'Mini Apps Platform / Plugin Kit / Developer Sandbox', 'Not built.'], ['Planned', 'AI Model Comparison and AI Agents', 'Not built.'],
-  ['Planned', 'Digital Twin and Simulation Lab', 'Not built.'], ['Planned', 'Natural-language feature search with AI', 'Feature search by words exists; AI search does not.'],
+  ['Planned', 'Digital Twin and Simulation Lab', 'Not built.'],
   ['Unavailable', 'Video meetings and video calls for groups', 'Needs a real video service that FYNZA has not connected.'], ['Unavailable', 'Group voice rooms and live audio', 'Needs a real audio service that FYNZA has not connected.'],
   ['Unavailable', 'End-to-end encryption', 'Not implemented, so FYNZA does not claim it. Data is protected in transit and by access rules.'], ['Unavailable', 'Push notifications when the app is closed', 'Needs Firebase setup by the owner.'],
   ['Unavailable', '360° virtual street tours', 'Needs a licensed imagery service. World Tour uses photos instead.'], ['Unavailable', 'Live flight, train and ticket data, visa rules', 'FYNZA will not guess these. Check official sources.'],

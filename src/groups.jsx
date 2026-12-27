@@ -471,6 +471,34 @@ function GroupQA({ id, meId, staff }) {
   );
 }
 
+// "My journey" and "Who I know here" for one group. Everything comes from real records: join date, current role, own posts, friends among the members.
+function GroupJourney({ id, user, members, who, role, s }) {
+  const [mine, setMine] = useState(null);
+  useEffect(() => { let on = true; G.myGroupPosts(id, user.id).then((r) => on && setMine(r)).catch(() => on && setMine([])); return () => { on = false; }; }, [id, user.id]);
+  const m = members.find((x) => x.user_id === user.id); if (!m) return null;
+  const day = (t) => new Date(t).toLocaleDateString([], { dateStyle: 'medium' });
+  const days = Math.max(0, Math.floor((Date.now() - new Date(m.joined_at).getTime()) / 86400000));
+  const order = members.filter((x) => new Date(x.joined_at) <= new Date(m.joined_at)).length;
+  const steps = [['Joined the group', day(m.joined_at) + (days ? ' · ' + days + (days === 1 ? ' day ago' : ' days ago') : ' · today')]];
+  if (mine && mine[0]) steps.push(['First post here', day(mine[0].created_at)]);
+  if (mine && mine.length >= 5) steps.push(['5th post here', day(mine[4].created_at)]);
+  if (mine && mine.length >= 20) steps.push(['20th post here', day(mine[19].created_at)]);
+  const friends = members.filter((x) => x.user_id !== user.id && areFriends(s, user.id, x.user_id));
+  const staffList = members.filter((x) => x.user_id !== user.id && (x.role === 'owner' || x.role === 'admin'));
+  const nm = (uid) => (who[uid] || s.users[uid] || {}).name || 'User';
+  return (
+    <section className="card pad stack" aria-label="My journey in this group">
+      <b>My journey here</b>
+      <small className="muted">Current role: {ROLE_LABEL[role] || 'Member'}. Among the {members.length} current members you are number {order} by join date. FYNZA does not record when a role was changed.</small>
+      <ol className="gj-steps">{steps.map(([a, b]) => <li key={a}><b>{a}</b><small className="muted"> {b}</small></li>)}</ol>
+      <small className="muted">{mine === null ? 'Counting your posts…' : mine.length >= 200 ? 'You have shared 200 or more posts here.' : 'Posts you shared here: ' + mine.length + '.'}</small>
+      <b>Who I know here</b>
+      {friends.length ? <div className="gj-people">{friends.slice(0, 12).map((x) => <a key={x.user_id} href={'#/profile/' + x.user_id} aria-label={nm(x.user_id)} title={nm(x.user_id)}><Avatar user={who[x.user_id] || s.users[x.user_id] || { id: x.user_id, name: '?' }} size={36} /></a>)}</div> : <small className="muted">None of your friends are members yet.</small>}
+      <small className="muted">{friends.length} of your friends {friends.length === 1 ? 'is' : 'are'} here{friends.length > 12 ? ' (12 shown)' : ''}.{staffList.length ? ' Admins and owner: ' + staffList.slice(0, 4).map((x) => nm(x.user_id)).join(', ') + (staffList.length > 4 ? ' and others' : '') + '.' : ''}</small>
+    </section>
+  );
+}
+
 function OnlineGroupPage({ id }) {
   const s = useStore();
   const user = me(s);
@@ -547,6 +575,8 @@ function OnlineGroupPage({ id }) {
           {tab === 'qa' && <GroupQA id={id} meId={user.id} staff={staff} />}
           {tab === 'events' && <GroupEvents id={id} meId={user.id} />}
           {tab === 'members' && (
+            <>
+            {role && <GroupJourney id={id} user={user} members={members} who={who} role={role} s={s} />}
             <section className="card pad"><b>Members ({members.length})</b>
               {members.map((m) => {
                 const u = who[m.user_id] || s.users[m.user_id];
@@ -561,6 +591,7 @@ function OnlineGroupPage({ id }) {
                 );
               })}
             </section>
+            </>
           )}
           {tab === 'about' && (
             <section className="card pad">

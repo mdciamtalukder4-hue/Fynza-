@@ -17,6 +17,9 @@ export function friendlyError(e) {
 }
 export const wrap = async (fn) => { try { return { data: await fn() }; } catch (e) { return { error: friendlyError(e) }; } };
 
+// my own posts in one group (for the membership journey); own posts are always visible to me
+export const myGroupPosts = (g, meId) => rest(`posts?select=id,created_at&group_id=eq.${g}&author_id=eq.${meId}&order=created_at.asc&limit=200`).then((r) => r || []);
+
 export const listGroups = (scope) => rpc('list_groups', { p_scope: scope }).then((r) => r || []);
 export const groupDetail = (id) => rpc('group_detail', { p_group: id }).then(one);
 export const requestJoin = (id, msg) => rpc('request_join_group', { p_group: id, p_message: msg || null });
