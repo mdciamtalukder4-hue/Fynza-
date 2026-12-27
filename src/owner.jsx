@@ -41,7 +41,8 @@ function Rich({ text }) {
   );
 }
 
-const NotAvailable = () => <div className="stack"><Head title="Not available" /><Empty title="Not available" text="This page is not available for your account." /></div>;
+// Shown to everyone who is not the owner. It says nothing about what this page is.
+const NotAvailable = () => <div className="stack"><Head title="Page not found" /><Empty title="Page not found" text="This page does not exist." /></div>;
 
 export function OwnerCommand() {
   const s = useStore(); const user = me(s);
