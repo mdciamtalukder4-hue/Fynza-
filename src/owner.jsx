@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IoPeople, IoList, IoStatsChart, IoTime, IoSettings, IoSparkles, IoSend, IoShieldCheckmark, IoEye } from 'react-icons/io5';
+import { IoFlash, IoBusiness, IoList, IoSettings, IoSparkles, IoSend, IoShieldCheckmark, IoEye } from 'react-icons/io5';
 import { useStore, me } from './store.js';
 import { Sheet, toast, Empty, go } from './ui.jsx';
 import { Head } from './more.jsx';
@@ -7,17 +7,16 @@ import {
   useOwnerState, ownerClaim, ownerRelease, seedDefault, ownerAi, loadAll, createTask, patchTask, deleteTask, addDecision, deleteDecision,
   saveExpert, deleteExpert, loadMessages, clearMessages, rememberOwnerState, forgetOwnerState, reviewTask, teamReview,
 } from './ownerApi.js';
+import { TodayTab, Chain, OfficerList, T, ago, STATUS } from './ownerOps.jsx';
 
-// Owner Command: a private team of AI advisers for the FYNZA owner. The advisers only write plans and drafts.
-// They cannot post, spend money or change anything. Who may open this is decided by the server, not by this screen.
+// Owner Command: the FYNZA "government". Owner = head of state, Captain = Prime Minister, experts = ministers, officers = automatic checks.
+// Experts only write plans and drafts. The officers only look. The only things that can change FYNZA are the requests under "Needs your OK",
+// and only after the owner taps approve. Who may open this is decided by the server, not by this screen.
 
 const RANGES = [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [0, 'All time']];
-const T = (x) => new Date(x).getTime();
-const ago = (x) => { const d = Math.max(0, Date.now() - T(x)); const m = Math.floor(d / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.floor(m / 60); if (h < 24) return h + ' h ago'; const dd = Math.floor(h / 24); return dd < 30 ? dd + ' d ago' : new Date(x).toLocaleDateString(); };
 const inRange = (iso, days) => !days || Date.now() - T(iso) <= days * 864e5;
 const initials = (n) => String(n).split(/\s+/).filter((w) => /^[A-Za-z0-9]/.test(w) && !/^(of|and|the)$/i.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-const STATUS = { open: 'Waiting', ready: 'Answer ready', done: 'Done', cancelled: 'Cancelled' };
 const copy = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copied.'); } catch (e) { toast('Could not copy. Select the text and copy it.'); } };
 
 function stat(tasks, eid, days) {
@@ -65,10 +64,10 @@ function Claim({ user }) {
       <Head title="Owner Command" />
       <section className="card pad oc-claim">
         <IoShieldCheckmark size={34} color="#0F766E" />
-        <h3>Set up your private AI team</h3>
-        <p>Owner Command gives you a team of AI advisers (planning, design, testing, security, marketing, support and more) that only you can open.</p>
+        <h3>Set up your private team</h3>
+        <p>Owner Command is your control room for FYNZA: a Captain, AI ministers (planning, design, testing, security, marketing, support and more) and automatic officers that keep checking the app and the website. Only you can open it.</p>
         <p><b>This will make @{user.username} the one and only owner.</b> Nobody else can open it, not even the other admin account. You can give it up later in Settings.</p>
-        <p className="muted">The advisers only write plans, checklists and drafts. They cannot post, spend money or change anything in FYNZA. Their answers can be wrong, so always check them.</p>
+        <p className="muted">The ministers only write plans, checklists and drafts. The officers only look. Anything that would change FYNZA waits for your OK first. AI answers can be wrong, so always check them.</p>
         {err && <p className="form-err">{err}</p>}
         <button className="btn primary big" disabled={busy} onClick={go_}>{busy ? 'Setting up…' : 'Make this account the owner'}</button>
         <button className="btn ghost big" onClick={() => go('#/menu')}>Not now</button>
@@ -79,7 +78,7 @@ function Claim({ user }) {
 
 function Board({ user }) {
   const [data, setData] = useState(null); const [err, setErr] = useState('');
-  const [tab, setTab] = useState('team'); const [days, setDays] = useState(7);
+  const [tab, setTab] = useState('today'); const [days, setDays] = useState(7);
   const [ai, setAi] = useState('checking');
   const [sheet, setSheet] = useState(null);
   const [filter, setFilter] = useState({ expert: '', status: '' });
@@ -87,27 +86,26 @@ function Board({ user }) {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { ownerAi({ mode: 'status' }).then((r) => setAi(r && r.ai ? 'ready' : 'nokey')).catch(() => setAi('down')); }, []);
   const AIPILL = { checking: ['Checking AI…', ''], ready: ['AI ready', 'ok'], nokey: ['AI key missing', 'warn'], down: ['AI not reachable', 'bad'] }[ai];
-  const TABS = [['team', 'Team', IoPeople], ['captain', 'Captain', IoEye], ['tasks', 'Tasks', IoList], ['decisions', 'Decisions', IoShieldCheckmark], ['reports', 'Reports', IoStatsChart], ['activity', 'Activity', IoTime], ['settings', 'Settings', IoSettings]];
+  const TABS = [['today', 'Today', IoFlash], ['gov', 'Government', IoBusiness], ['tasks', 'Tasks', IoList], ['captain', 'Captain', IoEye], ['decisions', 'Decisions', IoShieldCheckmark], ['settings', 'Settings', IoSettings]];
   const close = () => setSheet(null);
   if (!data) return <div className="stack"><Head title="Owner Command" />{err ? <><p className="form-err pad">{err}</p><button className="btn ghost" onClick={load}>Try again</button></> : <p className="muted pad">Loading your team…</p>}</div>;
-  const { experts, tasks, decisions, reviews } = data;
-  const common = { experts, tasks, decisions, reviews, days, reload: load, ai, setSheet };
+  const { experts, tasks, decisions, reviews, ops } = data;
+  const common = { experts, tasks, decisions, reviews, ops, days, reload: load, ai, setSheet };
   return (
     <div className="stack oc">
       <Head title="Owner Command" />
       <section className="card pad oc-top">
-        <div className="row gap wrap"><div className="grow"><b>Your private AI team</b><small className="muted" style={{ display: 'block' }}>Only you can see this. They write plans and drafts; they never act on their own.</small></div><span className={'oc-pill ' + AIPILL[1]}>{AIPILL[0]}</span></div>
+        <div className="row gap wrap"><div className="grow"><b>Owner Command</b><small className="muted" style={{ display: 'block' }}>Only you can see this. FYNZA is checked automatically. Nothing is changed without your OK.</small></div><span className={'oc-pill ' + AIPILL[1]}>{AIPILL[0]}</span></div>
         {ai === 'nokey' && <p className="oc-warn">The AI key is not added yet, so experts cannot answer. Your instructions are still saved. See Settings → AI connection.</p>}
         {ai === 'down' && <p className="oc-warn">The AI service could not be reached. Your instructions are still saved.</p>}
       </section>
       <div className="oc-tabs" role="tablist">{TABS.map(([k, l, I]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><I size={16} />{l}</button>)}</div>
       {err && <p className="form-err">{err}</p>}
-      {tab === 'team' && <TeamTab {...common} setDays={setDays} goTasks={(eid) => { setFilter({ expert: eid, status: '' }); setTab('tasks'); }} />}
-      {tab === 'captain' && <CaptainTab {...common} goTask={(f) => { setFilter(f); setTab('tasks'); }} />}
+      {tab === 'today' && <TodayTab {...common} goTask={(f) => { setFilter(f); setTab('tasks'); }} />}
+      {tab === 'gov' && <GovTab {...common} user={user} setDays={setDays} goTasks={(eid) => { setFilter({ expert: eid, status: '' }); setTab('tasks'); }} />}
       {tab === 'tasks' && <TasksTab {...common} filter={filter} setFilter={setFilter} />}
+      {tab === 'captain' && <CaptainTab {...common} goTask={(f) => { setFilter(f); setTab('tasks'); }} />}
       {tab === 'decisions' && <DecisionsTab {...common} />}
-      {tab === 'reports' && <ReportsTab {...common} setDays={setDays} />}
-      {tab === 'activity' && <ActivityTab {...common} />}
       {tab === 'settings' && <SettingsTab {...common} user={user} />}
       {sheet && sheet.kind === 'give' && <GiveSheet expert={sheet.expert} task={sheet.task} onClose={close} reload={load} />}
       {sheet && sheet.kind === 'chat' && <ChatSheet expert={sheet.expert} onClose={close} />}
@@ -118,12 +116,13 @@ function Board({ user }) {
   );
 }
 
-// ---------------- Team ----------------
-function TeamTab({ experts, tasks, days, setDays, setSheet, goTasks }) {
+// ---------------- Government ----------------
+function GovTab({ experts, tasks, ops, user, days, setDays, setSheet, goTasks }) {
   const active = experts.filter((e) => e.status === 'active').length;
   const open = tasks.filter((t) => t.status === 'open').length; const ready = tasks.filter((t) => t.status === 'ready').length;
   return (
     <>
+      <Chain user={user} experts={experts} ops={ops} />
       <section className="oc-sum card pad">
         <div><b>{experts.length}</b><small>Experts</small></div><div><b>{active}</b><small>Active</small></div><div><b>{open}</b><small>Waiting</small></div><div><b>{ready}</b><small>To review</small></div>
       </section>
@@ -135,10 +134,11 @@ function TeamTab({ experts, tasks, days, setDays, setSheet, goTasks }) {
           <section key={e.id} className={'card pad oc-card' + (e.status === 'paused' ? ' paused' : '')}>
             <div className="row gap">
               <span className="oc-av" style={{ background: `hsl(${hue(e.name)} 60% 46%)` }} aria-hidden="true">{initials(e.name)}</span>
-              <div className="grow"><b className="oc-name">{e.name}</b><small className="muted oc-role">{e.role || 'Custom expert'}</small></div>
+              <div className="grow"><b className="oc-name">{e.name}</b><small className="muted oc-role">{e.key === 'captain' ? 'Prime Minister · ' : ''}{e.role || 'Custom expert'}</small></div>
               <span className={'oc-dot ' + e.status}>{e.status === 'active' ? 'Active' : 'Paused'}</span>
             </div>
             {e.duties && <details className="oc-duty"><summary>Their work ({e.duties.split('\n').filter(Boolean).length} duties)</summary><ul>{e.duties.split('\n').filter(Boolean).map((d, i) => <li key={i}>{d}</li>)}</ul></details>}
+            <OfficerList expert={e} ops={ops} />
             <p className="oc-cur"><small className="muted">Current task</small><span>{cur ? cur.title : 'No pending task on record'}</span></p>
             <div className="oc-prog"><div className="row"><small className="muted grow">Recorded tasks completed</small><small><b>{st.pct === null ? 'No work on record' : st.pct + '%'}</b></small></div>
               {st.pct !== null && <div className="oc-bar" role="progressbar" aria-valuenow={st.pct} aria-valuemin="0" aria-valuemax="100"><i style={{ width: st.pct + '%' }} /></div>}
@@ -281,7 +281,8 @@ function CaptainTab({ experts, tasks, reviews, reload, setSheet, goTask }) {
   const issues = useMemo(() => captainChecks(experts, tasks), [experts, tasks]);
   const unchecked = tasks.filter((t) => t.result && t.result.trim() && !t.reviewed_at && t.status !== 'cancelled');
   const captain = experts.find((e) => e.key === 'captain');
-  const [busy, setBusy] = useState(''); const [err, setErr] = useState(''); const [open, setOpen] = useState(0); const [more, setMore] = useState(false);
+  const [busy, setBusy] = useState(''); const [err, setErr] = useState(''); const [open, setOpen] = useState(0); const [more, setMore] = useState(false); const [txt, setTxt] = useState('');
+  const report = async () => { setBusy('report'); setErr(''); setTxt(''); try { const r = await ownerAi({ mode: 'report', days: 7 }); setTxt(r.text || ''); } catch (e) { setErr(e.message || 'The AI could not write the report.'); } setBusy(''); };
   const batch = async () => {
     setBusy('batch'); setErr(''); let n = 0;
     for (const t of unchecked.slice(0, 5)) { try { await reviewTask(t.id); n++; } catch (e) { setErr(e.message || 'The Captain could not check.'); break; } }
@@ -293,7 +294,7 @@ function CaptainTab({ experts, tasks, reviews, reload, setSheet, goTask }) {
     <>
       <section className={'card pad oc-cap ' + (issues.length ? 'warn' : 'ok')}>
         <b>{issues.length ? issues.length + ' thing(s) need attention' : 'No problems found by the rules'}</b>
-        <small className="muted">The Captain checks your real records: duties, waiting tasks, AI errors and answers nobody reviewed. The AI check below can miss mistakes and cannot prove that facts are true or that something works. You decide.</small>
+        <small className="muted">The Captain checks your real records: duties, waiting tasks, AI errors and answers nobody reviewed. It also re-checks every problem the officers found and reopens work that is not really fixed. The AI check below can miss mistakes and cannot prove that facts are true or that something works. You decide.</small>
       </section>
       {shown.map((x, i) => <button key={i} className={'oc-issue ' + x.level} onClick={() => goTask({ expert: x.expert, status: '' })}><span className="oc-evd" /><span className="grow">{x.text}</span></button>)}
       {issues.length > 8 && <button className="btn ghost sm" onClick={() => setMore(!more)}>{more ? 'Show less' : 'Show all ' + issues.length}</button>}
@@ -301,11 +302,13 @@ function CaptainTab({ experts, tasks, reviews, reload, setSheet, goTask }) {
         <b>AI checks</b>
         <button className="btn primary" disabled={!!busy || !unchecked.length} onClick={batch}>{busy === 'batch' ? 'Checking…' : unchecked.length ? 'Check ' + Math.min(5, unchecked.length) + ' unchecked answer(s)' : 'All answers are checked'}</button>
         <button className="btn ghost" disabled={!!busy} onClick={full}><IoSparkles size={16} /> {busy === 'full' ? 'Writing…' : 'Ask the Captain for a full team review'}</button>
+        <button className="btn ghost" disabled={!!busy} onClick={report}><IoSparkles size={16} /> {busy === 'report' ? 'Writing…' : 'Ask the Chief of Staff for a written report (7 days)'}</button>
+        {txt && <><small className="muted">Written by AI from your task board. It can make mistakes.</small><Rich text={txt} /><button className="btn ghost sm" onClick={() => copy(txt)}>Copy</button></>}
         {err && <p className="form-err">{err}</p>}
         {captain && <div className="row gap"><button className="btn ghost sm grow" onClick={() => setSheet({ kind: 'give', expert: captain })}>Give the Captain an instruction</button><button className="btn ghost sm grow" onClick={() => setSheet({ kind: 'chat', expert: captain })}>Chat</button></div>}
       </section>
-      {!reviews.length && <Empty title="No team review yet" text="Tap “Ask the Captain for a full team review” to get one." />}
-      {reviews.slice(0, 3).map((r, i) => <section key={r.id} className="card pad stack"><button className="oc-trow" onClick={() => setOpen(open === i + 1 ? 0 : i + 1)} aria-expanded={open === i + 1}><span className="grow"><small className="muted">Team review · {ago(r.created_at)}</small><span className="oc-ttl">{r.flags} problem(s) found by the rules</span></span></button>{open === i + 1 && <><Rich text={r.summary} /><button className="btn ghost sm" onClick={() => copy(r.summary)}>Copy</button></>}</section>)}
+      {!reviews.length && <Empty title="No report yet" text="The Captain writes a short report by itself once a day. You can also ask for a full team review above." />}
+      {reviews.slice(0, 4).map((r, i) => <section key={r.id} className="card pad stack"><button className="oc-trow" onClick={() => setOpen(open === i + 1 ? 0 : i + 1)} aria-expanded={open === i + 1}><span className="grow"><small className="muted">{/^Cabinet report/.test(r.summary) ? 'Cabinet report · automatic' : 'Team review'} · {ago(r.created_at)}</small><span className="oc-ttl">{r.flags} problem(s) found by the rules</span></span></button>{open === i + 1 && <><Rich text={r.summary} /><button className="btn ghost sm" onClick={() => copy(r.summary)}>Copy</button></>}</section>)}
     </>
   );
 }
@@ -334,7 +337,7 @@ function TasksTab({ experts, tasks, filter, setFilter, reload, setSheet }) {
           <section key={t.id} className="card pad oc-task">
             <button className="oc-trow" onClick={() => setOpen(o ? null : t.id)} aria-expanded={o}>
               <span className="grow"><small className="muted">{e ? e.name : 'Expert'} · {ago(t.created_at)}</small><span className="oc-ttl">{t.title}</span></span>
-              <span className="oc-chips"><em className={'oc-st ' + t.status}>{STATUS[t.status]}</em>{t.source === 'plan' && <em className="oc-st plan">Planned</em>}{t.verdict === 'pass' && <em className="oc-st done">Captain OK</em>}{t.verdict === 'fix' && <em className="oc-st fix">Needs fix</em>}</span>
+              <span className="oc-chips"><em className={'oc-st ' + t.status}>{STATUS[t.status]}</em>{t.source === 'plan' && <em className="oc-st plan">Planned</em>}{t.source === 'captain' && <em className="oc-st plan">Auto</em>}{t.verdict === 'pass' && <em className="oc-st done">Captain OK</em>}{t.verdict === 'fix' && <em className="oc-st fix">Needs fix</em>}</span>
             </button>
             {o && <div className="stack">
               {t.error && t.status === 'open' && <p className="form-err">{t.error}</p>}
@@ -382,51 +385,6 @@ function DecisionsTab({ decisions, reload }) {
   );
 }
 
-// ---------------- Reports ----------------
-function ReportsTab({ experts, tasks, decisions, days, setDays }) {
-  const [txt, setTxt] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
-  const range = days || 90;
-  const rows = experts.map((e) => ({ e, s: stat(tasks, e.id, days) }));
-  const sum = (k) => rows.reduce((n, r) => n + r.s[k], 0);
-  const decN = decisions.filter((d) => inRange(d.created_at, days)).length;
-  const ask = async () => { setBusy(true); setErr(''); setTxt(''); try { const r = await ownerAi({ mode: 'report', days: range }); setTxt(r.text || ''); } catch (e) { setErr(e.message || 'The AI could not write the report.'); } setBusy(false); };
-  return (
-    <>
-      <label className="row gap oc-range"><small className="muted grow">Report for</small><select className="input sel" aria-label="Date range" value={days} onChange={(e) => setDays(Number(e.target.value))}>{RANGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-      <section className="oc-sum card pad"><div><b>{sum('total')}</b><small>Tasks</small></div><div><b>{sum('done')}</b><small>Done</small></div><div><b>{sum('open') + sum('ready')}</b><small>Pending</small></div><div><b>{decN}</b><small>Decisions</small></div></section>
-      <section className="card pad">
-        <b>By expert</b><small className="muted" style={{ display: 'block', marginBottom: 6 }}>Real counts from your Tasks board (cancelled tasks are not counted).</small>
-        <div className="oc-table">
-          <div className="oc-tr head"><span className="grow">Expert</span><span>Total</span><span>Open</span><span>Done</span></div>
-          {rows.map(({ e, s }) => <div key={e.id} className="oc-tr"><span className="grow">{e.name}</span><span>{s.total}</span><span>{s.open + s.ready}</span><span>{s.done}</span></div>)}
-        </div>
-      </section>
-      <section className="card pad stack">
-        <b>Written report</b>
-        <small className="muted">The Chief of Staff (AI) writes a short summary from the numbers above. It can make mistakes, so compare it with the table.</small>
-        <button className="btn primary" disabled={busy} onClick={ask}><IoSparkles size={16} /> {busy ? 'Writing…' : 'Ask Chief of Staff for a report'}</button>
-        {err && <p className="form-err">{err}</p>}
-        {txt && <><Rich text={txt} /><button className="btn ghost sm" onClick={() => copy(txt)}>Copy</button></>}
-      </section>
-    </>
-  );
-}
-
-// ---------------- Activity ----------------
-function ActivityTab({ experts, tasks, decisions }) {
-  const byId = Object.fromEntries(experts.map((e) => [e.id, e]));
-  const ev = [];
-  tasks.forEach((t) => {
-    const n = byId[t.expert_id] ? byId[t.expert_id].name : 'Expert';
-    ev.push({ at: t.created_at, text: 'Instruction for ' + n + ': ' + t.title });
-    if (t.done_at) ev.push({ at: t.done_at, text: n + ' task marked done: ' + t.title });
-  });
-  decisions.forEach((d) => ev.push({ at: d.created_at, text: 'Decision recorded: ' + d.title }));
-  ev.sort((a, b) => T(b.at) - T(a.at));
-  if (!ev.length) return <Empty title="Nothing yet" text="Your instructions and decisions will be listed here, newest first." />;
-  return <section className="card pad">{ev.slice(0, 60).map((x, i) => <div key={i} className="oc-ev"><span className="oc-evd" /><span className="grow">{x.text}</span><small className="muted">{ago(x.at)}</small></div>)}</section>;
-}
-
 // ---------------- Settings ----------------
 function SettingsTab({ experts, user, ai, setSheet, reload }) {
   const [busy, setBusy] = useState(false);
@@ -439,11 +397,11 @@ function SettingsTab({ experts, user, ai, setSheet, reload }) {
         <small className="muted">The AI uses the same Gemini key as the FYNZA Assistant. The key is kept in Supabase → Edge Functions → Secrets (name GEMINI_API_KEY). It is never put in the app and never typed in chat. “Found” only means the key exists; Google can still refuse it.</small>
       </section>
       <section className="card pad stack">
-        <b>What the experts can do</b>
-        <small className="muted">They write advice, plans, checklists and drafts. They cannot post, send messages, spend money, run code or change anything in FYNZA. Their answers can be wrong, so you decide. At most 80 AI answers per day.</small>
+        <b>What can and cannot happen</b>
+        <small className="muted">Ministers (AI) write advice, plans, checklists and drafts. They cannot post, send messages, spend money, run code or change the app or website files. Officers only look; they run by themselves about every 15 minutes on the server. The only things that can change FYNZA are the requests under “Needs your OK” on the Today tab (remove a post, comment, reel or listing; ban an account; close a report), and only after you tap approve. Every approved action is saved in the Admin log. AI answers can be wrong, so you decide. At most 80 AI answers per day.</small>
       </section>
       <section className="card pad stack">
-        <div className="row gap"><b className="grow">Your team ({experts.length})</b><button className="btn primary sm" onClick={() => setSheet({ kind: 'edit', expert: null })}>Add expert</button></div>
+        <div className="row gap"><b className="grow">Your ministers ({experts.length})</b><button className="btn primary sm" onClick={() => setSheet({ kind: 'edit', expert: null })}>Add expert</button></div>
         {experts.map((e) => <div key={e.id} className="oc-mini"><span className="grow"><b>{e.name}</b><small className="muted" style={{ display: 'block' }}>{e.status === 'paused' ? 'Paused' : 'Active'}</small></span><button className="btn ghost sm" onClick={() => setSheet({ kind: 'edit', expert: e })}>Edit</button></div>)}
         <button className="btn ghost" disabled={busy} onClick={seed}>Add missing default experts</button>
       </section>

@@ -1,0 +1,21 @@
+-- Rolls back v69 (Owner Command officers / findings / actions). Only the NEW objects are removed. Auto-created tasks (source 'captain') stay in command_tasks unless you delete them.
+select cron.unschedule('fynza-command-cycle') where exists (select 1 from cron.job where jobname = 'fynza-command-cycle');
+drop function if exists public.command_run_now();
+drop function if exists public.command_finding_snooze(uuid, int);
+drop function if exists public.command_action_decide(uuid, boolean);
+drop function if exists public._command_cycle(text);
+drop function if exists public._command_captain(timestamptz);
+drop function if exists public._command_watch_collect(timestamptz);
+drop function if exists public._command_watch_fire();
+drop function if exists public._command_scan_db(timestamptz);
+drop function if exists public._command_close_key(timestamptz, text);
+drop function if exists public._command_close_unseen(timestamptz, text);
+drop function if exists public._command_close_ids(timestamptz, uuid[]);
+drop function if exists public._command_propose(timestamptz, uuid, text, text, text, jsonb, text, text);
+drop function if exists public._command_find(timestamptz, text, text, text, text, text, text, text, jsonb);
+drop table if exists public.command_runs;
+drop table if exists public.command_actions;
+drop table if exists public.command_findings;
+drop table if exists public.command_watch;
+drop table if exists public.command_officers;
+-- extensions pg_net and pg_cron are left enabled (harmless). To remove: drop extension pg_cron; drop extension pg_net;

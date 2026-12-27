@@ -1,4 +1,4 @@
-// Owner Command (private AI expert team) - data helpers. Everything here is enforced by the server:
+// Owner Command (the FYNZA "government": owner, Captain, ministers, officers) - data helpers. Everything here is enforced by the server:
 // the tables and functions only answer for the single claimed owner account (see security/applied-2026-12-21/v65_command_center.sql).
 import { useEffect, useState } from 'react';
 import { rest, callFunction } from './supabase.js';
@@ -29,15 +29,33 @@ export function useOwnerState(user, fresh = false) {
 export const forgetOwnerState = (id) => { try { sessionStorage.removeItem(KEY(id)); } catch (e) { /* ignore */ } };
 export const rememberOwnerState = remember;
 
+// The automatic checks (officers, findings, requests, website watch, runs). If this part cannot be read, the rest of the screen still works.
+export async function loadOps() {
+  const get = (q) => rest(q).then((r) => r || []);
+  const [officers, findings, actions, watch, runs] = await Promise.all([
+    get('command_officers?select=*&order=sort.asc'),
+    get('command_findings?select=*&order=status.asc,last_seen.desc&limit=200'),
+    get('command_actions?select=*&order=created_at.desc&limit=100'),
+    get('command_watch?select=*&order=id.asc'),
+    get('command_runs?select=*&order=at.desc&limit=5'),
+  ]);
+  return { officers, findings, actions, watch, runs };
+}
 export async function loadAll() {
-  const [experts, tasks, decisions, reviews] = await Promise.all([
+  const [experts, tasks, decisions, reviews, ops] = await Promise.all([
     rest('command_experts?select=*&order=sort.asc,created_at.asc'),
     rest('command_tasks?select=*&order=created_at.desc&limit=500'),
     rest('command_decisions?select=*&order=created_at.desc&limit=200'),
-    rest('command_reviews?select=*&order=created_at.desc&limit=10'),
+    rest('command_reviews?select=*&order=created_at.desc&limit=20'),
+    loadOps().catch(() => null),
   ]);
-  return { experts: experts || [], tasks: tasks || [], decisions: decisions || [], reviews: reviews || [] };
+  return { experts: experts || [], tasks: tasks || [], decisions: decisions || [], reviews: reviews || [], ops };
 }
+// Run all automatic checks now (the server also does this by itself every 15 minutes). Returns { throttled: true } if one just ran.
+export const runNow = () => rpc('command_run_now').then((r) => (Array.isArray(r) ? r[0] : r) || {});
+// Approve or reject one waiting request. Resolves to 'done' | 'failed' | 'rejected'.
+export const decideAction = (id, approve) => rpc('command_action_decide', { p_id: id, p_approve: !!approve }).then((r) => String(Array.isArray(r) ? Object.values(r[0] || {})[0] : r).replace(/"/g, ''));
+export const snoozeFinding = (id, days) => rpc('command_finding_snooze', { p_id: id, p_days: days });
 const one = (r) => (Array.isArray(r) ? r[0] : r);
 export const createTask = (expert_id, title) => rest('command_tasks', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { expert_id, title } }).then(one);
 export const patchTask = (id, patch) => rest('command_tasks?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: patch });

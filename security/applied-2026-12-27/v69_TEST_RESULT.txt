@@ -1,0 +1,36 @@
+v69 TEST RESULT (run 2026-12-27 against the live database, inside a transaction that was rolled back at the end)
+Nothing from the test stayed in the real database.
+
+01 cycle1: new 4, open 4, pending 1, error null
+02 reports_many finding: open=1 severity=high                          PASS
+03 task went to the Community minister (source captain, priority 1)     PASS
+04 action proposed: remove this post (reported by 3 people)             PASS
+05 real-data findings: cases_pending=info, no_posts_7d=info, no_signups_7d=info, reports_many=high (reports_many came from the test's fake reports)
+06 officers that ran: 14 of 19  -> EXPECTED. The 5 website officers (web_down, apk_bad, web_seo, web_mobile, web_policy) only run once the web answer has arrived (next cycle). My "want 19" in the test was wrong, the system is right.
+07 cabinet report rows=1                                                PASS
+09 second cycle made no duplicates (finding 1, action 1, cabinet report 1) PASS
+10 other admin (fynza) can read: 0 rows in all 5 tables                 PASS
+11-13 fynza run_now / decide / snooze: "Not allowed."                   PASS
+14-16 fynza internal cycle / insert / update: permission denied         PASS
+18 anon: function and table both denied                                 PASS
+20 owner reads: findings 4, actions 1, officers 19, watch 3             PASS
+21 owner approve -> done; 22 post removed; 23 3 reports resolved; 24 admin log entry 1   PASS
+25 approve a second time -> "This request is no longer waiting."        PASS
+26-27 next cycle closed the finding; task done + verdict pass           PASS
+31-33 owner rejects -> rejected; never asked again                      PASS
+40-41 Captain reopened a task marked done while the problem was still there (verdict fix)   PASS
+42-43 Captain did not nag again within 24 h                             PASS
+44-45 snoozed finding did not reopen the task                           PASS
+50 ban an admin -> failed (refused)                                     PASS
+51 ban a normal user -> done                                            PASS
+52 remove kind "message" -> failed (not allowed kind)                   PASS
+53 remove with a bad id ("x; drop table posts") -> failed; posts table intact  PASS
+60-63 website check: site answered 200; apk with no answer -> apk_bad (qa); web_policy:site (legal); webapp -> web_down (web)   PASS
+   (in the test the webapp check used the website page as its answer, so id="root" was missing: that is why web_down appeared. Real webapp page checked separately.)
+64-65 after the fix the finding resolved, task done/pass                PASS
+66-68 simulated GitHub answer -> apk ok=true "apk-999: FYNZA.apk 8.7 MB" PASS
+70 privileges exactly as designed (owner functions only for logged-in users, internal functions for nobody, tables select-only)  PASS
+71 RLS on for all 5 new tables                                          PASS
+72 11 runs recorded, errors 0                                           PASS
+
+Result: all checks passed, no failures. Not tested: a real run with real web answers over time (pg_cron not scheduled yet at the time of this test).

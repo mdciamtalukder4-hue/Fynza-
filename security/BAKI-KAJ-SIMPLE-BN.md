@@ -6,7 +6,8 @@
 ## আপনার করণীয় (আমি পারি না)
 1. নতুন APK ফোনে ইনস্টল করে সব স্ক্রিন দেখুন। ভুল পেলে হুবহু লিখুন বা স্ক্রিনশট দিন।
 2. Gemini key: Supabase → Edge Functions → Secrets → নাম `GEMINI_API_KEY` (চ্যাটে দেবেন না)। এটা ছাড়া Owner Command-এর AI, Captain রিভিউ আর "Find with AI" কাজ করবে না।
-3. Owner Command: owner এখন `siam` অ্যাকাউন্ট (আগেই দাবি করা)। শুধু ওই অ্যাকাউন্টের Menu-তে "Owner Command" দেখায়। অন্য কারো মেনুতে দেখায় না, লিংক খুললে "Page not found"।
+3. Owner Command: owner এখন `siam` অ্যাকাউন্ট। শুধু ওই অ্যাকাউন্টের Menu-তে "Owner Command" দেখায় (অ্যাপ + ওয়েব)। এখন প্রতি ১৫ মিনিটে অটো-চেক চলে। Today ট্যাবে "Needs your OK" দেখুন: ওখানে Approve না করলে কিছুই বদলায় না।
+3a. ওয়েবসাইটে Privacy Policy লিংক নেই (অটো-চেক ধরেছে)। পেজের লেখা আপনি ঠিক করবেন, আইনি লোক দেখে নেবেন। বললে আমি খসড়া কাঠামো দিতে পারি।
 4. ইমেইল কোড লগইন, লগইন-অ্যালার্ট, ইমেইল নোটিফিকেশন: Gmail App Password শুধু Supabase ড্যাশবোর্ডে + Email Templates-এ `{{ .Token }}`। Phone provider ও SMS hook বন্ধ করুন।
 5. Leaked password protection (Supabase Pro লাগে)।
 6. `siam` অ্যাডমিনের recovery key সেভ আছে কিনা দেখুন।
@@ -32,4 +33,4 @@
 - গ্রুপ Threads, গ্রুপে "My journey here" ও "Who I know here"।
 - Creator Growth ট্যাব, নোটিফিকেশন গ্রুপিং, Story লিংক/Send, ব্লক-করা ইউজারের কমিউনিটি কনটেন্ট লুকানো (v67)।
 - "Find with AI" (ফিচার খোঁজা + নিরাপদ সেটিং-প্রস্তাব, Confirm ছাড়া কিছু বদলায় না)।
-- Owner Command: ১৬ জন (১৫ বিশেষজ্ঞ + Captain), ২৪টি কাজ, ওয়েব + অ্যাপ + ওয়েবসাইটের দরজা (`/owner`)।
+- Owner Command: সরকারের কাঠামো (মালিক → Captain → ১৫ মন্ত্রী → ১৯ কর্মকর্তা), প্রতি ১৫ মিনিটে অটো-চেক, তোমার Approve ছাড়া কিছু বদলায় না, Captain আবার চেক করে। ডাটাবেস টেস্ট ৭২/৭২, স্ক্রিন টেস্ট ৯৩/৯৩ (ফোনে নয়)।
