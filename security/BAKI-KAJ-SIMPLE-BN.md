@@ -1,33 +1,35 @@
-# বাকি কাজ (সহজ তালিকা) — ২০২৬-১২-২১
+# বাকি কাজ (সহজ তালিকা) — ২০২৬-১২-২৭
 
-## নতুন: Owner Command (শুধু আপনার ব্যক্তিগত AI এক্সপার্ট টিম) — বানানো হয়েছে
-- অ্যাপে: Menu → "Owner Command (AI team)" (শুধু অ্যাডমিন অ্যাকাউন্টে দেখা যায়; প্রথমবার "Make this account the owner" চাপলে শুধু ওই অ্যাকাউন্ট খুলতে পারবে, সার্ভারে আটকানো)।
-- ওয়েবসাইটেও একই অ্যাপ (fynza-os.vercel.app) — একই জায়গায় একই স্ক্রিন।
-- ১৫ জন এক্সপার্ট: Chief of Staff, Personal Assistant, Product & Roadmap, UI/UX, App QA & Bug Triage, Security & Privacy Reviewer, Growth & Marketing, SEO, Ads, Social Media Content, Customer Support, Community Moderation Lead, Website & Hosting, Legal & Policy Drafts, Finance & Pricing Planner।
-- এক্সপার্টরা শুধু প্ল্যান/ড্রাফট/পরামর্শ লেখে। পোস্ট, টাকা খরচ বা অ্যাপে কিছু বদলাতে পারে না। উত্তর ভুলও হতে পারে — আপনি যাচাই করবেন।
+পুরো হিসাব: `security/FULL-AUDIT-BN.md`। এই ফাইল শুধু ছোট তালিকা।
+**সততার কথা:** আসল ফোনে কিছু চালিয়ে দেখা হয়নি। সব টেস্ট নকল সার্ভার/ডাটাবেস-রোলব্যাকে।
 
-## আপনার করণীয় (এগুলো আমি করতে পারি না)
-1. নতুন APK ফোনে ইনস্টল করে সব দেখুন: শুরুর intro ভিডিও + সাউন্ড, Fynza Features Explore, Reels-এর ছবি, Owner Command। কিছু ভুল লাগলে কোথায়, কী দেখলেন লিখে জানান।
-2. Owner Command প্রথমবার খুলুন: Menu → "Owner Command (AI team)" → "Make this account the owner"। **কোন অ্যাকাউন্টে (siam না fynza) চাপছেন ভেবে নিন** — একবার ওনার হলে অন্যটি খুলতে পারবে না। পরে Settings → "Give up ownership" দিয়ে ছাড়া যায়।
-3. AI চালু করতে Gemini key: Supabase → Edge Functions → Secrets → নাম `GEMINI_API_KEY`। (FYNZA Assistant-এর জন্য আগেই বসানো থাকলে আবার লাগবে না।) Key চ্যাটে দেবেন না। Owner Command → Settings → AI connection-এ দেখবেন "AI key found" কিনা।
-4. ইমেইল কোড লগইন চালু: Supabase → Authentication → Email Templates → "Magic Link" ও "Confirm signup"-এ `{{ .Token }}` বসান; নিজের ইমেইল সার্ভার (SMTP) সেট করুন (Gmail App Password শুধু ড্যাশবোর্ডে); Phone provider / SMS hook বন্ধ করুন; তারপর অ্যাপে Admin → System → "Login by e-mail code" → "Send test code" → কোড এলে "Switch ON"।
-5. Push notification: Firebase প্রজেক্ট খুলে `google-services.json` ফাইলটা আমাকে দিন (এটা সিক্রেট নয়, key নয়)।
-6. ভিডিও/ভয়েস কল: LiveKit বা Daily অ্যাকাউন্ট দরকার (তাদের key শুধু Supabase Secrets-এ)।
-7. ইমেইল নোটিফিকেশন: Gmail App Password Supabase Secrets-এ।
-8. Google Play-তে দিতে: Play Developer অ্যাকাউন্ট (একবার ২৫ ডলার)। আপনি বললে আমি Play-র জন্য প্রস্তুতি শুরু করব (এখন APK debug)।
-9. Payments / Ads / Verified purchase: ইচ্ছা করে বন্ধ ("Coming soon")। চালু করতে চাইলে পেমেন্ট প্রোভাইডার ও আইনি বিষয় ঠিক করতে হবে।
-10. (ঐচ্ছিক) "Leaked password protection" — শুধু Supabase Pro প্ল্যানে।
+## আপনার করণীয় (আমি পারি না)
+1. নতুন APK ফোনে ইনস্টল করে সব স্ক্রিন দেখুন। ভুল পেলে হুবহু লিখুন বা স্ক্রিনশট দিন।
+2. Gemini key: Supabase → Edge Functions → Secrets → নাম `GEMINI_API_KEY` (চ্যাটে দেবেন না)। এটা ছাড়া Owner Command-এর AI, Captain রিভিউ আর "Find with AI" কাজ করবে না।
+3. Owner Command প্রথমবার: Menu → "Owner Command" → "Make this account the owner" (কোন অ্যাকাউন্ট বেছে নিচ্ছেন ভেবে নিন)।
+4. ইমেইল কোড লগইন, লগইন-অ্যালার্ট, ইমেইল নোটিফিকেশন: Gmail App Password শুধু Supabase ড্যাশবোর্ডে + Email Templates-এ `{{ .Token }}`। Phone provider ও SMS hook বন্ধ করুন।
+5. Leaked password protection (Supabase Pro লাগে)।
+6. `siam` অ্যাডমিনের recovery key সেভ আছে কিনা দেখুন।
+7. Push: Firebase `google-services.json`।
+8. কল/লাইভ মিটিং/ভয়েস রুম: LiveKit বা Daily অ্যাকাউন্ট।
+9. Google Play অ্যাকাউন্ট ($২৫) — আপনি বললে তবেই শুরু।
+10. পেমেন্ট/বিজ্ঞাপন/Verified কেনা — ইচ্ছা করে বন্ধ।
+11. ওয়েবসাইটে আসল ঠিকানা, ফোন, পরিসংখ্যান।
+12. ডিজাইন রেফারেন্স ছবির সাথে মেলানো আপনার চোখে দেখা।
 
-## আমার করণীয় (আপনি "Start" বললে একটা একটা করে)
-11. Owner Command-এর পরের ধাপ: টাস্কে ডেডলাইন, এক্সপার্টদের একে অপরকে কাজ দেওয়া, ফোনে নোটিফিকেশন (Firebase পেলে)।
-12. Story-তে Send/Share মেনু।
-13. Trusted devices (বিশ্বস্ত ডিভাইসের তালিকা)।
-14. Hello banner, Creator Growth ট্যাব।
-15. Group threads, relationship map, membership journey।
-16. পুরো অ্যাপের অনুবাদ (এখন শুধু মেনু/সেটিংসের শিরোনাম)।
-17. বানানো হয়নি: E2E এনক্রিপশন, Passkey, লাইভ কো-এডিট, কোর্স, book club, science lab, timeline, expert directory, presentation studio, AI agents / mini apps / digital twin, সাধারণ ভাষায় AI সার্চ।
-18. AI Guardian এখন শব্দ-তালিকা নিয়মে চলে; আসল AI চাইলে Gemini key (শুধু Supabase Secrets-এ) লাগবে।
+## আমি করতে পারি কিন্তু এখনো করিনি (আপনি বললে)
+13. File Organizer (কাজটা ঠিক কী করবে বললে বানাব)।
+14. Mention-সিস্টেম (তারপর mention নিয়ন্ত্রণ)।
+15. ফিড ব্যক্তিগতকরণ, টিম ক্যালেন্ডার, প্রতিষ্ঠান-অ্যাক্টিভিটি-ইতিহাস।
+16. পুরো অ্যাপের অনুবাদ (এখন শুধু মেনু/সেটিংস/Hub)।
+17. সম্পূর্ণ accessibility অডিট (স্ক্রিন-রিডার সহ)।
+18. ডাটাবেসের সব ফাংশন ও RLS লাইন ধরে অডিট।
+19. বানানো হয়নি: E2E এনক্রিপশন, Passkey, লাইভ কো-এডিট, Mini Apps, Digital Twin, AI Agents, ভেরিফায়েড বিশেষজ্ঞ/সার্টিফিকেট।
 
-## সততার কথা
-- আসল ফোনে চালিয়ে দেখা হয়নি (সবই মক সার্ভার/ব্রাউজারে টেস্ট)। Gemini-র আসল উত্তরও এখান থেকে টেস্ট করা যায়নি।
-- "সম্পূর্ণ নিরাপদ" বলা হয়নি, বলা হবে না।
+## এই রাউন্ডে নতুন হয়েছে (কোড + আমার টেস্টে পাস)
+- Online Courses, Book Club, Collaboration Boards, Expert Directory (ডাটাবেস v68 লাইভ)।
+- Science Lab, Presentation Studio, Infographic Studio, World Timeline।
+- গ্রুপ Threads, গ্রুপে "My journey here" ও "Who I know here"।
+- Creator Growth ট্যাব, নোটিফিকেশন গ্রুপিং, Story লিংক/Send, ব্লক-করা ইউজারের কমিউনিটি কনটেন্ট লুকানো (v67)।
+- "Find with AI" (ফিচার খোঁজা + নিরাপদ সেটিং-প্রস্তাব, Confirm ছাড়া কিছু বদলায় না)।
+- Owner Command: ১৬ জন (১৫ বিশেষজ্ঞ + Captain), ২৪টি কাজ, ওয়েব + অ্যাপ + ওয়েবসাইটের দরজা (`/owner`)।

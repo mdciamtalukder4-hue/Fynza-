@@ -42,3 +42,11 @@ Never put secrets (API keys, passwords) in chat or in the repo. Never claim a fe
 
 ## Build / test quickly
 `cd <repo> && npm i && node build.mjs` then serve `dist/` with any static server. Playwright is used for screenshots.
+
+## Round 2026-12-22..27 (Owner Command complete, community v67/v68, hubs, labs, Growth, AI finder)
+- DB v66 (Team Captain), v67 (block-aware community), v68 (course/bookclub/board/expert kinds) are LIVE; files, backups, rollbacks and test results in `security/applied-2026-12-21/` and `security/applied-2026-12-25/` (README there).
+- New UI: `src/hubs2.jsx` (`#/hub/courses|bookclubs|boards|experts`, detail via `#/community/<id>` -> `HubDetail`), labs in `src/labs.jsx`, group Threads (kind `help` with `group_id`), `GroupJourney` in `src/groups.jsx` (Members tab), Growth tab in `src/extras.jsx` (`#/studio`), notification grouping in `src/more.jsx`, AI finder + safe-setting proposals (`AI_SETTINGS`, Confirm button) in `src/hub.jsx` CommandCenter.
+- Website door `website/owner/index.html` -> `https://fynza-os.vercel.app/#/owner`.
+- Honest status of everything ever requested: `security/FULL-AUDIT-BN.md`. Short list: `security/BAKI-KAJ-SIMPLE-BN.md`. The old `BAKI-KAJ-MASTER-LIST-BN.md` is outdated.
+- Tests used (mock Supabase via Playwright; scripts lived in /tmp/vt and can be lost): owner 53, storylink 16, labs 31, hubs 43, notifs 8, aifind 14, growth 8, journey 9, threads 6, smoke (73 routes). Nothing was tested on a real phone or with the real Gemini.
+- Still not built: E2E encryption, passkeys, live co-edit, mini apps/digital twin, AI agents, File Organizer, feed personalization, team calendar, mention controls, full translation, full accessibility audit.

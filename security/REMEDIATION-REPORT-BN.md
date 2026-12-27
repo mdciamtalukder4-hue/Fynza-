@@ -308,3 +308,20 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 
 **না-যাচাই:** আসল Gemini উত্তরের মান; ফোনে স্ক্রিন; ওয়েবসাইট (fynza-os.vercel.app, একই অ্যাপ) — `main`-এ পুশ হলে Vercel নিজে তুলবে। প্রচারের স্ট্যাটিক `website/` ফোল্ডারে ওনার-ড্যাশবোর্ড দেওয়া হয়নি (ইচ্ছা করে — সেখানে লগইন নেই)।
 **মালিকের করণীয়:** APK ইনস্টল → Menu → "Owner Command (AI team)" → "Make this account the owner" (কোন অ্যাকাউন্ট — siam না fynza — ভেবে চাপুন)। `GEMINI_API_KEY` Supabase Secrets-এ থাকতে হবে (চ্যাটে দেবেন না)।
+
+
+## ১৮. ২০২৬-১২-২২ থেকে ২৭: Owner Command সম্পূর্ণ, কমিউনিটি v67/v68, নতুন হাব, Growth, AI সহায়ক
+
+| কাজ | কী করা হয়েছে | যাচাই | Status |
+|---|---|---|---|
+| Owner Command: ওয়েব + কাজ + Captain | বিশেষজ্ঞদের duties, ২৪টি কাজ, Captain (নিয়ম-পরীক্ষা + AI রিভিউ), `website/owner` দরজা → `fynza-os.vercel.app/#/owner` (v66 লাইভ) | owner টেস্ট ৫৩/৫৩ (নকল AI) | Fixed but Not Tested (আসল Gemini/ফোন) |
+| v67 ব্লক-সচেতন কমিউনিটি | ব্লক-করা ইউজারের আইটেম/উত্তর লুকানো | রোলব্যাক-টেস্ট | Verified Fixed (ডাটাবেস) |
+| v68 নতুন ধরন (Courses, Book Club, Boards, Experts) | `security/applied-2026-12-25/` | ৭০ ডাটাবেস চেক দুইবার; hubs UI টেস্ট ৪৩/৪৩ | Verified (ডাটাবেস), UI Fixed but Not Tested (ফোন) |
+| Labs | Science Lab, Presentation Studio, Infographic Studio, World Timeline | labs টেস্ট ৩১/৩১ | Fixed but Not Tested (ফোন) |
+| গ্রুপ Threads, Journey, Who I know here | ডাটাবেস বদল নেই; আসল রেকর্ড থেকে | threads ৬/৬, journey ৯/৯ | Fixed but Not Tested (ফোন) |
+| Creator Growth ট্যাব | সপ্তাহ-ভিত্তিক আসল ডেটা; ফলোয়ার-ইতিহাস নেই (লেখা আছে) | growth ৮/৮ | Fixed but Not Tested (ফোন) |
+| নোটিফিকেশন গ্রুপিং | একই ধরনের একই পোস্টে একসাথে | notifs ৮/৮ | Fixed but Not Tested (ফোন) |
+| Find with AI | ফিচার তালিকা থেকে বাছে; ৫টি সেটিং-প্রস্তাব, Confirm ছাড়া কিছু বদলায় না; AI-র উত্তর যাচাই (শুধু আসল id/boolean নেয়) | aifind ১৪/১৪ (নকল AI) | Fixed but Not Tested (আসল Gemini) |
+| Accessibility | ৭৩ রুটে স্বয়ংক্রিয় স্ক্যান, ৪টি লেবেল, ছোট বোতামের এলাকা | smoke | আংশিক (সম্পূর্ণ অডিট নয়) |
+
+**Not Verified:** আসল ফোন; আসল Gemini; ডিজাইন মিল; পুরনো রিগ্রেশন টেস্ট কন্টেইনার রিসেটে হারিয়েছে (শুধু smoke চলেছে)। পুরো তালিকা: `security/FULL-AUDIT-BN.md`।
