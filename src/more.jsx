@@ -21,6 +21,7 @@ import { RxIcon } from './reactionIcons.jsx';
 import { ConnectSheet } from './auth.jsx';
 import { isOnline } from './supabase.js';
 import { useOwnerState } from './ownerApi.js';
+import { L } from './ownerBn.js';
 import { holdVideos } from './netpref.js';
 import { smartSearch } from './extrasApi.js';
 
@@ -360,7 +361,7 @@ export function MenuPage() {
     ['Privacy Checkup', '#/privacy-checkup', IoShieldCheckmark, '#16A34A'],
     ['Verified, Ads & Creators', '#/earn', IoShieldCheckmark, '#1D4ED8'],
     ...(user.cloud && ['admin', 'moderator', 'support'].includes(user.role) ? [['Admin dashboard', '#/admin', IoShieldCheckmark, '#7C3AED']] : []),
-    ...(ownerSt === 'owner' ? [['Owner Command (AI team)', '#/owner', IoSparkles, '#0F766E']] : []),
+    ...(ownerSt === 'owner' ? [[L('Owner Command (AI team)', 'মালিকের কমান্ড (AI টিম)'), '#/owner', IoSparkles, '#0F766E']] : []),
   ];
   const invite = async () => {
     const url = 'https://fynza-os.vercel.app';

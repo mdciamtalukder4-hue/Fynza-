@@ -1,0 +1,15 @@
+v70 TEST RESULT (2026-12-28, live database, rolled-back transaction; fake HTTP answers inserted into net._http_response)
+01 25 officers (19 + 6 new)                                              PASS
+02 7 watch targets, 3 enabled in the test                                PASS
+10 bare page -> 9 findings: contact, icon, lang, mobile, privacy, seo title, seo description, share, terms   PASS
+11 each task went to the right minister (web, uiux, uiux, uiux, legal, seo, seo, seo, legal)                 PASS
+12 severities only info + warn                                           PASS
+13 a bare page is not reported as "site down"                            PASS
+14 asking again with the same answer creates no duplicates               PASS
+20-22 full page -> all 9 findings resolved, their 9 tasks done + pass     PASS
+30-33 missing robots.txt / terms page -> web_files warning (seo / legal), NOT "site down"; after the files answer, closed   PASS
+35 a file that answers 200 but has the wrong content stays a warning ("User-agent was not found")   PASS
+40 web app page: reports missing description and share preview           PASS
+50-52 a full cycle ran with no error; officer web_files counts its open finding   PASS
+53 the replaced function is still not callable by anon/authenticated      PASS
+All checks passed. Not tested: real long-run behaviour of the new checks beyond the first real cycle.

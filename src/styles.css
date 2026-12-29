@@ -1263,3 +1263,19 @@ html.dark .lab-out>div{background:var(--card);border-color:var(--line)}html.dark
 .gj-steps{margin:0;padding-left:20px;display:grid;gap:6px}
 .gj-people{display:flex;flex-wrap:wrap;gap:8px}
 .gj-people a{display:inline-flex;border-radius:50%}
+
+/* Owner Command v1.108: traffic-light status, "what only you can do", website checklist, language switch */
+.oc-tl{display:flex;align-items:center;gap:12px;border-left:6px solid #16A34A;background:#F0FDF4}
+.oc-tl.warn{border-left-color:#F59E0B;background:#FFFBEB}.oc-tl.bad{border-left-color:#DC2626;background:#FEF2F2}
+.oc-tl svg{flex:0 0 40px;color:#16A34A}.oc-tl.warn svg{color:#D97706}.oc-tl.bad svg{color:#DC2626}
+.oc-tl-h{display:block;margin:0!important;font-size:17px;color:var(--navy)}
+.oc-todo .oc-mini:first-child{border-top:0}
+.oc-todo .oc-evd{flex:0 0 9px;margin-top:0;background:#F59E0B}
+.oc-chk{display:flex;align-items:center;gap:10px;margin-top:6px}
+.oc-chk .grow b{display:block;margin:0!important;font-size:14.5px}
+.oc-chk-i{flex:0 0 24px}.oc-chk-i.ok{color:#16A34A}.oc-chk-i.bad{color:#DC2626}.oc-chk-i.unknown{color:#94A3B8}
+.oc-lang{display:inline-flex;gap:0;margin-top:10px;border:1.5px solid var(--line);border-radius:20px;overflow:hidden;align-self:flex-start}
+.oc-lang button{min-height:36px;padding:0 16px;border:0;background:var(--card);color:var(--muted);font:inherit;font-size:14px;font-weight:700}
+.oc-lang button.on{background:var(--blue);color:#fff}
+.oc-why{border-left:5px solid #F59E0B;background:#FFFBEB}.oc-why small{color:var(--ink);line-height:1.5}
+button.oc-mini{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;color:inherit;text-align:left}

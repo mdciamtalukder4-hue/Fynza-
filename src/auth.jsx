@@ -235,7 +235,7 @@ export function Register() {
         <PwInput id="rp" auto="new-password" placeholder={'At least ' + MIN_PW + ' characters (up to ' + MAX_PW + ')'} value={f.password} onChange={up('password')} strength />
         {err && <div className="form-error" role="alert">{err}</div>}
         {info && <div className="form-ok" role="status">{info} <a href="#/login">Log in</a></div>}
-        <p className="muted tiny">By tapping Sign up you agree to FYNZA's Terms and Privacy Policy.</p>
+        <p className="muted tiny">By tapping Sign up you agree to FYNZA's <a href="https://fynza-website.vercel.app/terms.html" target="_blank" rel="noopener noreferrer">Terms</a> and <a href="https://fynza-website.vercel.app/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
         <button className="btn primary big" disabled={busy}>{busy ? 'Please wait…' : 'Sign up'}</button>
       </form>
       <p className="center">Already a member? <a href="#/login">Log in</a></p>
