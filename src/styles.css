@@ -1279,3 +1279,7 @@ html.dark .lab-out>div{background:var(--card);border-color:var(--line)}html.dark
 .oc-lang button.on{background:var(--blue);color:#fff}
 .oc-why{border-left:5px solid #F59E0B;background:#FFFBEB}.oc-why small{color:var(--ink);line-height:1.5}
 button.oc-mini{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;color:inherit;text-align:left}
+
+/* v71 mentions */
+a.mention{font-weight:600}
+.cal-day{padding:6px 0;border-top:1px solid var(--line,#e6ebf5)}.cal-day:first-of-type{border-top:0}.cal-today{color:var(--blue)}

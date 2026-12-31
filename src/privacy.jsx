@@ -49,7 +49,7 @@ export function PrivacyCheck() {
     ['New posts', aud[st.postAudience] || 'Public (anyone)'],
     ...(det ? [['About section', aud[det.details_visibility || 'public']], ['Friends list', aud[det.friends_visibility || 'public']], ['Birth year', aud[fv.birth_year || 'me']]] : []),
     ['Messages from', st.whoCanMessage === 'friends' ? 'Friends only' : 'Everyone'],
-    ...(cloud ? [['Friend requests from', st.whoCanRequest === 'friends_of_friends' ? 'Friends of friends' : 'Everyone'], ['Comments on your posts', st.whoCanComment === 'friends' ? 'Friends only' : 'Everyone who can see them']] : []),
+    ...(cloud ? [['Friend requests from', st.whoCanRequest === 'friends_of_friends' ? 'Friends of friends' : 'Everyone'], ['Comments on your posts', st.whoCanComment === 'friends' ? 'Friends only' : 'Everyone who can see them'], ['Who can mention you', { friends: 'Friends only', nobody: 'Nobody' }[st.whoCanMention] || 'Everyone']] : []),
     ['Active status', st.showLastSeen === false ? 'Hidden' : 'Shown to people you chat with'],
     ['Read receipts', st.showReadReceipts === false ? 'Off' : 'On'],
     ['Blocked people', String(blocked)],
@@ -88,6 +88,7 @@ export function PrivacyCheck() {
 
       {started && step === 2 && <section className="card pad stack">
         {cloud && <Sel label="Who can comment on your posts" value={st.whoCanComment || 'everyone'} onChange={(v) => updateSettings({ whoCanComment: v })} options={[['everyone', 'Everyone who can see them'], ['friends', 'Friends only']]} />}
+        {cloud && <Sel label="Who can mention you (@yourname)" value={st.whoCanMention || 'everyone'} onChange={(v) => updateSettings({ whoCanMention: v })} options={[['everyone', 'Everyone'], ['friends', 'Friends only'], ['nobody', 'Nobody']]} />}
         <button className="set-row" onClick={() => go('#/settings/privacy')}><span className="set-tx"><b>Blocked people</b><small>{blocked} blocked. Block from a profile’s ⋯ menu.</small></span><IoChevronForward color="#8A99B8" /></button>
         <button className="set-row" onClick={() => go('#/settings/content')}><span className="set-tx"><b>Hidden words and muted people</b><small>{(st.hiddenWords || []).length} words hidden, {(st.mutedUsers || []).length} people muted</small></span><IoChevronForward color="#8A99B8" /></button>
         {cloud && <button className="set-row" onClick={() => go('#/close-friends')}><span className="set-tx"><b>Close friends</b><small>Share stories with a smaller list</small></span><IoChevronForward color="#8A99B8" /></button>}

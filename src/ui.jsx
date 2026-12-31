@@ -118,7 +118,7 @@ export function LocalNote({ what, phase }) {
 }
 export function Toaster() {
   const [m, setM] = useState('');
-  useEffect(() => { setErrorHandler((x) => toastSet && toastSet(x)); toastSet = (x) => { setM(x); setTimeout(() => setM(''), 2600); }; return () => { toastSet = null; }; }, []);
+  useEffect(() => { setErrorHandler((x) => toastSet && toastSet(x)); let timer = null; toastSet = (x) => { setM(x); if (timer) clearTimeout(timer); timer = setTimeout(() => setM(''), 2600); }; return () => { toastSet = null; }; }, []);
   return m ? <div className="toast" role="status">{m}</div> : null;
 }
 

@@ -1,0 +1,22 @@
+const M = require('./mock.cjs'); const { ok, uid, iso } = M;
+(async () => {
+  const ME = '11111111-1111-4111-8111-111111111111'; const F = uid(); const X = uid(); const A = uid(); const G = uid(); const D = 86400000;
+  const profiles = [F, X, A].map((id, i) => ({ id, name: ['Friend Fay', 'Stranger Sam', 'Admin Ann'][i], username: ['fay', 'sam', 'ann'][i], is_public: true, created_at: iso(1e9) }));
+  const members = [{ group_id: G, user_id: A, role: 'owner', joined_at: iso(30 * D) }, { group_id: G, user_id: F, role: 'member', joined_at: iso(20 * D) }, { group_id: G, user_id: ME, role: 'member', joined_at: iso(10 * D) }, { group_id: G, user_id: X, role: 'member', joined_at: iso(2 * D) }];
+  const posts = [3, 5, 6, 7, 8].map((d, i) => ({ id: uid(), author_id: ME, group_id: G, body: 'gp' + i, created_at: iso(d * D), audience: 'public' }));
+  const rpc = { group_detail: () => ({ id: G, name: 'Test Group', description: '', privacy: 'public', can_see: true, my_role: 'member', member_count: 4, cover_url: null, avatar_url: null, rules: '', muted_until: null }) };
+  const t = await M.open({ db: { profiles, groups: [{ id: G, name: 'Test Group', privacy: 'public', owner_id: A, created_at: iso(30 * D) }], group_members: members, posts, friendships: [{ id: uid(), user_a: ME, user_b: F, requester_id: ME, addressee_id: F, status: 'accepted', created_at: iso() }] }, rpc }); const { p, S, txt, goto } = t;
+  await goto('#/group/' + G, 1500); let tx = await txt();
+  ok('group page opens', /Test Group/.test(tx), tx.slice(0, 150).replace(/\n/g, '|'));
+  await p.click('[role=tab]:has-text("Members")'); await p.waitForTimeout(1000); tx = await txt();
+  ok('journey card shown', /My journey here/i.test(tx), tx.slice(0, 300).replace(/\n/g, '|'));
+  ok('join date and "10 days ago"', /Joined the group/.test(tx) && /10 days ago/.test(tx));
+  ok('member number 3 of 4 (by join date)', /number 3/.test(tx) && /4 current members/.test(tx));
+  ok('first and 5th post milestones, no 20th', /First post here/.test(tx) && /5th post here/.test(tx) && !/20th post/.test(tx));
+  ok('posts counted = 5', /Posts you shared here: 5/.test(tx));
+  ok('honest note about role history', /does not record when a role was changed/.test(tx));
+  ok('Who I know here lists admin name, friend count line', /Who I know here/i.test(tx) && /Admin Ann/.test(tx), tx.slice(300, 900).replace(/\n/g, '|'));
+  await p.screenshot({ path: '/tmp/vt/journey.png', fullPage: true });
+  ok('no page errors', S.errs.length === 0, JSON.stringify(S.errs));
+  M.report(); await t.close();
+})().catch((e) => { console.error('CRASH', e); process.exit(1); });

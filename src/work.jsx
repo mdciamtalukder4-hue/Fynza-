@@ -4,6 +4,7 @@ import { Empty, Sheet, Avatar, toast } from './ui.jsx';
 import { Related } from './hub.jsx';
 import { useStore, me, getState } from './store.js';
 import { rest } from './supabase.js';
+import { TeamCalendar, OrgActivity, Departments } from './work2.jsx';
 
 const rpc = (fn, body = {}) => rest('rpc/' + fn, { method: 'POST', body });
 const Head = ({ title, right }) => <div className="page-head"><button className="icon-btn" aria-label="Back" onClick={() => window.history.back()}>←</button><h1>{title}</h1><div>{right}</div></div>;
@@ -64,7 +65,7 @@ function Org({ id }) {
   const staff = STAFF.includes(my); const admin = my === 'owner' || my === 'admin';
   const school = org.kind === 'school';
   const nameOf = (uid) => (s.users[uid] || people[uid] || {}).name || 'Member';
-  const tabs = [['news', 'Announcements'], ['tasks', 'Tasks'], ...(school ? [['assign', 'Assignments'], ['quiz', 'Quizzes']] : [['proj', 'Projects']]), ['meet', 'Meetings'], ['attend', school ? 'Attendance' : 'Attendance & leave'], ['notes', school ? 'Materials' : 'Notes'], ['people', 'People']];
+  const tabs = [['news', 'Announcements'], ['tasks', 'Tasks'], ...(school ? [['assign', 'Assignments'], ['quiz', 'Quizzes']] : [['proj', 'Projects']]), ['meet', 'Meetings'], ['cal', 'Calendar'], ['attend', school ? 'Attendance' : 'Attendance & leave'], ['notes', school ? 'Materials' : 'Notes'], ['people', 'People'], ['act', 'Activity']];
   return (
     <div className="stack"><Head title={org.name} />
       <div className="circle-chips">{tabs.map(([k, l]) => <button key={k} className={'chip' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{l}</button>)}</div>
@@ -74,6 +75,8 @@ function Org({ id }) {
       {tab === 'quiz' && <Quizzes org={org} staff={staff} nameOf={nameOf} />}
       {tab === 'proj' && <Projects org={org} staff={staff} />}
       {tab === 'meet' && <Meetings org={org} staff={staff} members={members} nameOf={nameOf} me={user.id} />}
+      {tab === 'cal' && <TeamCalendar org={org} school={school} nameOf={nameOf} />}
+      {tab === 'act' && <OrgActivity org={org} school={school} nameOf={nameOf} />}
       {tab === 'attend' && <Attendance org={org} staff={staff} members={members} nameOf={nameOf} me={user.id} />}
       {tab === 'notes' && <Notes org={org} staff={staff} />}
       {tab === 'people' && <People org={org} members={members} my={my} admin={admin} nameOf={nameOf} people={people} reload={load} me={user.id} school={school} />}
@@ -183,6 +186,7 @@ function People({ org, members, my, admin, nameOf, people, reload, me: meId, sch
   const remove = async (uid, self) => { if (!window.confirm(self ? 'Leave this organization?' : 'Remove this person?')) return; try { await rpc('org_remove_member', { p_org: org.id, p_user: uid }); if (self) window.location.hash = '#/work'; else reload(); } catch (e) { toast(e.message); } };
   return (<>
     <section className="card pad"><b>Join code</b><p className="muted">Share this code so people can join as {school ? 'students' : 'members'}. Only the people you give it to can join.</p><div className="row gap"><code className="chip">{code}</code>{admin && <button className="btn ghost sm" onClick={async () => { try { setCode(await rpc('org_rotate_code', { p_org: org.id })); toast('New code created. The old one stopped working.'); } catch (e) { toast(e.message); } }}>New code</button>}</div></section>
+    <Departments members={members} nameOf={nameOf} school={school} />
     <section className="card pad"><b>People · {members.length}</b>
       {members.map((m) => <div className="person" key={m.user_id}><Avatar user={user(m.user_id)} size={38} /><div className="grow"><b>{nameOf(m.user_id)}</b><small className="muted" style={{ display: 'block' }}>{m.role}{m.title ? ' · ' + m.title : ''}{m.dept ? ' · ' + m.dept : ''}</small></div>
         {admin && m.role !== 'owner' && m.user_id !== meId && <button className="btn ghost sm" onClick={() => setEdit({ ...m })}>Edit</button>}

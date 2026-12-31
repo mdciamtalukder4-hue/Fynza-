@@ -409,7 +409,7 @@ export function Notifications() {
   const [seen] = useState(() => new Set(list.filter((n) => !n.read).map((n) => n.id)));
   useEffect(() => { markNotifsRead(); }, []);
   const clean = (n) => { const u = s.users[n.from]; let t = n.text || ''; if (u && t.startsWith(u.name)) t = t.slice(u.name.length).trim(); return t; };
-  const text = (n) => n.type === 'system' ? clean(n) : ({ like: 'reacted to your post.', comment: 'commented on your post.', share: 'shared your post.', friend_request: 'sent you a friend request.', visit: 'viewed your profile.', friend_accept: 'accepted your friend request.' }[n.type] || n.text || 'sent you a notification.');
+  const text = (n) => n.type === 'system' ? clean(n) : ({ like: 'reacted to your post.', comment: 'commented on your post.', share: 'shared your post.', mention: n.text === 'comment' ? 'mentioned you in a comment.' : 'mentioned you in a post.', friend_request: 'sent you a friend request.', visit: 'viewed your profile.', friend_accept: 'accepted your friend request.' }[n.type] || n.text || 'sent you a notification.');
   // Group the same kind of notification on the same post ("Sara, Omar and 2 others reacted to your post").
   // Friend requests, accepted requests and security alerts are never grouped.
   const GROUPABLE = new Set(['like', 'comment', 'share', 'visit']);

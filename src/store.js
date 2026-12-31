@@ -61,12 +61,12 @@ export const areFriends = (s, a, b) => s.friends.some(([x, y]) => (x === a && y 
 export const isBlocked = (s, a, b) => s.blocks.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 export const requestBetween = (s, a, b) => s.requests.find((r) => (r.from === a && r.to === b) || (r.from === b && r.to === a));
 export const mySettings = (s = state, id = state.me) => ({
-  recordMyVisits: true, keepVisitors: true, autoDeleteDays: 0, profilePublic: true, whoCanMessage: 'everyone', whoCanRequest: 'everyone', whoCanComment: 'everyone',
+  recordMyVisits: true, keepVisitors: true, autoDeleteDays: 0, profilePublic: true, whoCanMessage: 'everyone', whoCanRequest: 'everyone', whoCanComment: 'everyone', whoCanMention: 'everyone',
   postAudience: 'public', showLastSeen: true, showReadReceipts: true, darkMode: false, mutedUsers: [], notifOff: [], ...(s.settings[id] || {}),
 });
 
 // Notification types the person turned off in Settings are hidden from the list and the unread badge.
-export const NOTIF_GROUPS = { reactions: ['like'], comments: ['comment'], shares: ['share'], requests: ['friend_request'], visits: ['visit'] };
+export const NOTIF_GROUPS = { reactions: ['like'], comments: ['comment'], shares: ['share'], mentions: ['mention'], requests: ['friend_request'], visits: ['visit'] };
 export const notifShown = (s, n) => { const off = mySettings(s).notifOff || []; return !off.some((g) => (NOTIF_GROUPS[g] || []).includes(n.type)); };
 export const isMuted = (s, id) => (mySettings(s).mutedUsers || []).includes(id) || (mySettings(s).snoozed?.[id] || 0) > Date.now();
 export const isSnoozed = (s, id) => (mySettings(s).snoozed?.[id] || 0) > Date.now();

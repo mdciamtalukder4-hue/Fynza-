@@ -1,0 +1,25 @@
+const M = require('./mock.cjs'); const { ok, uid, iso } = M;
+(async () => {
+  const ME = '11111111-1111-4111-8111-111111111111'; const D = 86400000; const OT = '22222222-2222-4222-8222-222222222222';
+  const mkp = (days, body) => ({ id: uid(), author_id: ME, body, created_at: iso(days * D + 3600000), audience: 'public' });
+  const P = [mkp(1, 'p1'), mkp(1.2, 'p2'), mkp(10, 'p3'), mkp(20, 'p4'), mkp(40, 'p5')];
+  const reactions = [{ post_id: P[0].id, user_id: OT, type: 'like' }, { post_id: P[2].id, user_id: OT, type: 'like' }, { post_id: P[4].id, user_id: OT, type: 'like' }];
+  const comments = [{ id: uid(), post_id: P[0].id, author_id: OT, body: 'nice', created_at: iso(3600000) }];
+  const rpc = { my_visitors: () => [{ id: uid(), visitor_id: OT, visited_at: iso(2 * D) }, { id: uid(), visitor_id: OT, visited_at: iso(2.5 * D) }, { id: uid(), visitor_id: OT, visited_at: iso(9 * D) }, { id: uid(), visitor_id: OT, visited_at: iso(25 * D) }] };
+  const t = await M.open({ db: { profiles: [{ id: OT, name: 'Other', username: 'other', is_public: true, created_at: iso(1e9) }], posts: P, post_reactions: reactions, comments }, rpc }); const { p, S, txt, goto } = t;
+  await goto('#/studio', 1800);
+  ok('Growth tab exists', /Growth/.test(await txt()));
+  await p.click('[role=tab]:has-text("Growth")'); await p.waitForTimeout(700); const tx = await txt();
+  const lab = async (title) => p.locator('svg[aria-label^="' + title + '"]').first().getAttribute('aria-label');
+  const nums = (l) => l.split(': ')[1].split(', ').map((x) => Number(x.split(' ').pop()));
+  const posts = nums(await lab('Posts shared per week')); const eng = nums(await lab('Reactions and comments')); const vis = nums(await lab('Profile visits per week')); const views = nums(await lab('Views per week'));
+  ok('posts per week: 2 this week, 1 at 1w, 1 at 2w, 1 at 5w', JSON.stringify(posts) === JSON.stringify([0, 0, 1, 0, 0, 1, 1, 2]), JSON.stringify(posts));
+  ok('engagement per week from the posts of that week (2 on this week: 1 reaction + 1 comment; 1 on 1w; 1 on 5w)', JSON.stringify(eng) === JSON.stringify([0, 0, 1, 0, 0, 0, 1, 2]), JSON.stringify(eng));
+  ok('profile visits per week: 2 this week, 1 at 1w (9 days), 1 at 3w (25 days)', JSON.stringify(vis) === JSON.stringify([1, 0, 1, 2]) , JSON.stringify(vis));
+  ok('views are all zero when no view data (not invented)', JSON.stringify(views) === '[0,0,0,0]', JSON.stringify(views));
+  ok('weeks you posted: 4 of 8', /4 of 8/.test(tx), tx.slice(0, 300).replace(/\n/g, '|'));
+  ok('honest note about follower history', /does not keep a history of follower or friend counts/.test(tx));
+  await p.screenshot({ path: '/tmp/vt/growth.png', fullPage: true });
+  ok('no page errors', S.errs.length === 0, JSON.stringify(S.errs));
+  M.report(); await t.close();
+})().catch((e) => { console.error('CRASH', e); process.exit(1); });

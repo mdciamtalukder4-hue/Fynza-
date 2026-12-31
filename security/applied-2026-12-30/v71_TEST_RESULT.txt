@@ -1,0 +1,27 @@
+v71 test result (2026-12-30) — one rolled-back run against the real database (migration + test in ONE transaction, ended with an error on purpose,
+so nothing from the test stayed: afterwards profiles=3, posts=1, auth users=3, mention notifications=0). Then v71 was applied for real (apply_migration v71_mentions).
+First attempt stopped with a syntax error in the TEST (a data-changing WITH inside an expression) — fixed in the test, nothing was applied by that attempt.
+All 24 lines matched their expectation:
+00 9 temp users created, default setting = everyone
+01 public post: @t_one (setting everyone) notified once, a trailing "." after the name is ignored
+02 @t_two (setting "friends", not a friend) NOT notified
+03 @T_THREE (upper-case in text, setting "nobody") NOT notified
+04 @t_four (blocked by the author) NOT notified
+05 banned user NOT notified
+06 mentioning yourself does nothing
+07 e-mail style text a@t_five.com does NOT count as a mention
+08 notification text = "post"
+09 friends-only post: @t_two (setting friends, is a friend) notified
+10 friends-only post: @t_five (cannot see the post) NOT notified (no leak)
+11 six valid names in one post -> only 5 notified (cap)
+12/13 scheduled (future) post: allowed, nobody notified early
+14 comment on B's post mentioning B: B gets the normal "comment" notifications (2) and NO extra mention
+15 comment mention: @t_one notified once even after two comments (text = "comment")
+16 person can set own "who can mention me" = friends
+17 a wrong value is refused by the database
+18 changing someone else's setting changes 0 rows
+19 reading own setting works
+20/21/22 the helper and trigger functions cannot be called by a logged-in user or a visitor (permission denied) -> nobody can forge notifications
+23 no direct INSERT policy exists on notifications
+Known limits: only NEW posts/comments are scanned (editing a post to add @name does not notify); a scheduled post does not notify when it goes live;
+push notifications are not set up (needs Firebase) - the mention shows in the in-app notification list.

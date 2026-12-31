@@ -583,6 +583,19 @@ export function Composer({ onStory }) {
 }
 
 // ---------- Comments ----------
+// Shows @username in a post/comment as a link to that person's profile (only when we know the person; otherwise it stays plain text).
+export function MentionText({ text, users }) {
+  const str = String(text || ''); if (!str.includes('@')) return str;
+  const re = /(^|[^a-z0-9_.@])@([a-z0-9_.]{3,20})/gi; const out = []; let last = 0; let m; let i = 0;
+  while ((m = re.exec(str))) {
+    const name = m[2].replace(/\.+$/, '').toLowerCase(); if (name.length < 3) continue;
+    const hit = Object.entries(users || {}).find(([, x]) => x && x.username && x.username.toLowerCase() === name); if (!hit) continue;
+    const at = m.index + m[1].length; if (at > last) out.push(str.slice(last, at));
+    out.push(<a key={i++} className="mention" href={'#/profile/' + hit[0]}>{str.slice(at, at + 1 + name.length)}</a>); last = at + 1 + name.length;
+  }
+  if (!out.length) return str; if (last < str.length) out.push(str.slice(last)); return <>{out}</>;
+}
+
 function Comments({ post }) {
   const s = useStore();
   const [t, setT] = useState('');
@@ -610,7 +623,7 @@ function Comments({ post }) {
     return (
       <div key={c.id} className={'comment' + (sub ? ' sub' : '')}>
         <Avatar user={a} size={sub ? 28 : 34} />
-        <div><div className="bubble"><b>{a?.name || 'Unknown'}</b><p>{c.text}</p>{likes.length > 0 && <span className="c-likes" aria-label={likes.length + ' likes'}>👍 {likes.length}</span>}</div>
+        <div><div className="bubble"><b>{a?.name || 'Unknown'}</b><p><MentionText text={c.text} users={s.users} /></p>{likes.length > 0 && <span className="c-likes" aria-label={likes.length + ' likes'}>👍 {likes.length}</span>}</div>
           <small>{timeAgo(c.time)} · <button className={'link-btn' + (liked ? ' on' : '')} onClick={() => toggleCommentLike(post.id, c.id)}>{liked ? 'Liked' : 'Like'}</button> · <button className="link-btn" onClick={() => setReply(top.id)}>Reply</button> · <button className="link-btn" onClick={() => setTrText(c.text)}>Translate</button>
             {c.author === s.me && <> · <button className="link-btn danger" onClick={() => { deleteComment(post.id, c.id); toast('Comment deleted.'); }}>Delete</button></>}</small></div>
       </div>
@@ -711,7 +724,7 @@ export function PostCard({ post, embedded, why }) {
           <button className="btn primary sm" onClick={async () => { const e = await publishNow(post.id); toast(e ? 'Could not publish: ' + e : 'Post published.'); }}>Publish now</button>
           <button className="btn ghost sm" onClick={() => { deletePost(post.id); toast('Scheduled post cancelled.'); }}>Cancel</button></div>
       )}
-      {post.text && (() => { const m = post.text.match(/\[\[reel:([^\]]+)\]\]/); const t = post.text.replace(/\s*\[\[reel:[^\]]+\]\]/, ''); return <>{t && <p className="post-text">{t}</p>}{m && <a className="btn ghost sm repost-open" href={'#/reels/' + m[1]}>▶ Watch reel</a>}</>; })()}
+      {post.text && (() => { const m = post.text.match(/\[\[reel:([^\]]+)\]\]/); const t = post.text.replace(/\s*\[\[reel:[^\]]+\]\]/, ''); return <>{t && <p className="post-text"><MentionText text={t} users={s.users} /></p>}{m && <a className="btn ghost sm repost-open" href={'#/reels/' + m[1]}>▶ Watch reel</a>}</>; })()}
       {post.poll && post.cloud && <PollBox post={post} />}
       {post.scene && <Scene kind={post.scene} />}
       {post.img && <img className="post-img" src={post.img} alt={post.alt || 'Photo shared by ' + (a?.name || 'a user')} loading="lazy" />}

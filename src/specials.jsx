@@ -83,6 +83,7 @@ export function Simulator({ st, det }) {
     ['Message you', everyone(st.whoCanMessage) ? 'Yes' : 'No'],
     ['Send you a friend request', stranger ? (everyone(st.whoCanRequest) ? 'Yes' : 'No') : 'Already friends'],
     ['Comment on your posts', everyone(st.whoCanComment) ? 'Yes' : 'No'],
+    ['Mention you', st.whoCanMention === 'nobody' ? 'No' : (everyone(st.whoCanMention) ? 'Yes' : 'No')],
   ];
   return (
     <section className="card pad stack"><b>See your profile as someone else</b>

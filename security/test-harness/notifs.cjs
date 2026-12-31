@@ -1,0 +1,22 @@
+const M = require('./mock.cjs'); const { ok, uid, iso } = M;
+(async () => {
+  const ME = '11111111-1111-4111-8111-111111111111'; const A = ['a1','a2','a3','a4'].map((x, i) => '3333333' + i + '-3333-4333-8333-333333333333'); const nm = ['Sara', 'Omar', 'Lina', 'Ravi'];
+  const POST = uid(); const POST2 = uid();
+  const profiles = A.map((id, i) => ({ id, name: nm[i], username: nm[i].toLowerCase(), is_public: true, created_at: iso(1e9) }));
+  const mk = (type, actor, post, mins, extra = {}) => ({ id: uid(), user_id: ME, type, actor_id: actor, post_id: post || null, text: '', created_at: iso(mins * 60000), read: false, ...extra });
+  const notifications = [mk('like', A[0], POST, 1), mk('like', A[1], POST, 2), mk('like', A[2], POST, 3), mk('like', A[3], POST, 4), mk('like', A[0], POST2, 5), mk('comment', A[1], POST, 6), mk('friend_request', A[2], null, 7), mk('friend_request', A[3], null, 8), mk('like', A[0], POST, 9, {})];
+  const t = await M.open({ db: { profiles, notifications } }); const { p, S, txt, goto } = t;
+  await goto('#/notifications', 1500); const tx = await txt(); const rows = await p.locator('.notif').count();
+  ok('9 raw notifications become 5 rows', rows === 5, 'rows=' + rows + ' ' + tx.slice(0, 500).replace(/\n/g, '|'));
+  ok('4 reactions on one post: "Sara, Omar and 1 other" — wait: distinct people 4 => "and 2 others"', /Sara, Omar\s*and 2 others\s*reacted to your post/.test(tx.replace(/\n/g, ' ')), tx.replace(/\n/g, ' ').slice(0, 300));
+  ok('shows how many notifications are grouped', /5 notifications/.test(tx), '');
+  ok('reaction on a different post is its own row', /Sara\s*reacted to your post/.test(tx.replace(/\n/g, ' ')));
+  ok('comment is not merged with reactions', /Omar\s*commented on your post/.test(tx.replace(/\n/g, ' ')));
+  ok('two friend requests stay as two separate rows', (tx.match(/sent you a friend request/g) || []).length === 2);
+  await p.click('button[aria-label^="Delete these"]'); await p.waitForTimeout(800);
+  const dels = S.calls.filter((c) => c.m === 'DELETE' && /notifications/.test(c.path)).length;
+  ok('delete on a group deletes all 5 notifications', dels === 5, 'deletes=' + dels);
+  ok('no page errors', S.errs.length === 0, JSON.stringify(S.errs));
+  await p.screenshot({ path: '/tmp/vt/notifs.png' });
+  M.report(); await t.close();
+})().catch((e) => { console.error('CRASH', e); process.exit(1); });
