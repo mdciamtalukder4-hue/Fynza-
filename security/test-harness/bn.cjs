@@ -112,7 +112,7 @@ async function scenario(name, { role = 'admin', ownerIs = 'me', key = true, seed
     ok('menu entry is in Bangla', /মালিকের কমান্ড \(AI টিম\)/.test(await txt()));
     await p.evaluate(() => { location.hash = '#/owner'; }); await p.waitForTimeout(1500);
     const tabs = (await p.locator('.oc-tabs button').allInnerTexts()).map((x) => x.trim()).join(',');
-    ok('tabs are in Bangla', tabs === 'আজ,ওয়েবসাইট,কাজ,সরকার,ক্যাপ্টেন,সিদ্ধান্ত,সেটিং', tabs);
+    ok('tabs are in Bangla', tabs.replace(/\s*\d+(?=,|$)/g, '') === 'আজ,গাইড,ওয়েবসাইট,কাজ,সরকার,ক্যাপ্টেন,সিদ্ধান্ত,সেটিং', tabs);
     let t = await bnText(p);
     ok('title and promise in Bangla', /মালিকের কমান্ড/.test(t) && /আপনার অনুমতি ছাড়া কিছু বদলায় না/.test(t));
     ok('traffic light says "need a look" (warnings exist, nothing red)', (await p.locator('.oc-tl').first().getAttribute('class')).includes('warn') && /কিছু বিষয় দেখা দরকার/.test(t));
@@ -179,9 +179,25 @@ async function scenario(name, { role = 'admin', ownerIs = 'me', key = true, seed
     await tab('সিদ্ধান্ত'); ok('decisions in Bangla', /একটা সিদ্ধান্ত লিখে রাখুন/.test(await txt()));
     await tab('সেটিং'); t = await bnText(p);
     ok('settings in Bangla and says honestly what can happen', /AI সংযোগ/.test(t) && /কী হতে পারে আর কী পারে না/.test(t) && /আপনার অনুমতি দিলে তবেই|আপনি অনুমতি দিলে তবেই/.test(t));
+    // Guide in Bangla
+    await tab('গাইড'); t = await bnText(p);
+    const gh = (await p.locator('.oc-gd-hero').innerText()).replace(/\s+/g, ' ');
+    ok('guide: Bangla heading, ring 0/8 (no AI key here) and the next task named', /0\/8/.test(gh) && /আপনার 8টি কাজ বাকি/.test(gh) && /পরের কাজ: AI মন্ত্রীদের চালু করুন/.test(gh), gh);
+    ok('guide: section names are Bangla', /এখনই করুন/.test(t) && /ওয়েবসাইট ও মানুষ/.test(t) && /নিরাপত্তা \(Supabase\)/.test(t) && /জেনে রাখুন/.test(t));
+    ok('guide: Gemini steps are exact (secret name, Save, restart the page)', /GEMINI_API_KEY/.test(t) && /Create API key/.test(t) && /Save চাপুন/.test(t));
+    await p.click('#gd-emailcode .oc-gd-h'); await p.waitForTimeout(250); t = await bnText(p);
+    ok('guide: e-mail code steps are exact (Gmail host, port, App Password, Admin dashboard → System)', /smtp\.gmail\.com/.test(t) && /465/.test(t) && /App Password/.test(t) && /Admin dashboard → System ট্যাব/.test(t) && /Switch ON/.test(t));
+    await p.click('#gd-push .oc-gd-h'); await p.waitForTimeout(250); t = await bnText(p);
+    ok('guide: push is honestly "এখনো বানানো হয়নি"', /এখনো বানানো হয়নি/.test(await p.locator('#gd-push').innerText()) && /Supabase Secrets/.test(t));
+    await p.click('#gd-gemini .oc-gd-h'); await p.waitForTimeout(250);
+    await p.click('#gd-gemini button:has-text("আমি এটা করে ফেলেছি")'); await p.waitForTimeout(250);
+    ok('guide: own tick works in Bangla (1/8, "আপনার টিক")', /1\/8/.test((await p.locator('.oc-gd-hero').innerText())) && /আপনার টিক/.test(await p.locator('#gd-gemini').innerText()));
+    await p.click('#gd-gemini button:has-text("টিক তুলে নিন")'); await p.waitForTimeout(200);
+    await p.screenshot({ path: '/tmp/vt/bn_guide.png' });
+    await tab('সেটিং');
     // language switch to English and back; the choice is remembered after a reload
     await p.click('.oc-lang button:has-text("English")'); await p.waitForTimeout(400);
-    ok('switch to English: tabs and texts are English at once', (await p.locator('.oc-tabs button').allInnerTexts()).map((x) => x.trim()).join(',') === 'Today,Website,Tasks,Government,Captain,Decisions,Settings' && /What can and cannot happen/.test(await txt()));
+    ok('switch to English: tabs and texts are English at once', (await p.locator('.oc-tabs button').allInnerTexts()).map((x) => x.trim().replace(/\s*\d+$/, '')).join(',') === 'Today,Guide,Website,Tasks,Government,Captain,Decisions,Settings' && /What can and cannot happen/.test(await txt()));
     await tab('Government'); ok('English: minister names are the original English ones', /Team Captain \(Quality Checker\)/.test(await txt()) && /Prime Minister · /.test(await txt()));
     await tab('Tasks'); ok('English: Auto task title is the original English text', /FYNZA website has no Privacy Policy link\. Google Play/.test(await txt()) && /Why are many tasks “Waiting”\?/.test(await txt()));
     await tab('Website'); ok('English: website tab', /Privacy Policy link/.test(await txt()) && /Speed: NOT checked automatically yet/.test(await txt()));

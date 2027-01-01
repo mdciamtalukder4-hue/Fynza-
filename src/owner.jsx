@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IoFlash, IoBusiness, IoList, IoSettings, IoSparkles, IoSend, IoShieldCheckmark, IoEye, IoGlobe } from 'react-icons/io5';
+import { IoFlash, IoBusiness, IoList, IoSettings, IoSparkles, IoSend, IoShieldCheckmark, IoEye, IoGlobe, IoCompass } from 'react-icons/io5';
 import { useStore, me } from './store.js';
 import { Sheet, toast, Empty, go } from './ui.jsx';
 import { Head } from './more.jsx';
@@ -9,6 +9,7 @@ import {
 } from './ownerApi.js';
 import { TodayTab, WebTab, Chain, OfficerList, T, ago, STATUS_KEYS } from './ownerOps.jsx';
 import { L, useLang, setLang, tr, trExpert, trTask, statusText } from './ownerBn.js';
+import { GuideTab, useTicks, guideLeft } from './ownerGuide.jsx';
 
 // Owner Command: the FYNZA "government". Owner = head of state, Captain = Prime Minister, experts = ministers, officers = automatic checks.
 // Experts only write plans and drafts. The officers only look. The only things that can change FYNZA are the requests under "Needs your OK",
@@ -96,12 +97,13 @@ function Board({ user }) {
   const [tab, setTab] = useState('today'); const [days, setDays] = useState(7);
   const [ai, setAi] = useState('checking');
   const [sheet, setSheet] = useState(null);
+  const ticks = useTicks();
   const [filter, setFilter] = useState({ expert: '', status: '' });
   const load = useCallback(async () => { try { setData(await loadAll()); setErr(''); } catch (e) { setErr(e.message || L('Could not load.', 'লোড করা যায়নি।')); } }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { ownerAi({ mode: 'status' }).then((r) => setAi(r && r.ai ? 'ready' : 'nokey')).catch(() => setAi('down')); }, []);
   const AIPILL = { checking: [L('Checking AI…', 'AI দেখা হচ্ছে…'), ''], ready: [L('AI ready', 'AI চালু'), 'ok'], nokey: [L('AI key missing', 'AI key নেই'), 'warn'], down: [L('AI not reachable', 'AI-তে পৌঁছানো যাচ্ছে না'), 'bad'] }[ai];
-  const TABS = [['today', L('Today', 'আজ'), IoFlash], ['web', L('Website', 'ওয়েবসাইট'), IoGlobe], ['tasks', L('Tasks', 'কাজ'), IoList], ['gov', L('Government', 'সরকার'), IoBusiness], ['captain', L('Captain', 'ক্যাপ্টেন'), IoEye], ['decisions', L('Decisions', 'সিদ্ধান্ত'), IoShieldCheckmark], ['settings', L('Settings', 'সেটিং'), IoSettings]];
+  const TABS = [['today', L('Today', 'আজ'), IoFlash], ['guide', L('Guide', 'গাইড'), IoCompass], ['web', L('Website', 'ওয়েবসাইট'), IoGlobe], ['tasks', L('Tasks', 'কাজ'), IoList], ['gov', L('Government', 'সরকার'), IoBusiness], ['captain', L('Captain', 'ক্যাপ্টেন'), IoEye], ['decisions', L('Decisions', 'সিদ্ধান্ত'), IoShieldCheckmark], ['settings', L('Settings', 'সেটিং'), IoSettings]];
   const close = () => setSheet(null);
   if (!data) return <div className="stack"><Head title={L('Owner Command', 'মালিকের কমান্ড')} />{err ? <><p className="form-err pad">{err}</p><button className="btn ghost" onClick={load}>{L('Try again', 'আবার চেষ্টা করুন')}</button></> : <p className="muted pad">{L('Loading your team…', 'আপনার টিম লোড হচ্ছে…')}</p>}</div>;
   const { experts, tasks, decisions, reviews, ops } = data;
@@ -116,9 +118,10 @@ function Board({ user }) {
         {ai === 'nokey' && <p className="oc-warn">{L('The AI key is not added yet, so experts cannot answer. Your instructions are still saved. See Settings → AI connection.', 'AI key এখনো বসানো হয়নি, তাই বিশেষজ্ঞরা উত্তর দিতে পারছে না। আপনার নির্দেশ সেভ থাকছে। সেটিং → AI সংযোগ দেখুন।')}</p>}
         {ai === 'down' && <p className="oc-warn">{L('The AI service could not be reached. Your instructions are still saved.', 'AI সার্ভিসে পৌঁছানো যায়নি। আপনার নির্দেশ সেভ থাকছে।')}</p>}
       </section>
-      <div className="oc-tabs" role="tablist">{TABS.map(([k, l, I]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><I size={16} />{l}</button>)}</div>
+      <div className="oc-tabs" role="tablist">{TABS.map(([k, l, I]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><I size={16} />{l}{k === 'guide' && guideLeft(ai, ticks) > 0 && <b className="oc-badge">{guideLeft(ai, ticks)}</b>}</button>)}</div>
       {err && <p className="form-err">{err}</p>}
       {tab === 'today' && <TodayTab {...common} goTask={toTasks} />}
+      {tab === 'guide' && <GuideTab ai={ai} />}
       {tab === 'web' && <WebTab {...common} goTask={toTasks} />}
       {tab === 'gov' && <GovTab {...common} user={user} setDays={setDays} goTasks={(eid) => { setFilter({ expert: eid, status: '' }); setTab('tasks'); }} />}
       {tab === 'tasks' && <TasksTab {...common} filter={filter} setFilter={setFilter} />}

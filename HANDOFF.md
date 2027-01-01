@@ -60,3 +60,9 @@ Never put secrets (API keys, passwords) in chat or in the repo. Never claim a fe
 - App: workspace Calendar/Activity/Departments (`src/work2.jsx`, read-only, no DB change), `MentionText` links in posts/comments, toast timer fix.
 - Test harness now lives in `security/test-harness/` (copy to /tmp/vt; see its README). Old harness was lost once in a container reset.
 - Still owner-only: see `security/BAKI-KAJ-SIMPLE-BN.md` (Gemini key, e-mail SMTP, Firebase, LiveKit, real address/phone, real users, Play account on request).
+
+## Round 2027-01-01 (Owner Command Guide tab + visual refresh)
+- New tab "Guide" / "গাইড" (`src/ownerGuide.jsx`, data in `src/ownerGuideData.js`): every owner-only step in simple Bangla (Gemini key, e-mail code via Gmail SMTP, website address, legal review, real users, phone check, Supabase Phone/Hooks, leaked-password protection, later: push, calls, launch, File Organizer, and honest "not verified" list). Own tick boxes are stored in localStorage (`fz_oc_guide`) — the owner's word only; the AI key is the one item detected from the server. Tab badge shows how many are left.
+- Today page refresh: navy banner, site ring (`src/ownerUi.jsx` `Ring`, real ratio sitesOk/sites - no invented score), colored tiles. No texts or test hooks changed (`.oc-tl`, `.oc-sum`).
+- The old "siam recovery key" to-do is obsolete: that feature no longer exists.
+- Tests: owner.cjs 117, bn.cjs 60 (guide scenarios added); other suites unchanged and green; smoke has only the known CORS fail to api.github.com.

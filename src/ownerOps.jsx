@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { IoRefresh, IoCheckmarkCircle, IoWarning, IoAlertCircle, IoHelpCircle } from 'react-icons/io5';
+import { IoRefresh, IoCheckmarkCircle, IoWarning, IoAlertCircle, IoHelpCircle, IoShieldCheckmark, IoGlobe } from 'react-icons/io5';
 import { toast, Empty } from './ui.jsx';
 import { runNow, decideAction, snoozeFinding } from './ownerApi.js';
+import { Ring } from './ownerUi.jsx';
 import { L, ago, tr, trExpert, trOfficer, trFinding, trAction, trWatch, statusText, sevText, CHECKS } from './ownerBn.js';
 
 // Owner Command - the automatic part. Officers (automatic checks) look at FYNZA's real records and the public website/APK,
@@ -106,6 +107,12 @@ export function TodayTab({ ops, experts, tasks, reload, goTask, ai }) {
       <section className={'card pad oc-tl ' + level}>
         <LvIcon size={40} aria-hidden="true" />
         <div className="grow"><b className="oc-tl-h">{HEAD[0]}</b><small className="muted" style={{ display: 'block' }}>{HEAD[1]}</small></div>
+        {sites.length > 0 && (
+          <div className="oc-tl-ring">
+            <Ring value={sitesOk} max={sites.length} size={62} stroke={7} tone={sitesOk === sites.length ? 'ok' : level === 'bad' ? 'bad' : 'warn'} label={sitesOk + ' / ' + sites.length}><b>{sitesOk}/{sites.length}</b></Ring>
+            <small className="muted">{L('Sites OK', 'সাইট ঠিক')}</small>
+          </div>
+        )}
       </section>
 
       <section className={'card pad oc-run' + (stale ? ' warn' : '')}>
@@ -123,10 +130,10 @@ export function TodayTab({ ops, experts, tasks, reload, goTask, ai }) {
       </section>
 
       <section className="oc-sum card pad">
-        <div><b>{waiting.length}</b><small>{L('Need your OK', 'আপনার অনুমতি')}</small></div>
-        <div><b>{live.length}</b><small>{L('Problems', 'সমস্যা')}</small></div>
-        <div><b>{solved7.length}</b><small>{L('Solved (7 d)', 'সমাধান (৭ দিন)')}</small></div>
-        <div><b>{sitesOk}/{sites.length}</b><small>{L('Sites OK', 'সাইট ঠিক')}</small></div>
+        <div className="t-ok"><span className="oc-ti"><IoShieldCheckmark size={16} /></span><b>{waiting.length}</b><small>{L('Need your OK', 'আপনার অনুমতি')}</small></div>
+        <div className={live.length ? 't-warn' : 't-good'}><span className="oc-ti"><IoWarning size={16} /></span><b>{live.length}</b><small>{L('Problems', 'সমস্যা')}</small></div>
+        <div className="t-good"><span className="oc-ti"><IoCheckmarkCircle size={16} /></span><b>{solved7.length}</b><small>{L('Solved (7 d)', 'সমাধান (৭ দিন)')}</small></div>
+        <div className="t-web"><span className="oc-ti"><IoGlobe size={16} /></span><b>{sitesOk}/{sites.length}</b><small>{L('Sites OK', 'সাইট ঠিক')}</small></div>
       </section>
 
       <h3 className="oc-sec">{L('What only you can do', 'যা শুধু আপনি করতে পারেন')}</h3>
