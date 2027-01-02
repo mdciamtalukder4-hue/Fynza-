@@ -3,6 +3,11 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # changes that cannot affect the app (documents and the company website) do not build a new APK
+    paths-ignore:
+      - 'docs/**'
+      - 'website/**'
+      - 'README.md'
 permissions:
   contents: write
 jobs:
@@ -31,6 +36,7 @@ jobs:
       - name: Add Capacitor Android
         run: |
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/app@7
+          npm audit --audit-level=high || echo 'Build-tool audit reported issues (see details above; these tools run only during the build, they are not inside the app)'
           npx cap add android
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' $M

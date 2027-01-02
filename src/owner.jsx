@@ -201,7 +201,7 @@ function GiveSheet({ expert, task, onClose, reload }) {
     <Sheet title={name} onClose={onClose}>
       {!saved && <>
         <label htmlFor="oc-ins">{L('What should ' + name + ' do?', name + '-কে কী করতে হবে?')}</label>
-        <textarea id="oc-ins" className="input" rows={5} maxLength={1500} autoFocus placeholder={L('Example: Write a 7-day plan to get my first 100 users.', 'যেমন: প্রথম ১০০ জন ব্যবহারকারী পাওয়ার ৭ দিনের পরিকল্পনা লেখো।')} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea id="oc-ins" className="input" rows={5} maxLength={1500} autoFocus placeholder={L('Example: Check that the login page looks good on a small phone.', 'যেমন: ছোট ফোনে লগইন পেজ ঠিক দেখায় কি না যাচাই করো।')} value={text} onChange={(e) => setText(e.target.value)} />
         <small className="muted">{text.length}/1500. {L('The expert will write a plan or draft. Nothing is posted or changed for you.', 'বিশেষজ্ঞ একটা পরিকল্পনা বা খসড়া লিখবে। আপনার হয়ে কিছু পোস্ট বা বদলানো হবে না।')} {L('', 'বাংলায় লিখলে সাধারণত উত্তরও বাংলায় আসে।')}</small>
         {err && <p className="form-err">{err}</p>}
         <button className="btn primary big" disabled={!text.trim() || busy} onClick={send}><IoSend size={16} /> {busy ? L('Saving…', 'সেভ হচ্ছে…') : L('Send instruction', 'নির্দেশ পাঠান')}</button>

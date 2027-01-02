@@ -1,5 +1,5 @@
 // Owner Command (the FYNZA "government": owner, Captain, ministers, officers) - data helpers. Everything here is enforced by the server:
-// the tables and functions only answer for the single claimed owner account (see security/applied-2026-12-21/v65_command_center.sql).
+// the tables and functions only answer for the single claimed owner account (see docs/database/applied-2026-12-21/v65_command_center.sql).
 import { useEffect, useState } from 'react';
 import { rest, callFunction } from './supabase.js';
 

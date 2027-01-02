@@ -72,7 +72,7 @@ async function open(opts = {}) {
     return j([]);
   });
   await p.addInitScript(() => { try { if (!sessionStorage.getItem('s')) { localStorage.setItem('fz_tour', '1'); localStorage.setItem('fz_explore_auto', '2'); localStorage.setItem('fz_intro2', '1'); localStorage.setItem('fz_spot', '1'); localStorage.setItem('fynza_cfg', JSON.stringify({ url: 'https://mock.supabase.co', key: 'sb_publishable_mockmockmockmockmock' })); sessionStorage.setItem('s', '1'); } } catch (e) {} });
-  await p.goto(BASE + '#/login'); await p.waitForTimeout(700);
+  await p.goto((opts.base || BASE) + '#/login'); await p.waitForTimeout(700);
   await p.fill('#lid', 'fynza@example.com'); await p.fill('#lpw', 'GoodPass123'); await p.click('button:has-text("Log in")'); await p.waitForTimeout(1200);
   const txt = () => p.locator('body').innerText();
   const goto = async (h, ms = 900) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(ms); };

@@ -7,7 +7,7 @@ import { L, ago, tr, trExpert, trOfficer, trFinding, trAction, trWatch, statusTe
 
 // Owner Command - the automatic part. Officers (automatic checks) look at FYNZA's real records and the public website/APK,
 // the Captain re-checks, and anything that would CHANGE something waits here for the owner's OK.
-// All of it is enforced by the server (security/applied-2026-12-27/v69_command_ops.sql). This file only shows it, in Bangla or English.
+// All of it is enforced by the server (docs/database/applied-2026-12-27/v69_command_ops.sql). This file only shows it, in Bangla or English.
 
 export const T = (x) => new Date(x).getTime();
 export { ago };

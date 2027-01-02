@@ -45,7 +45,7 @@ Status শব্দ: **Verified Fixed** (ঠিক করে নিজে টে
 
 লাইভ ডাটাবেসে যা বদলেছি (সবগুলোর rollback ফাইল আছে, ইউজারের কোনো ডেটা মোছা হয়নি):
 `v54` org_delete ফিক্স · `v55` anon/excess grants প্রত্যাহার · `v56` + `v57` login-lock · `v58` guardian শব্দ-সীমা · **`v59` storage posts/stories পড়ার নিয়ম** · **`v60` guardian বাংলিশ তালিকা**; Edge function `ai-chat` v10 → **v11**।
-ফাইলগুলো: `security/backup-2026-12-15/` (rollback) ও `security/applied-2026-12-15/` (যা প্রয়োগ হয়েছে)।
+ফাইলগুলো: `docs/database/backup-2026-12-15/` (rollback) ও `docs/database/applied-2026-12-15/` (যা প্রয়োগ হয়েছে)।
 **ব্যাকআপের সীমা:** শুধু metadata ব্যাকআপ (grants, policies, ফাংশন)। সারির (row) ডেটার ব্যাকআপ নেই — কারণ কোনো ডেটা বদলানো/মোছা হয়নি।
 
 ---
@@ -54,7 +54,7 @@ Status শব্দ: **Verified Fixed** (ঠিক করে নিজে টে
 
 - **মূল সমস্যা:** ৩৭টি table-এ `anon` (লগইন ছাড়া) role-এর পূর্ণ অধিকার ছিল, TRUNCATE সহ। `authenticated`-এর ৪৯টি table-এ TRUNCATE/REFERENCES/TRIGGER অধিকার ছিল।
 - **কারণ:** Supabase নতুন table-এ ডিফল্টভাবে anon/authenticated-কে সব অধিকার দেয়; আমাদের একমাত্র দেয়াল ছিল RLS।
-- **প্রমাণ:** `security/backup-2026-12-15/grants.json`। RLS সব public table-এ চালু ছিল (আগেও যাচাই)। public role-এ প্রযোজ্য ২৮টি write policy-র প্রায় সবগুলোতে `auth.uid()`/`is_…()` শর্ত আছে — একমাত্র ব্যতিক্রম SELECT policy `pp_select` (post_polls)।
+- **প্রমাণ:** `docs/database/backup-2026-12-15/grants.json`। RLS সব public table-এ চালু ছিল (আগেও যাচাই)। public role-এ প্রযোজ্য ২৮টি write policy-র প্রায় সবগুলোতে `auth.uid()`/`is_…()` শর্ত আছে — একমাত্র ব্যতিক্রম SELECT policy `pp_select` (post_polls)।
 - **সমাধান:** v55 — anon থেকে সব table/sequence অধিকার প্রত্যাহার; anon-এর ফাংশন execute প্রত্যাহার, শুধু ৪টি রাখা (`get_profile_details`, `login_failed`, `login_status`, `username_available` — লগইনের আগে লাগে); authenticated থেকে TRUNCATE/REFERENCES/TRIGGER প্রত্যাহার; নতুন table-এর default অধিকারও কমানো (role `postgres`-এর জন্য)।
 - **DB পরিবর্তন:** শুধু GRANT/REVOKE (কাঠামো বা ডেটা বদলায়নি)। Rollback: `rollback_grants_exact.sql` (৪০৬ লাইন)।
 - **টেস্ট:** rolled-back SQL টেস্ট — anon দিয়ে ৮টি গুরুত্বপূর্ণ table-এ SELECT/INSERT/DELETE/TRUNCATE সবই বন্ধ; লগইনের আগের ৩টি RPC anon দিয়ে চলে; authenticated দিয়ে SELECT ও `comm_list` চলে; authenticated TRUNCATE বন্ধ। Supabase Advisor আজ: anon-executable SECURITY DEFINER = ঠিক ৪টি (ইচ্ছাকৃত)।
@@ -167,7 +167,7 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 | ইনপুট মডারেশন | শুধু system prompt + Gemini-র নিজস্ব safety; আলাদা ফিল্টার নেই |
 | আসল উত্তর ও গতি | **Not Verified** (sandbox থেকে Google/Supabase পৌঁছানো যায় না) |
 
-**যা বদলেছি:** শুধু কল-সীমা (+ discover timeout); `verify_jwt` true-ই আছে; সিস্টেম প্রম্পট, কোটা, মডেল-তালিকা অপরিবর্তিত। সোর্স: `security/applied-2026-12-15/ai-chat_index.ts`। Rollback: Supabase → Edge Functions → ai-chat → Version history থেকে v10। **Status:** কল-সীমা **Fixed but Not Tested (লাইভ)**; প্রতি-মিনিট limit ও ব্যর্থ উত্তরে কোটা-ফেরত **Not Fixed**; core security Safe by code review।
+**যা বদলেছি:** শুধু কল-সীমা (+ discover timeout); `verify_jwt` true-ই আছে; সিস্টেম প্রম্পট, কোটা, মডেল-তালিকা অপরিবর্তিত। সোর্স: `docs/database/applied-2026-12-15/ai-chat_index.ts`। Rollback: Supabase → Edge Functions → ai-chat → Version history থেকে v10। **Status:** কল-সীমা **Fixed but Not Tested (লাইভ)**; প্রতি-মিনিট limit ও ব্যর্থ উত্তরে কোটা-ফেরত **Not Fixed**; core security Safe by code review।
 
 ## ১০. Storage buckets
 
@@ -183,7 +183,7 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 - **Policy পড়ে দেখা (টেস্ট করিনি):** UPDATE policy নেই (ওভাররাইট নয়); `verify` bucket শুধু মালিক বা 2FA-সেশনের admin; `chat` ফাইল শুধু নিজের বা কথোপকথনের সদস্য।
 - **প্রমাণিত ফাঁক (গোপনীয়তা, Medium):** `posts` (এবং একই ধরনের `stories`) bucket-এর SELECT policy শুধু `bucket_id = 'posts'` — **যেকোনো লগইন-করা ইউজার** অন্যের **friends-only পোস্টের ছবি/ভিডিও ফাইল** list/sign করে পড়তে পারে, যদিও পোস্টের সারি RLS-এ লুকানো। শর্ত: ফাইলের পথ জানা/অনুমান করা (পথ = `ইউজার-id/র‍্যান্ডম`, তবে ফোল্ডার listing-এ ধরা যায় — টেস্টে A-এর ফোল্ডারের ফাইল গোনা গেছে)।
 - **সমাধান (v59, প্রয়োগ করা হয়েছে ২০২৬-১২-১৬):** `posts` ও `stories` bucket-এ পড়ার নিয়ম: নিজের ফোল্ডার **অথবা** এমন ফাইল যার পোস্ট/স্টোরি/হাইলাইট সারিটি ওই ইউজারের RLS-এ দেখা যায় (নিয়মটি নিজেই posts/stories-এর RLS মানে — তাই friends-only, ক্লোজ-ফ্রেন্ড, ২৪ ঘণ্টা, ব্লক সব নিজে থেকে প্রযোজ্য)। ৫টি partial index যোগ হয়েছে যাতে ফিড ধীর না হয়।
-- **Verified (লাইভ ডাটাবেসে, rolled-back টেস্ট):** বন্ধু নয় → friends-only পোস্টের ফাইল আটকায়; public পোস্ট → দেখে; স্টোরি (সবাই) + অডিও → দেখে; শুধু-ক্লোজ-ফ্রেন্ড স্টোরি → বন্ধু নয় আটকায়, ক্লোজ ফ্রেন্ড দেখে; মেয়াদ-শেষ স্টোরি → আটকায়; হাইলাইট → দেখে; বন্ধু → friends-only পোস্ট দেখে; ব্লক-করা ইউজার → কিছুই দেখে না; লেখক → সব দেখে; নিজের ফোল্ডারে আপলোড চলে; অন্যের ফোল্ডারে আপলোড আটকায়। ফাইল: `security/applied-2026-12-15/v59_storage_policies.sql` ও `…_ROLLBACK.sql`।
+- **Verified (লাইভ ডাটাবেসে, rolled-back টেস্ট):** বন্ধু নয় → friends-only পোস্টের ফাইল আটকায়; public পোস্ট → দেখে; স্টোরি (সবাই) + অডিও → দেখে; শুধু-ক্লোজ-ফ্রেন্ড স্টোরি → বন্ধু নয় আটকায়, ক্লোজ ফ্রেন্ড দেখে; মেয়াদ-শেষ স্টোরি → আটকায়; হাইলাইট → দেখে; বন্ধু → friends-only পোস্ট দেখে; ব্লক-করা ইউজার → কিছুই দেখে না; লেখক → সব দেখে; নিজের ফোল্ডারে আপলোড চলে; অন্যের ফোল্ডারে আপলোড আটকায়। ফাইল: `docs/database/applied-2026-12-15/v59_storage_policies.sql` ও `…_ROLLBACK.sql`।
 - **সীমা:** আসল অ্যাপ/ফোনে ফিডের ছবি-ভিডিও এই নিয়মে ঠিক দেখায় কি না — **Not Verified** (ফোন-টেস্ট নেই)। কিছু মিডিয়া না দেখালে হুবহু লিখে পাঠান; rollback ফাইল তৈরি আছে।
 - **আসল upload/download (Storage API দিয়ে):** **Not Verified**। ক্লায়েন্ট ফাইলের আসল বিষয়বস্তু (magic bytes) যাচাই করে (কোডে Verified); সার্ভার শুধু ঘোষিত content-type মেলায়।
 - **Status:** **Verified Fixed (ডাটাবেস-স্তরে)**; ফোনে ফিড-মিডিয়া **Not Verified**।
@@ -222,14 +222,9 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 
 ---
 
-## ১৩. যা আপনাকে করতে হবে (আমি পারি না)
+## ১৩. মালিকের করণীয়
 
-1. Supabase → Authentication-এ **Leaked password protection** চালু; ন্যূনতম পাসওয়ার্ড দৈর্ঘ্য সিদ্ধান্ত।
-2. `siam` (admin) অ্যাকাউন্টের **recovery key** সেভ আছে কি না নিশ্চিত করুন।
-3. **অনুমতি দিন** (হ্যাঁ/না): (ক) SMS legacy পরিষ্কার (ধাপ ১–২), (খ) পাসওয়ার্ড ন্যূনতম ৮। *(Storage v59 ও ai-chat কল-সীমা আমি করে ফেলেছি — নতুন APK ছাড়াই সার্ভারে চালু।)*
-4. Supabase Auth-এ Phone provider/Send-SMS hook বন্ধ (SMS পরিষ্কারের ধাপ ৩)।
-5. ফোনে অ্যাপ খুলে সব স্ক্রিন দেখুন; "permission denied" বা ভাঙা কিছু দেখলে হুবহু লেখা/স্ক্রিনশট পাঠান।
-6. Firebase `google-services.json`; Gmail App Password (Supabase Secret); Google Play account + release key; ভিডিও সার্ভিস।
+এই তালিকা এখন ফাইলে রাখা হয় না; Owner Command → গাইড ট্যাবে আছে।
 
 ## ১৪. যা এখনো ঝুঁকি (সৎভাবে)
 
@@ -316,7 +311,7 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 |---|---|---|---|
 | Owner Command: ওয়েব + কাজ + Captain | বিশেষজ্ঞদের duties, ২৪টি কাজ, Captain (নিয়ম-পরীক্ষা + AI রিভিউ), `website/owner` দরজা → `fynza-os.vercel.app/#/owner` (v66 লাইভ) | owner টেস্ট ৫৩/৫৩ (নকল AI) | Fixed but Not Tested (আসল Gemini/ফোন) |
 | v67 ব্লক-সচেতন কমিউনিটি | ব্লক-করা ইউজারের আইটেম/উত্তর লুকানো | রোলব্যাক-টেস্ট | Verified Fixed (ডাটাবেস) |
-| v68 নতুন ধরন (Courses, Book Club, Boards, Experts) | `security/applied-2026-12-25/` | ৭০ ডাটাবেস চেক দুইবার; hubs UI টেস্ট ৪৩/৪৩ | Verified (ডাটাবেস), UI Fixed but Not Tested (ফোন) |
+| v68 নতুন ধরন (Courses, Book Club, Boards, Experts) | `docs/database/applied-2026-12-25/` | ৭০ ডাটাবেস চেক দুইবার; hubs UI টেস্ট ৪৩/৪৩ | Verified (ডাটাবেস), UI Fixed but Not Tested (ফোন) |
 | Labs | Science Lab, Presentation Studio, Infographic Studio, World Timeline | labs টেস্ট ৩১/৩১ | Fixed but Not Tested (ফোন) |
 | গ্রুপ Threads, Journey, Who I know here | ডাটাবেস বদল নেই; আসল রেকর্ড থেকে | threads ৬/৬, journey ৯/৯ | Fixed but Not Tested (ফোন) |
 | Creator Growth ট্যাব | সপ্তাহ-ভিত্তিক আসল ডেটা; ফলোয়ার-ইতিহাস নেই (লেখা আছে) | growth ৮/৮ | Fixed but Not Tested (ফোন) |
@@ -330,7 +325,7 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 
 | কাজ | কী করা হয়েছে | যাচাই | Status |
 |---|---|---|---|
-| ডাটাবেস v69 | ৫টি নতুন টেবিল, ১৯ কর্মকর্তা, অটো-চক্র (প্রতি ১৫ মিনিটে, pg_cron), ওয়েব/APK চেক (pg_net), ৩টি মালিক-ফাংশন। ফাইল: `security/applied-2026-12-27/` (README, rollback, test) | রোলব্যাক-টেস্ট ৭২ চেক সব পাস; আসল চক্র ৩ বার (cron নিজে ১ বার), ওয়েব অ্যাপ/ওয়েবসাইট/APK আসল উত্তর | Verified Fixed (ডাটাবেস) |
+| ডাটাবেস v69 | ৫টি নতুন টেবিল, ১৯ কর্মকর্তা, অটো-চক্র (প্রতি ১৫ মিনিটে, pg_cron), ওয়েব/APK চেক (pg_net), ৩টি মালিক-ফাংশন। ফাইল: `docs/database/applied-2026-12-27/` (README, rollback, test) | রোলব্যাক-টেস্ট ৭২ চেক সব পাস; আসল চক্র ৩ বার (cron নিজে ১ বার), ওয়েব অ্যাপ/ওয়েবসাইট/APK আসল উত্তর | Verified Fixed (ডাটাবেস) |
 | অনুমতি (Approve) | ৩ ধরন: ban, কনটেন্ট সরানো, রিপোর্ট বন্ধ; দুইবার ট্যাপ; সব Admin লগে | টেস্টে সফল/ব্যর্থ/reject/গার্ড (অ্যাডমিন ban হয় না, ভুল id বাতিল) | Verified Fixed (ডাটাবেস) |
 | Captain আবার-চেক | সমস্যা গেলে done+pass; মিথ্যা "done" আবার খোলে (২৪ ঘণ্টায় একবার) | টেস্ট পাস | Verified Fixed (ডাটাবেস) |
 | অ্যাপ/ওয়েব স্ক্রিন | Today, Government ট্যাব; Reports/Activity ট্যাব সরানো (শুধু সংখ্যা দোহরাত) | owner স্ক্রিন টেস্ট ৯৩/৯৩ (নকল সার্ভার) | Fixed but Not Tested (ফোন) |
@@ -338,7 +333,7 @@ service-role-only ১৩টি (`_gw_ok`, `gateway_*`, `hook_send_sms`, `ai_take
 
 **সীমা:** কর্মকর্তারা AI না। মন্ত্রী (AI) আসল Gemini key ছাড়া উত্তর দেয় না — **Not Verified**। কোড/ওয়েবসাইট বদলানো আমি করি, কর্মকর্তা নয়।
 
-**Not Verified:** আসল ফোন; আসল Gemini; ডিজাইন মিল; পুরনো রিগ্রেশন টেস্ট কন্টেইনার রিসেটে হারিয়েছে (শুধু smoke চলেছে)। পুরো তালিকা: `security/FULL-AUDIT-BN.md`।
+**Not Verified:** আসল ফোন; আসল Gemini; ডিজাইন মিল; পুরনো রিগ্রেশন টেস্ট কন্টেইনার রিসেটে হারিয়েছে (শুধু smoke চলেছে)। পুরো তালিকা: `docs/reports/FULL-AUDIT-BN.md`।
 
 
 ## ১৬) ২০২৬-১২-২৮ থেকে ৩১ — নতুন কাজের হিসাব

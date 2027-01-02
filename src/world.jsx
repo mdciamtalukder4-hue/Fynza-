@@ -13,19 +13,33 @@ const Head = ({ title, back }) => <div className="page-head"><button className="
 const Src = ({ list }) => <small className="muted" style={{ display: 'block', marginTop: 8 }}>Sources: {list}</small>;
 const enc = encodeURIComponent;
 const cache = new Map();
+const host = (u) => { try { return new URL(u).hostname; } catch { return 'the data source'; } };
+// Say the real reason, not just "check your internet": offline, too slow, the site answered with an error, or the site could not be reached at all.
+const explain = (e, url) => {
+  if (e && e.name === 'AbortError') return 'The source (' + host(url) + ') took too long to answer. Try again.';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'You are offline. Connect to the internet and try again.';
+  if (e && e.status) return host(url) + ' answered with an error (HTTP ' + e.status + '). Try again in a little while.';
+  return 'Could not reach ' + host(url) + '. Your internet may be slow, or this site may be blocked on your network.';
+};
 async function getJson(url) {
   if (cache.has(url)) return cache.get(url);
-  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
-  try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); cache.set(url, j); return j; }
-  catch (e) { throw new Error(e.name === 'AbortError' ? 'The source took too long to answer.' : 'Could not reach the data source. Check your internet and try again.'); }
-  finally { clearTimeout(tm); }
+  let last = null;
+  for (let i = 0; i < 2; i += 1) { // one quiet retry: public free sources sometimes fail once
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
+    try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } const j = await r.json(); cache.set(url, j); return j; }
+    catch (e) { last = e; if (e.status && e.status >= 400 && e.status < 500 && e.status !== 429) break; }
+    finally { clearTimeout(tm); }
+    await new Promise((res) => setTimeout(res, 700));
+  }
+  throw new Error(explain(last, url));
 }
 function useData(url) {
   const [st, setSt] = useState({ data: null, err: '', loading: !!url });
-  useEffect(() => { if (!url) { setSt({ data: null, err: '', loading: false }); return undefined; } let live = true; setSt({ data: null, err: '', loading: true }); getJson(url).then((d) => live && setSt({ data: d, err: '', loading: false })).catch((e) => live && setSt({ data: null, err: e.message, loading: false })); return () => { live = false; }; }, [url]);
-  return st;
+  const [tick, setTick] = useState(0);
+  useEffect(() => { if (!url) { setSt({ data: null, err: '', loading: false }); return undefined; } let live = true; setSt({ data: null, err: '', loading: true }); getJson(url).then((d) => live && setSt({ data: d, err: '', loading: false })).catch((e) => live && setSt({ data: null, err: e.message, loading: false })); return () => { live = false; }; }, [url, tick]);
+  return { ...st, retry: () => setTick((x) => x + 1) };
 }
-const Status = ({ st, empty }) => st.loading ? <small className="muted pad">Loading…</small> : st.err ? <small className="muted pad" role="alert">{st.err}</small> : empty || null;
+const Status = ({ st, empty }) => st.loading ? <small className="muted pad">Loading…</small> : st.err ? <div className="pad stack" role="alert"><small className="muted">{st.err}</small>{st.retry && <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={st.retry}>Try again</button>}</div> : empty || null;
 
 // ---------- saved data (synced with the account's settings) ----------
 const useTravel = () => { const s = useStore(); const t = mySettings(s).travel || {}; return { saved: t.saved || [], trips: t.trips || [], journal: t.journal || [], set: (patch) => updateSettings({ travel: { saved: t.saved || [], trips: t.trips || [], journal: t.journal || [], ...patch } }) }; };
@@ -114,9 +128,12 @@ function Weather({ lat, lon }) {
 
 // ---------- Country page ----------
 const BORING = /^(tourism in|list of|outline of|geography of|history of|economy of|transport in|demographics of)/i;
+const LIST_URL = 'https://restcountries.com/v3.1/all?fields=name,cca2,flags,capital,region,population';
 function Country({ code }) {
   const st = useData(`https://restcountries.com/v3.1/alpha/${enc(code)}?fields=name,cca2,flags,capital,region,subregion,population,area,latlng,currencies`);
-  const c = Array.isArray(st.data) ? st.data[0] : st.data;
+  // If the detail call fails but the country list was already loaded, still show the basics from the list (no guessing; missing facts show a dash).
+  const basic = st.err ? (cache.get(LIST_URL) || []).find((x) => x.cca2 === String(code).toUpperCase()) : null;
+  const c = (Array.isArray(st.data) ? st.data[0] : st.data) || basic;
   const name = c?.name?.common;
   const wiki = useData(name ? wikiSummaryUrl(name) : '');
   const ph = useData(name ? wikiSearchUrl(`tourist attractions in ${name}`, 12, 800) : '');
@@ -124,7 +141,7 @@ function Country({ code }) {
   const yr = new Date().getFullYear();
   const hol = useData(c ? `https://date.nager.at/api/v3/PublicHolidays/${yr}/${enc(c.cca2)}` : '');
   const [lat, lon] = c?.latlng || [];
-  const stats = c ? [['🏛️', 'Capital', (c.capital || ['—']).join(', ')], ['🧭', 'Region', c.region + (c.subregion ? ' · ' + c.subregion : '')], ['👥', 'Population', Number(c.population).toLocaleString()], ['📐', 'Area', Number(c.area).toLocaleString() + ' km²'], ['💱', 'Currency', Object.entries(c.currencies || {}).map(([k, v]) => `${v.name} (${k}${v.symbol ? ' ' + v.symbol : ''})`).join(', ') || '—']] : [];
+  const stats = c ? [['🏛️', 'Capital', (c.capital || ['—']).join(', ')], ['🧭', 'Region', c.region + (c.subregion ? ' · ' + c.subregion : '')], ['👥', 'Population', c.population != null ? Number(c.population).toLocaleString() : '—'], ['📐', 'Area', c.area != null ? Number(c.area).toLocaleString() + ' km²' : '—'], ['💱', 'Currency', Object.entries(c.currencies || {}).map(([k, v]) => `${v.name} (${k}${v.symbol ? ' ' + v.symbol : ''})`).join(', ') || '—']] : [];
   return (
     <div className="stack"><Head title={name || 'Country'} back="#/world/explorer" />
       <Status st={st} />
@@ -156,7 +173,7 @@ function Country({ code }) {
 
 // ---------- World Explorer: country list ----------
 function Explorer() {
-  const st = useData('https://restcountries.com/v3.1/all?fields=name,cca2,flags,capital,region,population');
+  const st = useData(LIST_URL);
   const [q, setQ] = useState(''); const [reg, setReg] = useState('All');
   const list = useMemo(() => (st.data || []).filter((c) => (reg === 'All' || c.region === reg) && (!q.trim() || c.name.common.toLowerCase().includes(q.trim().toLowerCase()) || (c.capital || []).some((x) => x.toLowerCase().includes(q.trim().toLowerCase())))).sort((a, b) => a.name.common.localeCompare(b.name.common)), [st.data, q, reg]);
   return (

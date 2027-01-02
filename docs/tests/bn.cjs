@@ -182,16 +182,16 @@ async function scenario(name, { role = 'admin', ownerIs = 'me', key = true, seed
     // Guide in Bangla
     await tab('গাইড'); t = await bnText(p);
     const gh = (await p.locator('.oc-gd-hero').innerText()).replace(/\s+/g, ' ');
-    ok('guide: Bangla heading, ring 0/8 (no AI key here) and the next task named', /0\/8/.test(gh) && /আপনার 8টি কাজ বাকি/.test(gh) && /পরের কাজ: AI মন্ত্রীদের চালু করুন/.test(gh), gh);
-    ok('guide: section names are Bangla', /এখনই করুন/.test(t) && /ওয়েবসাইট ও মানুষ/.test(t) && /নিরাপত্তা \(Supabase\)/.test(t) && /জেনে রাখুন/.test(t));
+    ok('guide: Bangla heading, ring 0/8 (no AI key here) and the next task named', /0\/6/.test(gh) && /আপনার 6টি কাজ বাকি/.test(gh) && /পরের কাজ: AI মন্ত্রীদের চালু করুন/.test(gh), gh);
+    ok('guide: section names are Bangla', /এখনই করুন/.test(t) && /নিজে দেখা ও আইনি যাচাই/.test(t) && /নিরাপত্তা \(Supabase\)/.test(t) && /জেনে রাখুন/.test(t));
     ok('guide: Gemini steps are exact (secret name, Save, restart the page)', /GEMINI_API_KEY/.test(t) && /Create API key/.test(t) && /Save চাপুন/.test(t));
     await p.click('#gd-emailcode .oc-gd-h'); await p.waitForTimeout(250); t = await bnText(p);
-    ok('guide: e-mail code steps are exact (Gmail host, port, App Password, Admin dashboard → System)', /smtp\.gmail\.com/.test(t) && /465/.test(t) && /App Password/.test(t) && /Admin dashboard → System ট্যাব/.test(t) && /Switch ON/.test(t));
+    ok('guide: e-mail code steps are exact (Admin dashboard → System → test code → Switch ON) and do not ask to set up Gmail again', /Admin dashboard → System ট্যাব/.test(t) && /Send test code/.test(t) && /Switch ON/.test(t) && !/smtp\.gmail\.com/.test(await p.locator('#gd-emailcode .oc-gd-steps').innerText()));
     await p.click('#gd-push .oc-gd-h'); await p.waitForTimeout(250); t = await bnText(p);
     ok('guide: push is honestly "এখনো বানানো হয়নি"', /এখনো বানানো হয়নি/.test(await p.locator('#gd-push').innerText()) && /Supabase Secrets/.test(t));
     await p.click('#gd-gemini .oc-gd-h'); await p.waitForTimeout(250);
     await p.click('#gd-gemini button:has-text("আমি এটা করে ফেলেছি")'); await p.waitForTimeout(250);
-    ok('guide: own tick works in Bangla (1/8, "আপনার টিক")', /1\/8/.test((await p.locator('.oc-gd-hero').innerText())) && /আপনার টিক/.test(await p.locator('#gd-gemini').innerText()));
+    ok('guide: own tick works in Bangla (1/6, "আপনার টিক")', /1\/6/.test((await p.locator('.oc-gd-hero').innerText())) && /আপনার টিক/.test(await p.locator('#gd-gemini').innerText()));
     await p.click('#gd-gemini button:has-text("টিক তুলে নিন")'); await p.waitForTimeout(200);
     await p.screenshot({ path: '/tmp/vt/bn_guide.png' });
     await tab('সেটিং');

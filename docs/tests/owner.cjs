@@ -319,26 +319,26 @@ async function scenario(name, { role = 'admin', ownerIs = 'me', key = true, seed
   await scenario('guide', { role: 'admin', ownerIs: 'me', key: true, seedOps: (S, uid) => {} }, async ({ p, S, ok, txt, tab }) => {
     await p.evaluate(() => { location.hash = '#/owner'; }); await p.waitForTimeout(1300);
     const badge = await p.locator('.oc-tabs button:has-text("Guide") .oc-badge').innerText().catch(() => '');
-    ok('Guide tab shows how many of your tasks are left (7 when the AI key is found)', badge === '7', badge);
+    ok('Guide tab shows how many of your tasks are left (5 when the AI key is found)', badge === '5', badge);
     await tab('Guide');
     const hero = async () => (await p.locator('.oc-gd-hero').innerText()).replace(/\s+/g, ' ');
-    ok('hero ring counts the AI key as done by itself: 1/8', /1\/8/.test(await hero()) && /7 task\(s\) left/.test(await hero()), await hero());
-    ok('15 cards: 8 for you, 4 for later, 3 to know', (await p.locator('.oc-gd').count()) === 15 && (await p.locator('.oc-gd.k-you').count()) === 8 && (await p.locator('.oc-gd.k-later').count()) === 4 && (await p.locator('.oc-gd.k-info').count()) === 3);
+    ok('hero ring counts the AI key as done by itself: 1/6', /1\/6/.test(await hero()) && /5 task\(s\) left/.test(await hero()), await hero());
+    ok('12 cards: 6 for you, 3 for later, 3 to know', (await p.locator('.oc-gd').count()) === 12 && (await p.locator('.oc-gd.k-you').count()) === 6 && (await p.locator('.oc-gd.k-later').count()) === 3 && (await p.locator('.oc-gd.k-info').count()) === 3);
     ok('the AI key card is done and says it was found by itself', /found by itself/.test(await p.locator('#gd-gemini').innerText()));
-    ok('next task (e-mail code) is highlighted and open with exact steps', (await p.locator('#gd-emailcode.next.open').count()) === 1 && /smtp\.gmail\.com/.test(await txt()) && /465/.test(await txt()) && /\{\{ \.Token \}\}/.test(await txt()) && /Login by e-mail code/.test(await txt()) && /Switch ON/.test(await txt()));
-    ok('steps are a numbered list', (await p.locator('#gd-emailcode ol.oc-gd-steps > li').count()) === 11);
+    ok('next task (e-mail code) is highlighted and open; it does NOT tell the owner to set up SMTP again', (await p.locator('#gd-emailcode.next.open').count()) === 1 && /Login by e-mail code/.test(await txt()) && /Send test code/.test(await txt()) && /Switch ON/.test(await txt()) && !/smtp\.gmail\.com/.test(await p.locator('#gd-emailcode .oc-gd-steps').innerText()) && !/App Password/.test(await p.locator('#gd-emailcode .oc-gd-steps').innerText()));
+    ok('steps are a numbered list', (await p.locator('#gd-emailcode ol.oc-gd-steps > li').count()) === 4);
     await p.click('#gd-gemini .oc-gd-h'); await p.waitForTimeout(200);
     ok('AI key card: no tick button (it cannot be ticked by hand), tells the AI is on', (await p.locator('#gd-gemini .oc-gd-b button.btn.primary').count()) === 0 && /The AI is on/.test(await p.locator('#gd-gemini').innerText()) && /GEMINI_API_KEY/.test(await p.locator('#gd-gemini').innerText()));
     // own tick
-    await p.click('#gd-address .oc-gd-h'); await p.waitForTimeout(200);
-    ok('address card offers copy text for the chat and a privacy warning', /Copy/.test(await p.locator('#gd-address').innerText()) && /public|সবার সামনে/.test(await p.locator('#gd-address').innerText()));
-    await p.click('#gd-address button:has-text("I have done this")'); await p.waitForTimeout(200);
-    ok('ticking raises the ring to 2/8 and the card turns green', /2\/8/.test(await hero()) && (await p.locator('#gd-address.done').count()) === 1, await hero());
+    await p.click('#gd-legal .oc-gd-h'); await p.waitForTimeout(200);
+    ok('legal card says the pages are an unreviewed draft and links both pages', /আইনজীবী/.test(await p.locator('#gd-legal').innerText()) && (await p.locator('#gd-legal .oc-gd-links button').count()) === 2);
+    await p.click('#gd-legal button:has-text("I have done this")'); await p.waitForTimeout(200);
+    ok('ticking raises the ring to 2/6 and the card turns green', /2\/6/.test(await hero()) && (await p.locator('#gd-legal.done').count()) === 1, await hero());
     const stored = await p.evaluate(() => localStorage.getItem('fz_oc_guide'));
-    ok('tick is stored on this phone only (localStorage), nothing sent to the server', /"address":true/.test(stored || '') && !S.calls.some((c) => /guide/i.test(c)), stored);
-    ok('badge went down to 6', (await p.locator('.oc-tabs button:has-text("Guide") .oc-badge').innerText()) === '6');
-    await p.click('#gd-address button:has-text("Remove my tick")'); await p.waitForTimeout(200);
-    ok('removing the tick brings it back to 1/8', /1\/8/.test(await hero()));
+    ok('tick is stored on this phone only (localStorage), nothing sent to the server', /"legal":true/.test(stored || '') && !S.calls.some((c) => /guide/i.test(c)), stored);
+    ok('badge went down to 4', (await p.locator('.oc-tabs button:has-text("Guide") .oc-badge').innerText()) === '4');
+    await p.click('#gd-legal button:has-text("Remove my tick")'); await p.waitForTimeout(200);
+    ok('removing the tick brings it back to 1/6', /1\/6/.test(await hero()));
     // links go through the safe opener, to the right Supabase page of THIS project
     await p.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; });
     p.once('dialog', (d) => d.accept());
@@ -354,15 +354,16 @@ async function scenario(name, { role = 'admin', ownerIs = 'me', key = true, seed
     await p.click('#gd-honest .oc-gd-h'); await p.waitForTimeout(200);
     const h = await p.locator('#gd-honest').innerText();
     ok('"not verified" list is there and denies "hack-proof"', /আসল ফোনে/.test(h) && /হ্যাক-প্রুফ/.test(h));
+    { const all = await txt(); ok('dropped topics are gone: no users / Play Store / address / phone-number cards', !/Play|আসল মানুষ|ঠিকানা ও ফোন|ডোমেইন/.test(all) && (await p.locator('#gd-users, #gd-launch, #gd-address').count()) === 0); }
     ok('English mode: says the guide is in simple Bangla and titles are English', /written in simple Bangla/.test(await txt()) && /Do these first/.test(await txt()));
     await p.screenshot({ path: '/tmp/vt/oc_guide_en.png' });
   });
   await scenario('guidenokey', { role: 'admin', ownerIs: 'me', key: false }, async ({ p, S, ok, txt, tab }) => {
     await p.evaluate(() => { location.hash = '#/owner'; }); await p.waitForTimeout(1300);
-    ok('without the AI key the badge says 8', (await p.locator('.oc-tabs button:has-text("Guide") .oc-badge').innerText()) === '8');
+    ok('without the AI key the badge says 6', (await p.locator('.oc-tabs button:has-text("Guide") .oc-badge').innerText()) === '6');
     await tab('Guide');
     const hero = (await p.locator('.oc-gd-hero').innerText()).replace(/\s+/g, ' ');
-    ok('ring shows 0/8 and the next task is the AI key', /0\/8/.test(hero) && /Turn on the AI ministers/.test(hero), hero);
+    ok('ring shows 0/6 and the next task is the AI key', /0\/6/.test(hero) && /Turn on the AI ministers/.test(hero), hero);
     ok('the AI key card is highlighted, open and has a tick button', (await p.locator('#gd-gemini.next.open').count()) === 1 && (await p.locator('#gd-gemini button:has-text("I have done this")').count()) === 1);
     ok('the exact secret name and both pages are in the steps', /GEMINI_API_KEY/.test(await txt()) && (await p.locator('#gd-gemini .oc-gd-links button').count()) === 2);
     await p.screenshot({ path: '/tmp/vt/oc_guide_nokey.png' });

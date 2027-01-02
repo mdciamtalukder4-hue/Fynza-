@@ -103,7 +103,7 @@ update command_tasks set status = 'ready', error = null, result = $t$[লিখ�
 
 update command_tasks set status = 'ready', error = null, result = $t$[লিখেছে Claude (বিল্ডার), ২৮ ডিসেম্বর ২০২৬ — এটা AI মন্ত্রীর উত্তর নয়।]
 
-ব্লক-করা ব্যবহারকারীর কমিউনিটি আইটেম লুকানো: **করা হয়েছে (v67)** এবং ডাটাবেসে রোলব্যাক-টেস্ট করা (ফাইল: security/applied-2026-12-25/v67_TEST_rolled_back.sql)। বাকি: আসল ফোনে ২টা অ্যাকাউন্টে ব্লক করে দেখা যে ব্লক-করা মানুষের Hub আইটেম/উত্তর আর দেখা যায় না। সীমা: প্রশাসক ও রিপোর্ট-প্রক্রিয়া ব্লকের বাইরে কাজ করে, এটা ইচ্ছাকৃত।$t$ where source = 'plan' and status = 'open' and title like 'Review the plan to hide blocked users%';
+ব্লক-করা ব্যবহারকারীর কমিউনিটি আইটেম লুকানো: **করা হয়েছে (v67)** এবং ডাটাবেসে রোলব্যাক-টেস্ট করা (ফাইল: docs/database/applied-2026-12-25/v67_TEST_rolled_back.sql)। বাকি: আসল ফোনে ২টা অ্যাকাউন্টে ব্লক করে দেখা যে ব্লক-করা মানুষের Hub আইটেম/উত্তর আর দেখা যায় না। সীমা: প্রশাসক ও রিপোর্ট-প্রক্রিয়া ব্লকের বাইরে কাজ করে, এটা ইচ্ছাকৃত।$t$ where source = 'plan' and status = 'open' and title like 'Review the plan to hide blocked users%';
 
 update command_tasks set status = 'ready', error = null, result = $t$[লিখেছে Claude (বিল্ডার), ২৮ ডিসেম্বর ২০২৬ — এটা AI মন্ত্রীর উত্তর নয়। শুধু তালিকা; আপনি না বললে Play Store-এর কাজ শুরু করব না।]
 
