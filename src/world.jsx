@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore, mySettings, updateSettings } from './store.js';
 import { Empty, go, toast } from './ui.jsx';
+import { COUNTRIES, REGIONS, BY_CODE } from './worldCountries.js';
 
 // =====================================================================
 // World Tour & Global Explorer.
 // Every fact comes live from a free public source and its name is shown on the page:
-//   Wikipedia (text, photos, search) · REST Countries (country facts) · Open-Meteo (forecast, past weather, place search)
+//   Wikipedia (text, photos, search) · World Bank (capital, population, area) · Open-Meteo (forecast, past weather, place search)
 //   Nager.Date (public holidays) · Frankfurter (currency rates) · OpenStreetMap (map).
+// Country names, regions and currencies are built into the app (Unicode CLDR + UN M49), so the country list works even when a live source is down.
 // Nothing is invented. If a source cannot be reached the page says so.
 // =====================================================================
 const Head = ({ title, back }) => <div className="page-head"><button className="icon-btn" aria-label="Back" onClick={() => (back ? go(back) : window.history.back())}>←</button><h1>{title}</h1><div /></div>;
@@ -21,17 +23,34 @@ const explain = (e, url) => {
   if (e && e.status) return host(url) + ' answered with an error (HTTP ' + e.status + '). Try again in a little while.';
   return 'Could not reach ' + host(url) + '. Your internet may be slow, or this site may be blocked on your network.';
 };
-async function getJson(url) {
-  if (cache.has(url)) return cache.get(url);
+// Some sources have a second address (or an older one): if the first cannot be used, the same question is asked there.
+const WIKI_SUM = 'https://en.wikipedia.org/api/rest_v1/page/summary/';
+const NAGER = 'https://nagerholidays.com/api/v3/'; const NAGER_OLD = 'https://date.nager.at/api/v3/';
+const FRANK = 'https://api.frankfurter.dev/v1/latest?';
+const wikiActionSummary = (j) => { const p = j?.query?.pages?.[0]; if (!p || p.missing) { const e = new Error('HTTP 404'); e.status = 404; throw e; } return { title: p.title, extract: p.extract || '', thumbnail: p.thumbnail, originalimage: p.original, content_urls: { desktop: { page: p.fullurl } } }; };
+function alternatives(url) {
+  if (url.startsWith(WIKI_SUM)) { let t = url.slice(WIKI_SUM.length); try { t = decodeURIComponent(t); } catch { /* keep as is */ } return [{ url: 'https://en.wikipedia.org/w/api.php?action=query&redirects=1&prop=extracts|pageimages|info&inprop=url&exintro=1&explaintext=1&piprop=thumbnail|original&pithumbsize=640&titles=' + enc(t) + '&format=json&formatversion=2&origin=*', map: wikiActionSummary }]; }
+  if (url.startsWith(NAGER)) return [{ url: NAGER_OLD + url.slice(NAGER.length), map: (x) => x }];
+  if (url.startsWith(FRANK)) { const q = new URLSearchParams(url.slice(FRANK.length)); return [{ url: 'https://api.frankfurter.app/latest?from=' + enc(q.get('base') || '') + '&to=' + enc(q.get('symbols') || ''), map: (x) => x }]; }
+  return [];
+}
+async function fetchJson(url) {
   let last = null;
   for (let i = 0; i < 2; i += 1) { // one quiet retry: public free sources sometimes fail once
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
-    try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } const j = await r.json(); cache.set(url, j); return j; }
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
+    try { const r = await fetch(url, { signal: ctl.signal }); if (r.status === 204) return []; if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return await r.json(); }
     catch (e) { last = e; if (e.status && e.status >= 400 && e.status < 500 && e.status !== 429) break; }
     finally { clearTimeout(tm); }
     await new Promise((res) => setTimeout(res, 700));
   }
-  throw new Error(explain(last, url));
+  throw last;
+}
+async function getJson(url) {
+  if (cache.has(url)) return cache.get(url);
+  let first = null;
+  try { const j = await fetchJson(url); cache.set(url, j); return j; } catch (e) { first = e; }
+  for (const alt of alternatives(url)) { try { const j = alt.map(await fetchJson(alt.url)); cache.set(url, j); return j; } catch { /* try the next address */ } }
+  throw new Error(explain(first, url));
 }
 function useData(url) {
   const [st, setSt] = useState({ data: null, err: '', loading: !!url });
@@ -128,62 +147,77 @@ function Weather({ lat, lon }) {
 
 // ---------- Country page ----------
 const BORING = /^(tourism in|list of|outline of|geography of|history of|economy of|transport in|demographics of)/i;
-const LIST_URL = 'https://restcountries.com/v3.1/all?fields=name,cca2,flags,capital,region,population';
+// ---------- live country facts: World Bank (capital, population, area) ----------
+const WB = 'https://api.worldbank.org/v2/';
+const WB_LIST = WB + 'country?format=json&per_page=400';
+const wbInd = (cc, ind) => WB + 'country/' + enc(cc) + '/indicator/' + ind + '?format=json&mrnev=1&per_page=5';
+const wbRows = (d) => (Array.isArray(d) && Array.isArray(d[1]) ? d[1] : []);
+const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+// capital and the capital's position, by two-letter code (World Bank also lists regions such as "World": those are skipped)
+const wbMap = (d) => { const o = {}; wbRows(d).forEach((r) => { if (r && r.iso2Code && r.region && r.region.value !== 'Aggregates') o[r.iso2Code] = { capital: (r.capitalCity || '').trim(), lat: num(r.latitude), lon: num(r.longitude) }; }); return o; };
+// the newest year that has a value
+const wbLatest = (d) => wbRows(d).filter((r) => r && r.value != null).sort((x, y) => String(y.date).localeCompare(String(x.date)))[0] || null;
+const flagUrl = (cc, w = 80) => 'https://flagcdn.com/w' + w + '/' + String(cc).toLowerCase() + '.png';
+const Flag = ({ cc, width = 40 }) => <img src={flagUrl(cc, width > 40 ? 160 : 80)} alt="" width={width} style={{ borderRadius: 4, marginRight: 10 }} loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />;
 function Country({ code }) {
-  const st = useData(`https://restcountries.com/v3.1/alpha/${enc(code)}?fields=name,cca2,flags,capital,region,subregion,population,area,latlng,currencies`);
-  // If the detail call fails but the country list was already loaded, still show the basics from the list (no guessing; missing facts show a dash).
-  const basic = st.err ? (cache.get(LIST_URL) || []).find((x) => x.cca2 === String(code).toUpperCase()) : null;
-  const c = (Array.isArray(st.data) ? st.data[0] : st.data) || basic;
+  const base = BY_CODE[String(code).toUpperCase()]; const cc = base ? base.c : '';
+  const wb = useData(base ? WB_LIST : ''); const pop = useData(base ? wbInd(cc, 'SP.POP.TOTL') : ''); const area = useData(base ? wbInd(cc, 'AG.SRF.TOTL.K2') : '');
+  const wbc = useMemo(() => wbMap(wb.data)[cc] || null, [wb.data, cc]);
+  // if World Bank gave no position, ask Open-Meteo for the country's place (only a country-level match is accepted)
+  const needGeo = !!base && !wb.loading && !(wbc && wbc.lat != null && wbc.lon != null);
+  const geo = useData(needGeo ? geoUrl(base.n) : ''); const geoHit = (geo.data?.results || []).find((r) => r.country_code === cc && /^PCL/.test(r.feature_code || '')) || null;
+  const lat = wbc && wbc.lat != null ? wbc.lat : geoHit ? geoHit.latitude : null; const lon = wbc && wbc.lon != null ? wbc.lon : geoHit ? geoHit.longitude : null;
+  const pp = wbLatest(pop.data); const ar = wbLatest(area.data);
+  const c = base ? { cca2: cc, name: { common: base.n }, region: base.r, subregion: base.s, capital: wbc && wbc.capital ? [wbc.capital] : [], population: pp ? pp.value : null, popYear: pp ? pp.date : '', area: ar ? ar.value : null, latlng: lat != null && lon != null ? [lat, lon] : [] } : null;
+  const liveErr = wb.err || pop.err || area.err;
   const name = c?.name?.common;
   const wiki = useData(name ? wikiSummaryUrl(name) : '');
   const ph = useData(name ? wikiSearchUrl(`tourist attractions in ${name}`, 12, 800) : '');
   const spots = wikiList(ph.data).filter((x) => x.thumbnail && !BORING.test(x.title)).slice(0, 8);
   const yr = new Date().getFullYear();
-  const hol = useData(c ? `https://date.nager.at/api/v3/PublicHolidays/${yr}/${enc(c.cca2)}` : '');
-  const [lat, lon] = c?.latlng || [];
-  const stats = c ? [['🏛️', 'Capital', (c.capital || ['—']).join(', ')], ['🧭', 'Region', c.region + (c.subregion ? ' · ' + c.subregion : '')], ['👥', 'Population', c.population != null ? Number(c.population).toLocaleString() : '—'], ['📐', 'Area', c.area != null ? Number(c.area).toLocaleString() + ' km²' : '—'], ['💱', 'Currency', Object.entries(c.currencies || {}).map(([k, v]) => `${v.name} (${k}${v.symbol ? ' ' + v.symbol : ''})`).join(', ') || '—']] : [];
+  const hol = useData(c ? `${NAGER}PublicHolidays/${yr}/${enc(cc)}` : '');
+  const stats = c ? [['🏛️', 'Capital', c.capital.join(', ') || '—'], ['🧭', 'Region', c.region + ' · ' + c.subregion], ['👥', 'Population' + (c.popYear ? ' (' + c.popYear + ')' : ''), c.population != null ? Number(c.population).toLocaleString() : '—'], ['📐', 'Area', c.area != null ? Number(c.area).toLocaleString() + ' km²' : '—'], ['💱', 'Currency', base.cur.map(([k, n, sym]) => `${n} (${k}${sym ? ' ' + sym : ''})`).join(', ') || '—']] : [];
+  if (!base) return <div className="stack"><Head title="Country" back="#/world/explorer" /><Empty title="Country not found" text="This country code is not in the list." /></div>;
   return (
-    <div className="stack"><Head title={name || 'Country'} back="#/world/explorer" />
-      <Status st={st} />
-      {c && <>
-        <section className="wt-chero">
-          {c.flags?.png ? <img className="wt-flagbg" src={c.flags.png} alt="" /> : null}
-          <Pic src={spots[0]?.thumbnail.source} alt={spots[0]?.title || ''} className="fill" emoji="🌍" />
-          <div className="wt-shade" />
-          <div className="wt-save"><SaveBtn item={{ key: 'c-' + c.cca2, type: 'Country', title: c.name.common, to: '#/world/country~' + c.cca2 }} /></div>
-          <div className="wt-chero-t"><span className="wt-flag" aria-hidden="true">{flagEmoji(c.cca2)}</span><div><h3>{c.name.common}</h3><small>{c.name.official}</small></div></div>
-          {spots[0] ? <small className="wt-credit">📷 {spots[0].title}</small> : null}
-        </section>
-        <section className="card pad stack">
-          <div className="wt-stats">{stats.map(([em, l, v]) => <div key={l} className="wt-stat"><span aria-hidden="true">{em}</span><small>{l}</small><b>{v}</b></div>)}</div>
-          <Src list="REST Countries" />
-          <div className="row gap" style={{ flexWrap: 'wrap' }}><button className="btn ghost sm" onClick={() => go('#/world/weather~' + enc((c.capital || [c.name.common])[0]))}>Weather planner</button><button className="btn ghost sm" onClick={() => go('#/world/docs~' + enc(c.name.common))}>Documents guide</button><button className="btn ghost sm" onClick={() => go(`#/world/tour~${enc(c.name.common)}`)}>Photo tour</button></div></section>
-        {spots.length > 0 && <section className="stack"><h4 className="wt-h">Highlights of {name}</h4>
-          <div className="wt-rail">{spots.map((s, i) => <a key={s.pageid} className="wt-dest" href={wikiLink(s.title)} target="_blank" rel="noopener noreferrer"><Pic src={s.thumbnail.source} grad={i} emoji="📷"><div className="wt-cap"><b>{s.title}</b></div></Pic></a>)}</div>
-          <Src list="Wikipedia — photos belong to their authors; open an article to see the credit" /></section>}
-        <section className="card pad"><h4 className="hub-h">About</h4><Status st={wiki} />{wiki.data?.extract && <><p>{wiki.data.extract}</p><Src list={<a href={wiki.data.content_urls?.desktop?.page || wikiLink(name)} target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>} /></>}</section>
-        <Map_ lat={lat} lon={lon} span={c.area > 1e6 ? 12 : c.area > 1e5 ? 4 : 1.5} />
-        <Weather lat={lat} lon={lon} />
-        <section className="card pad"><h4 className="hub-h">Public holidays {yr}</h4><Status st={hol} />{Array.isArray(hol.data) && (hol.data.length === 0 ? <small className="muted">No data for this country.</small> : hol.data.map((h) => <div key={h.date + h.name} className="row gap" style={{ justifyContent: 'space-between', padding: '3px 0' }}><span>{h.localName === h.name ? h.name : `${h.localName} (${h.name})`}</span><small className="muted">{new Date(h.date + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small></div>))}<Src list="Nager.Date" /></section>
-        <div className="row gap" style={{ flexWrap: 'wrap' }}>{[['Landmarks', 'landmarks'], ['Food', 'food'], ['Culture', 'culture'], ['Festivals', 'festivals']].map(([l, k]) => <button key={k} className="btn ghost sm" onClick={() => go(`#/world/topic~${k}~${enc(name)}`)}>{l} in {name}</button>)}</div>
-      </>}
+    <div className="stack"><Head title={name} back="#/world/explorer" />
+      {liveErr && <div className="pad stack" role="alert"><small className="muted">Live facts (capital, population, area) are not available right now. {liveErr}</small><button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => { wb.retry(); pop.retry(); area.retry(); }}>Try again</button></div>}
+      <section className="wt-chero">
+        <img className="wt-flagbg" src={flagUrl(cc, 320)} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+        <Pic src={spots[0]?.thumbnail.source} alt={spots[0]?.title || ''} className="fill" emoji="🌍" />
+        <div className="wt-shade" />
+        <div className="wt-save"><SaveBtn item={{ key: 'c-' + cc, type: 'Country', title: name, to: '#/world/country~' + cc }} /></div>
+        <div className="wt-chero-t"><span className="wt-flag" aria-hidden="true">{flagEmoji(cc)}</span><div><h3>{name}</h3><small>{base.s}</small></div></div>
+        {spots[0] ? <small className="wt-credit">📷 {spots[0].title}</small> : null}
+      </section>
+      <section className="card pad stack">
+        <div className="wt-stats">{stats.map(([em, l, v]) => <div key={l} className="wt-stat"><span aria-hidden="true">{em}</span><small>{l}</small><b>{v}</b></div>)}</div>
+        <Src list="World Bank (capital, population, area) · Unicode CLDR (names, currencies) · UN M49 (regions)" />
+        <div className="row gap" style={{ flexWrap: 'wrap' }}><button className="btn ghost sm" onClick={() => go('#/world/weather~' + enc(c.capital[0] || name))}>Weather planner</button><button className="btn ghost sm" onClick={() => go('#/world/docs~' + enc(name))}>Documents guide</button><button className="btn ghost sm" onClick={() => go(`#/world/tour~${enc(name)}`)}>Photo tour</button></div></section>
+      {spots.length > 0 && <section className="stack"><h4 className="wt-h">Highlights of {name}</h4>
+        <div className="wt-rail">{spots.map((sp, i) => <a key={sp.pageid} className="wt-dest" href={wikiLink(sp.title)} target="_blank" rel="noopener noreferrer"><Pic src={sp.thumbnail.source} grad={i} emoji="📷"><div className="wt-cap"><b>{sp.title}</b></div></Pic></a>)}</div>
+        <Src list="Wikipedia — photos belong to their authors; open an article to see the credit" /></section>}
+      <section className="card pad"><h4 className="hub-h">About</h4><Status st={wiki} />{wiki.data?.extract && <><p>{wiki.data.extract}</p><Src list={<a href={wiki.data.content_urls?.desktop?.page || wikiLink(name)} target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>} /></>}</section>
+      <Map_ lat={lat} lon={lon} span={c.area > 1e6 ? 12 : c.area > 1e5 ? 4 : 1.5} />
+      <Weather lat={lat} lon={lon} />
+      <section className="card pad"><h4 className="hub-h">Public holidays {yr}</h4><Status st={hol} />{Array.isArray(hol.data) && (hol.data.length === 0 ? <small className="muted">No data for this country.</small> : hol.data.map((h) => <div key={h.date + h.name} className="row gap" style={{ justifyContent: 'space-between', padding: '3px 0' }}><span>{h.localName === h.name ? h.name : `${h.localName} (${h.name})`}</span><small className="muted">{new Date(h.date + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small></div>))}<Src list="Nager.Date" /></section>
+      <div className="row gap" style={{ flexWrap: 'wrap' }}>{[['Landmarks', 'landmarks'], ['Food', 'food'], ['Culture', 'culture'], ['Festivals', 'festivals']].map(([l, k]) => <button key={k} className="btn ghost sm" onClick={() => go(`#/world/topic~${k}~${enc(name)}`)}>{l} in {name}</button>)}</div>
     </div>
   );
 }
 
-// ---------- World Explorer: country list ----------
+// ---------- World Explorer: country list (names come with the app; capitals arrive live from the World Bank) ----------
 function Explorer() {
-  const st = useData(LIST_URL);
+  const wb = useData(WB_LIST); const caps = useMemo(() => wbMap(wb.data), [wb.data]);
   const [q, setQ] = useState(''); const [reg, setReg] = useState('All');
-  const list = useMemo(() => (st.data || []).filter((c) => (reg === 'All' || c.region === reg) && (!q.trim() || c.name.common.toLowerCase().includes(q.trim().toLowerCase()) || (c.capital || []).some((x) => x.toLowerCase().includes(q.trim().toLowerCase())))).sort((a, b) => a.name.common.localeCompare(b.name.common)), [st.data, q, reg]);
+  const list = useMemo(() => { const k = q.trim().toLowerCase(); return COUNTRIES.filter((c) => (reg === 'All' || c.r === reg) && (!k || c.n.toLowerCase().includes(k) || (caps[c.c]?.capital || '').toLowerCase().includes(k))); }, [q, reg, caps]);
   return (
     <div className="stack"><Head title="World Explorer" back="#/world" />
       <input className="input" placeholder="Search country or capital" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search country" />
-      <div className="circle-chips">{['All', 'Africa', 'Americas', 'Asia', 'Europe', 'Oceania'].map((r) => <button key={r} className={'chip' + (reg === r ? ' on' : '')} onClick={() => setReg(r)}>{r}</button>)}</div>
-      <Status st={st} />
-      {st.data && <small className="muted pad">{list.length} countries</small>}
-      {list.map((c) => <button key={c.cca2} className="card pad set-row" style={{ textAlign: 'left', width: '100%' }} onClick={() => go('#/world/country~' + c.cca2)}><img src={c.flags?.png} alt="" width="40" style={{ borderRadius: 4, marginRight: 10 }} /><span className="set-tx"><b>{c.name.common}</b><small>{(c.capital || ['—'])[0]} · {c.region}</small></span><span className="hub-cat-go">›</span></button>)}
-      <Src list="REST Countries" />
+      <div className="circle-chips">{['All', ...REGIONS].map((r) => <button key={r} className={'chip' + (reg === r ? ' on' : '')} onClick={() => setReg(r)}>{r}</button>)}</div>
+      {wb.err && <div className="pad stack" role="alert"><small className="muted">Capitals are not available right now. {wb.err}</small><button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={wb.retry}>Try again</button></div>}
+      <small className="muted pad">{list.length} countries</small>
+      {list.map((c) => <button key={c.c} className="card pad set-row" style={{ textAlign: 'left', width: '100%' }} onClick={() => go('#/world/country~' + c.c)}><Flag cc={c.c} /><span className="set-tx"><b>{c.n}</b><small>{caps[c.c]?.capital || c.s} · {c.r}</small></span><span className="hub-cat-go">›</span></button>)}
+      <Src list="Unicode CLDR (names) · UN M49 (regions) · World Bank (capitals)" />
     </div>
   );
 }
@@ -338,13 +372,14 @@ function Nearby({ name }) {
 
 // ---------- Festival & holiday calendar by country ----------
 function Calendar() {
-  const cs = useData('https://date.nager.at/api/v3/AvailableCountries');
+  const cs = useData(NAGER + 'AvailableCountries');
+  const avail = Array.isArray(cs.data) ? cs.data.filter((x) => x && x.countryCode && x.name) : []; // only countries the holiday service really lists; otherwise the built-in list
   const [cc, setCc] = useState('BD'); const [yr, setYr] = useState(new Date().getFullYear());
-  const st = useData(`https://date.nager.at/api/v3/PublicHolidays/${yr}/${cc}`);
+  const st = useData(`${NAGER}PublicHolidays/${yr}/${cc}`);
   return (
     <div className="stack"><Head title="World Festival Calendar" back="#/world" />
       <p className="muted pad">Public holidays and national celebrations by country. Religious festivals that are not public holidays may not be listed.</p>
-      <div className="row gap"><select className="input grow" value={cc} onChange={(e) => setCc(e.target.value)} aria-label="Country">{(cs.data || [{ countryCode: 'BD', name: 'Bangladesh' }]).map((c) => <option key={c.countryCode} value={c.countryCode}>{c.name}</option>)}</select><select className="input" value={yr} onChange={(e) => setYr(Number(e.target.value))} aria-label="Year">{[yr - 1, yr, yr + 1].filter((v, i, a) => a.indexOf(v) === i).map((v) => <option key={v}>{v}</option>)}</select></div>
+      <div className="row gap"><select className="input grow" value={cc} onChange={(e) => setCc(e.target.value)} aria-label="Country">{(avail.length ? avail : COUNTRIES.map((x) => ({ countryCode: x.c, name: x.n }))).map((c) => <option key={c.countryCode} value={c.countryCode}>{c.name}</option>)}</select><select className="input" value={yr} onChange={(e) => setYr(Number(e.target.value))} aria-label="Year">{[yr - 1, yr, yr + 1].filter((v, i, a) => a.indexOf(v) === i).map((v) => <option key={v}>{v}</option>)}</select></div>
       <Status st={st} />
       {Array.isArray(st.data) && (st.data.length === 0 ? <Empty title="No data" text="No holidays are listed for this country and year." /> : <section className="card pad">{st.data.map((h) => <div key={h.date + h.name} className="row gap" style={{ justifyContent: 'space-between', padding: '5px 0' }}><span><b>{h.name}</b>{h.localName !== h.name ? <small className="muted" style={{ display: 'block' }}>{h.localName}</small> : null}</span><small className="muted">{new Date(h.date + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</small></div>)}</section>)}
       <Src list="Nager.Date" />
@@ -373,7 +408,7 @@ function Trip({ id }) {
   const [tab, setTab] = useState('plan'); const [dayItem, setDayItem] = useState(''); const [exA, setExA] = useState(''); const [exN, setExN] = useState(''); const [exC, setExC] = useState('Food'); const [rate, setRate] = useState(null);
   const [conv, setConv] = useState('');
   const upd = (patch) => T.set({ trips: T.trips.map((x) => x.id === id ? { ...x, ...patch } : x) });
-  const rateSt = useData(conv && t && conv !== t.cur ? `https://api.frankfurter.app/latest?from=${t.cur}&to=${conv}` : '');
+  const rateSt = useData(conv && t && conv !== t.cur ? `${FRANK}base=${enc(t.cur)}&symbols=${enc(conv)}` : '');
   if (!t) return <div className="stack"><Head title="Trip" back="#/world/trips" /><Empty title="Trip not found" text="It may have been deleted." /></div>;
   const spent = t.expenses.reduce((n, e) => n + Number(e.amount), 0); const left = Number(t.budget || 0) - spent;
   const nDays = t.start && t.end ? Math.max(1, Math.round((new Date(t.end) - new Date(t.start)) / 864e5) + 1) : 0;
